@@ -3,43 +3,46 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Glossary & references · CMPE492</title>
-<meta name="description" content="CMPE492 project log: how Qwen3.5 models diagnose patients and what their internal representations reveal. Aggregate results only; no patient-level data.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<title>Glossary &amp; references · CMPE492</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-page="glossary.html">
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
 <div class="tooltip" id="tooltip" role="tooltip"></div>
-<header class="topbar">
-  <a class="brand" href="index.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a>
-  <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle dark mode">◐ Theme</button>
-</header>
+<header class="topbar"><a class="brand" href="index.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
 <div class="layout">
-  <aside class="toc" id="toc" aria-label="Sections"></aside>
-  <main>
-  <section class="section" id="appendix">
-    <div class="sec-head"><span class="sec-num">A</span><h2>Glossary &amp; references</h2></div>
-    <dl class="gloss">
-      <dt>Residual stream</dt><dd>The running hidden state that every decoder block reads from and writes to.</dd>
-      <dt>Probe</dt><dd>A small linear classifier trained on frozen activations to test whether a label is readable.</dd>
-      <dt>SAE</dt><dd>Sparse autoencoder: rewrites an activation as a few active features from a large dictionary.</dd>
-      <dt>Lens</dt><dd>A map from an intermediate layer into vocabulary space, showing what the model would predict at that depth.</dd>
-      <dt>Steering</dt><dd>Adding a direction to the activations during generation to change behaviour.</dd>
-      <dt>Top-1 / Top-3</dt><dd>Success of the first hypothesis / of the best among the first three.</dd>
-    </dl>
-    <h3>References</h3>
-    <ol class="refs">
-      <li>S. Joshi, A. Mueller, P. Reizinger, D. Sridhar. <em>Causal Foundations for Interpretability: What Your Methods Actually Identify.</em> EMNLP 2026 Tutorial Abstracts. <a href="https://aclanthology.org/2026.emnlp-tutorials.5/">aclanthology.org/2026.emnlp-tutorials.5</a></li>
-      <li>S. Joshi et al. <em>Position: Causality is key for interpretability claims to generalise.</em> ICML 2026. <a href="https://arxiv.org/abs/2602.16698">arXiv:2602.16698</a></li>
-    </ol>
-  </section>
-  <nav class="pager" id="pager" aria-label="Previous and next section"></nav>
-  </main>
+<aside class="toc" id="toc" aria-label="Sections"></aside>
+<main>
+<section class="section">
+  <div class="sec-head"><span class="sec-num">A</span><h2>Glossary &amp; references</h2></div>
+  <dl class="gloss">
+    <dt>All-tests</dt><dd>The model sees every recorded result at once and ranks its hypotheses.</dd>
+    <dt>Stepwise</dt><dd>The model requests tests round by round and updates its hypotheses after each answer.</dd>
+    <dt>Thinking</dt><dd>Free-text reasoning written before the structured answer; capped at 1024 tokens in our main run.</dd>
+    <dt>XGrammar</dt><dd>Constrained decoding that forces the output to follow a JSON schema.</dd>
+    <dt>F / P / R / U</dt><dd>Full match, partial match, related but different, unrelated. Success = F or P.</dd>
+    <dt>Top-1 / Top-3</dt><dd>Success of the first hypothesis / of the best among the first three.</dd>
+    <dt>Residual stream</dt><dd>The running hidden state that every decoder block reads from and writes to.</dd>
+    <dt>Probe</dt><dd>A small linear classifier trained on frozen activations to test whether a label is readable.</dd>
+    <dt>SAE</dt><dd>Sparse autoencoder: rewrites an activation as a few active features from a large dictionary.</dd>
+    <dt>Matryoshka SAE</dt><dd>An SAE whose dictionary is nested, so each prefix reconstructs the activation on its own.</dd>
+    <dt>Lens (J++)</dt><dd>A map from an intermediate layer into the vocabulary, showing what the model would predict at that depth.</dd>
+    <dt>Steering</dt><dd>Adding a direction to the activations to change what the model generates.</dd>
+    <dt>AUROC</dt><dd>Probability that a random positive scores higher than a random negative; 0.5 is chance, 1 is perfect.</dd>
+    <dt>L1 / L2 / L3</dt><dd>Rungs of Pearl's ladder: association, intervention, counterfactual.</dd>
+  </dl>
+  <h3>References</h3>
+  <ol class="refs">
+    <li>S. Joshi, A. Mueller, P. Reizinger, D. Sridhar. <em>Causal Foundations for Interpretability: What Your Methods Actually Identify.</em> EMNLP 2026 Tutorial Abstracts. <a href="https://aclanthology.org/2026.emnlp-tutorials.5/">aclanthology.org/2026.emnlp-tutorials.5</a></li>
+    <li>S. Joshi et al. <em>Position: Causality is key for interpretability claims to generalise.</em> ICML 2026. <a href="https://arxiv.org/abs/2602.16698">arXiv:2602.16698</a></li>
+  </ol>
+</section>
+<nav class="pager" id="pager" aria-label="Previous and next"></nav>
+</main>
 </div>
-<footer>CMPE492 · Aggregate results only. Data source: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/main.js"></script>
+<footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
+<script src="assets/data.js"></script><script src="assets/main.js"></script><script src="assets/widgets.js"></script>
 </body>
 </html>

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MedGemma and Qwen 4B · CMPE492</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="early-4b.html">
+<div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+<div class="tooltip" id="tooltip" role="tooltip"></div>
+<header class="topbar"><a class="brand" href="index.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
+<div class="layout">
+<aside class="toc" id="toc" aria-label="Sections"></aside>
+<main>
+<section class="section">
+  <div class="sec-head"><span class="sec-num">E1</span><h2>Where we started: MedGemma and Qwen3.5-4B</h2></div>
+  <div class="tags"><span class="tag">MedGemma</span><span class="tag">Qwen3.5-4B</span><span class="tag">Behaviour</span></div>
+  <div class="question"><span class="q">Question</span><p>Which model should the project build on, and how does a small model do on the diagnostic task?</p></div>
+
+  <h3>MedGemma first</h3>
+  <p>We began with MedGemma, a model specialised for medicine. Runs were too slow for the number of patients and analysis passes we needed, and in side-by-side trials a general-purpose Qwen model gave better diagnoses. We switched to Qwen3.5-4B.</p>
+  <div class="compare" role="table" aria-label="MedGemma versus Qwen">
+    <div class="h"></div><div class="h">MedGemma</div><div class="h">Qwen3.5</div>
+    <div class="rowh">Speed</div><div><span class="mark-bad">✕</span> Too slow for full runs</div><div><span class="mark-good">✓</span> Practical at scale</div>
+    <div class="rowh">Diagnoses</div><div><span class="mark-bad">✕</span> Weaker in early trials</div><div><span class="mark-good">✓</span> Better in early trials</div>
+    <div class="rowh">Decision</div><div>Dropped</div><div><strong>Used from then on</strong></div>
+  </div>
+
+  <h3>The 4B diagnostic agent</h3>
+  <p>On Qwen3.5-4B we built the two setups that the main study still uses (see <a class="xref" href="structure.html">01</a>), with earlier settings: up to two tests per turn and up to five diagnosis attempts. We also tried a multi-agent version in which a Test agent chose tests and a Verifier agent checked the diagnosis for misreadings; it did not improve the answers and was dropped.</p>
+  <div class="grid-4">
+    <div class="tile"><div class="who">All-tests</div><div class="v">50.4<small>%</small></div><div class="l">Top-1 success</div></div>
+    <div class="tile"><div class="who">All-tests</div><div class="v">67.6<small>%</small></div><div class="l">Top-3 success</div></div>
+    <div class="tile"><div class="who">Stepwise</div><div class="v">48.3<small>%</small></div><div class="l">Top-1 success</div></div>
+    <div class="tile"><div class="who">Stepwise</div><div class="v">64.4<small>%</small></div><div class="l">Top-3 success</div></div>
+  </div>
+  <ul class="takeaways">
+    <li>As later on 9B, choosing tests step by step did not beat seeing all results at once.</li>
+    <li>The 9B model improved all-tests by 8 points at Top-1 and 6 at Top-3, which is why the main study moved to it.</li>
+  </ul>
+  <details class="limits"><summary>Limitations</summary><ul>
+    <li>The 4B all-tests labels come from a different labeller and an earlier run version than the 9B labels, so the comparison is approximate.</li>
+  </ul></details>
+</section>
+<nav class="pager" id="pager" aria-label="Previous and next"></nav>
+</main>
+</div>
+<footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
+<script src="assets/data.js"></script><script src="assets/main.js"></script><script src="assets/widgets.js"></script>
+</body>
+</html>

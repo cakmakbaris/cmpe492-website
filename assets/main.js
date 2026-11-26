@@ -1,51 +1,55 @@
-// Single source of truth for the site's sections (order = reading order)
+// Site structure: one list, two groups. Order = reading order (also drives previous / next).
 const SECTIONS = [
-  { file: "task.html",             num: "00", short: "The task",            title: "The task",                         blurb: "What the model sees, what it outputs, and how we score it.", color: "var(--accent)" },
-  { file: "medgemma.html",         num: "01", short: "MedGemma",            title: "First attempts with MedGemma",     blurb: "Why we started with a medical model and why we switched.",   color: "var(--s-med)" },
-  { file: "qwen-4b.html",          num: "02", short: "Qwen 4B agent",       title: "A diagnostic agent on Qwen3.5-4B", blurb: "All-tests vs. stepwise test requests, and why the model fails.", color: "var(--s-4b)" },
-  { file: "probing.html",          num: "03", short: "Probing",             title: "Probing the residual stream",      blurb: "Linear probes on decoder-block activations.",                color: "var(--s-4b)" },
-  { file: "sae.html",              num: "04", short: "Matryoshka SAE",      title: "Matryoshka sparse autoencoders",   blurb: "Unsupervised features, including a cancer feature.",         color: "var(--s-4b)" },
-  { file: "qwen-9b.html",          num: "05", short: "Scaling to 9B",       title: "Scaling to Qwen3.5-9B",            blurb: "Same setups on a larger model: Top-1 and Top-3 compared.",   color: "var(--s-9b)" },
-  { file: "thinking.html",         num: "06", short: "Thinking on / off",   title: "Thinking on vs. off",              blurb: "Averages barely move, individual patients flip both ways.",  color: "var(--s-think)" },
-  { file: "lens.html",             num: "07", short: "Lens",                title: "Reading layers with a lens",       blurb: "Where the cancer concept appears across layers and tokens.", color: "var(--s-9b)" },
-  { file: "interventions.html",    num: "08", short: "Input interventions", title: "Input interventions",              blurb: "Removing and adding tests to see what moves the decision.",  color: "var(--s-9b)" },
-  { file: "causal-framework.html", num: "09", short: "Causal framework",    title: "A causal framework for our claims", blurb: "Placing every finding on Pearl's ladder.",                  color: "var(--l3)" },
-  { file: "next-steps.html",       num: "10", short: "What's next",         title: "What's next",                      blurb: "The plan from the latest meeting.",                         color: "var(--accent)" },
-  { file: "glossary.html",         num: "A",  short: "Glossary & refs",     title: "Glossary & references",            blurb: "Terms used on the site and the papers we follow.",          color: "var(--muted)" },
+  { group: "main",  file: "goal.html",        num: "00", short: "Goal of the project",   title: "Goal of the project",              blurb: "What we want to learn, what the model sees, and why we work with Qwen3.5-9B.", color: "var(--accent)" },
+  { group: "main",  file: "structure.html",   num: "01", short: "LLM structure",         title: "How the diagnostic LLM is set up", blurb: "All-tests, stepwise and thinking, with every option we tried, in one interactive diagram.", color: "var(--m-at)" },
+  { group: "main",  file: "results.html",     num: "02", short: "Rubric & accuracy",     title: "Rubric, accuracy and comparisons", blurb: "The four-category rubric, Top-1 / Top-3 success, and a tool to compare any two methods.", color: "var(--m-sw)" },
+  { group: "main",  file: "sae.html",         num: "03", short: "Failures & SAE",        title: "Studying the failures, then the SAE", blurb: "Why the model fails, what moves its decisions, and which SAE features track diseases.", color: "var(--m-th)" },
+  { group: "main",  file: "lens.html",        num: "04", short: "Lens",                  title: "Reading the layers with a lens",   blurb: "When and where a diagnosis concept appears inside the model.", color: "var(--m-at)" },
+  { group: "main",  file: "causal.html",      num: "05", short: "Causal framework",      title: "A causal framework for our claims", blurb: "Placing every finding on Pearl's ladder, and what it takes to climb.", color: "var(--l3)" },
+  { group: "main",  file: "next.html",        num: "06", short: "What's next",           title: "What's next",                      blurb: "The plan agreed in the latest meeting.", color: "var(--accent)" },
+  { group: "early", file: "early-4b.html",    num: "E1", short: "MedGemma & Qwen 4B",    title: "Where we started: MedGemma and Qwen3.5-4B", blurb: "The first model, the switch, and the 4B diagnostic agent.", color: "var(--muted)" },
+  { group: "early", file: "probing-4b.html",  num: "E2", short: "Probing on 4B",         title: "Linear probes on Qwen3.5-4B",      blurb: "Reading 'will this answer be right?' from decoder-block activations.", color: "var(--muted)" },
+  { group: "early", file: "sae-4b.html",      num: "E3", short: "Matryoshka SAE on 4B",  title: "Matryoshka SAE on Qwen3.5-4B",     blurb: "A cancer feature, and steering the model with SAE directions.", color: "var(--muted)" },
+  { group: "ref",   file: "glossary.html",    num: "A",  short: "Glossary & refs",       title: "Glossary & references",            blurb: "Terms used on the site and the papers we follow.", color: "var(--muted)" },
 ];
+const GROUPS = {
+  main:  { title: "Main study", sub: "Qwen3.5-9B" },
+  early: { title: "Earlier experiments", sub: "Qwen3.5-4B" },
+  ref:   { title: "Reference", sub: "" },
+};
 
 const current = document.body.dataset.page || "index.html";
 const idx = SECTIONS.findIndex(s => s.file === current);
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
 
-function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
-
-// Sidebar table of contents (section pages)
+// Sidebar
 (function () {
   const toc = document.getElementById("toc");
   if (!toc) return;
-  const items = SECTIONS.map(s =>
-    `<li><a href="${s.file}"${s.file === current ? ' class="active" aria-current="page"' : ""}><span>${s.num}</span>${esc(s.short)}</a></li>`
-  ).join("");
-  toc.innerHTML =
-    `<a class="toc-home" href="index.html">← Overview</a>` +
-    `<div class="toc-title">Sections</div><ol>${items}</ol>` +
-    `<div class="privacy-note">No patient-level data on this site. All numbers are aggregates; every example is synthetic.</div>`;
+  let html = `<a class="toc-home" href="index.html">← Overview</a>`;
+  for (const g of Object.keys(GROUPS)) {
+    const items = SECTIONS.filter(s => s.group === g).map(s =>
+      `<li><a href="${s.file}"${s.file === current ? ' class="active" aria-current="page"' : ""}><span>${s.num}</span>${esc(s.short)}</a></li>`).join("");
+    html += `<div class="toc-title">${GROUPS[g].title}${GROUPS[g].sub ? ` <em>${GROUPS[g].sub}</em>` : ""}</div><ol>${items}</ol>`;
+  }
+  html += `<div class="privacy-note">No patient-level data on this site. Numbers are aggregates; every example is synthetic.</div>`;
+  toc.innerHTML = html;
 })();
 
-// Section position label + previous / next cards
+// Group label above the title + previous / next
 (function () {
   if (idx < 0) return;
+  const s = SECTIONS[idx];
   const head = document.querySelector(".sec-head");
   if (head) {
     const pos = document.createElement("div");
     pos.className = "sec-pos";
-    pos.textContent = "CMPE492 · Research log";
+    pos.textContent = GROUPS[s.group].title + (GROUPS[s.group].sub ? " · " + GROUPS[s.group].sub : "");
     head.parentNode.insertBefore(pos, head);
   }
   const pager = document.getElementById("pager");
   if (!pager) return;
-  const prev = SECTIONS[idx - 1];
-  const next = SECTIONS[idx + 1];
+  const prev = SECTIONS[idx - 1], next = SECTIONS[idx + 1];
   pager.innerHTML =
     (prev ? `<a class="pg prev" href="${prev.file}"><small>← Previous</small><b>${prev.num} · ${esc(prev.title)}</b></a>`
           : `<a class="pg prev" href="index.html"><small>← Back</small><b>Overview</b></a>`) +
@@ -53,65 +57,63 @@ function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
           : `<a class="pg next" href="index.html"><small>Back to →</small><b>Overview</b></a>`);
 })();
 
-// Home page: section cards
+// Overview cards
 (function () {
-  const grid = document.getElementById("section-grid");
-  if (!grid) return;
-  grid.innerHTML = SECTIONS.map(s =>
-    `<a class="sec-card" href="${s.file}" style="--c:${s.color}">` +
-    `<span class="sc-num">${s.num}</span><h3>${esc(s.title)}</h3><p>${esc(s.blurb)}</p><span class="sc-go">Open →</span></a>`
-  ).join("");
+  for (const g of Object.keys(GROUPS)) {
+    const grid = document.getElementById("grid-" + g);
+    if (!grid) continue;
+    grid.innerHTML = SECTIONS.filter(s => s.group === g).map(s =>
+      `<a class="sec-card" href="${s.file}" style="--c:${s.color}">` +
+      `<span class="sc-num">${s.num}</span><h3>${esc(s.title)}</h3><p>${esc(s.blurb)}</p><span class="sc-go">Open →</span></a>`).join("");
+  }
 })();
 
-// Cross-references: show the target page title on hover
+// Cross-references: tooltip with the target page title
 (function () {
   document.querySelectorAll("a.xref").forEach(a => {
-    const target = SECTIONS.find(s => s.file === a.getAttribute("href").split("#")[0]);
-    if (target) a.title = `Go to ${target.num} · ${target.title}`;
+    const t = SECTIONS.find(s => s.file === a.getAttribute("href").split("#")[0]);
+    if (t) a.title = `Go to ${t.num} · ${t.title}`;
   });
 })();
 
-// Theme toggle (stored per viewer; page works without storage)
+// Theme toggle (per viewer; works without storage)
 (function () {
   const root = document.documentElement;
   let saved = null;
-  try { saved = localStorage.getItem("theme"); } catch (e) { /* storage unavailable */ }
+  try { saved = localStorage.getItem("theme"); } catch (e) { /* unavailable */ }
   if (saved === "light" || saved === "dark") root.dataset.theme = saved;
   const btn = document.getElementById("theme-toggle");
   if (!btn) return;
-  btn.addEventListener("click", function () {
-    const isDark = root.dataset.theme
-      ? root.dataset.theme === "dark"
-      : window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const next = isDark ? "light" : "dark";
-    root.dataset.theme = next;
-    try { localStorage.setItem("theme", next); } catch (e) { /* ignore */ }
+  btn.addEventListener("click", () => {
+    const isDark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = isDark ? "light" : "dark";
+    try { localStorage.setItem("theme", root.dataset.theme); } catch (e) { /* ignore */ }
   });
 })();
 
-// Reading progress bar (section pages)
+// Reading progress
 (function () {
   const bar = document.getElementById("progress-bar");
   if (!bar) return;
-  function update() {
-    const max = document.documentElement.scrollHeight - window.innerHeight;
-    bar.style.width = (max > 0 ? (window.scrollY / max) * 100 : 0) + "%";
-  }
-  window.addEventListener("scroll", update, { passive: true });
+  const update = () => {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    bar.style.width = (max > 0 ? (scrollY / max) * 100 : 0) + "%";
+  };
+  addEventListener("scroll", update, { passive: true });
   update();
 })();
 
-// Hover tooltips for chart marks
+// Tooltips for any element with data-tip (works for marks added later too)
 (function () {
   const tip = document.getElementById("tooltip");
   if (!tip) return;
-  document.querySelectorAll("[data-tip]").forEach(el => {
-    el.addEventListener("mousemove", e => {
-      tip.textContent = el.getAttribute("data-tip");
-      tip.style.left = (e.clientX + 14) + "px";
-      tip.style.top = (e.clientY + 14) + "px";
-      tip.style.opacity = "1";
-    });
-    el.addEventListener("mouseleave", () => { tip.style.opacity = "0"; });
+  document.addEventListener("mousemove", e => {
+    const el = e.target.closest && e.target.closest("[data-tip]");
+    if (!el) { tip.style.opacity = "0"; return; }
+    tip.textContent = el.getAttribute("data-tip");
+    const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8);
+    tip.style.left = x + "px";
+    tip.style.top = (e.clientY + 14) + "px";
+    tip.style.opacity = "1";
   });
 })();

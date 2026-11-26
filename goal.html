@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Goal of the project · CMPE492</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="goal.html">
+<div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+<div class="tooltip" id="tooltip" role="tooltip"></div>
+<header class="topbar"><a class="brand" href="index.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
+<div class="layout">
+<aside class="toc" id="toc" aria-label="Sections"></aside>
+<main>
+<section class="section">
+  <div class="sec-head"><span class="sec-num">00</span><h2>Goal of the project</h2></div>
+  <div class="tags"><span class="tag"><span class="dot" style="background:var(--m-at)"></span>Qwen3.5-9B · 4-bit NF4</span><span class="tag">DiagBench · MIMIC-IV</span><span class="tag">679 eligible patients</span></div>
+  <div class="question"><span class="q">Question</span><p>Can an open language model diagnose real hospital admissions from the record, and can we see, and eventually change, what happens inside it while it decides?</p></div>
+
+  <p class="lead-p">Large language models are increasingly tested as diagnostic assistants, but a single accuracy number hides two things we care about: <em>why</em> a model gets a patient wrong, and <em>whether</em> the clinical knowledge it seems to have actually drives its answer. This project studies both, on one model, with the same patients throughout.</p>
+
+  <h3>Three questions</h3>
+  <div class="grid-3">
+    <div class="card edge" style="--c:var(--m-at)"><div class="kicker">Behaviour</div><h4>How well does it diagnose?</h4><p>We compare three ways of running the model on the same patients and score them with one rubric. <a class="xref" href="results.html">Results</a></p></div>
+    <div class="card edge" style="--c:var(--m-sw)"><div class="kicker">Failures</div><h4>Why does it get patients wrong?</h4><p>We sort failures into types and test which pieces of evidence actually move its decision. <a class="xref" href="sae.html">Failures</a></p></div>
+    <div class="card edge" style="--c:var(--m-th)"><div class="kicker">Inside</div><h4>Where do clinical concepts live?</h4><p>We read the hidden states with SAEs and lenses, and plan interventions to test whether the model uses them. <a class="xref" href="lens.html">Lens</a></p></div>
+  </div>
+
+  <h3>What the model sees</h3>
+  <p>Every patient comes from a real admission. The model gets the presentation (history, complaint, exam) and, depending on the setup, either all recorded test results at once or only the tests it asks for. It returns ranked diagnostic hypotheses as structured JSON. Python, not the model, looks up test values, and the reference diagnosis is used only to score the answer afterwards.</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 820 215" role="img" aria-label="Pipeline: presentation goes to the diagnosis LLM, which requests tests from Python and finally outputs ranked hypotheses that are compared with a hidden reference.">
+      <defs>
+        <marker id="ah-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="svg-arrowhead"/></marker>
+        <marker id="ah-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="svg-arrowhead-acc"/></marker>
+      </defs>
+      <rect x="10" y="74" width="160" height="64" rx="12" class="svg-box"/>
+      <text x="90" y="101" text-anchor="middle" class="svg-t">Presentation</text>
+      <text x="90" y="120" text-anchor="middle" class="svg-s">history · complaint · exam</text>
+      <rect x="232" y="64" width="176" height="84" rx="14" class="svg-box-hl"/>
+      <text x="320" y="99" text-anchor="middle" class="svg-t">Qwen3.5-9B</text>
+      <text x="320" y="119" text-anchor="middle" class="svg-s">one shared model</text>
+      <rect x="490" y="12" width="180" height="62" rx="12" class="svg-box"/>
+      <text x="580" y="38" text-anchor="middle" class="svg-t">Python test lookup</text>
+      <text x="580" y="57" text-anchor="middle" class="svg-s">exact recorded values</text>
+      <rect x="490" y="138" width="180" height="62" rx="12" class="svg-box"/>
+      <text x="580" y="164" text-anchor="middle" class="svg-t">Ranked hypotheses</text>
+      <text x="580" y="183" text-anchor="middle" class="svg-s">we score the top 3</text>
+      <rect x="700" y="138" width="110" height="62" rx="12" class="svg-box-dash"/>
+      <text x="755" y="164" text-anchor="middle" class="svg-t">Reference</text>
+      <text x="755" y="183" text-anchor="middle" class="svg-s">hidden · scoring only</text>
+      <line x1="172" y1="106" x2="228" y2="106" class="svg-line" marker-end="url(#ah-a)"/>
+      <path d="M410,82 C450,70 455,48 486,44" class="svg-line-acc" marker-end="url(#ah-b)"/>
+      <text x="420" y="26" text-anchor="middle" class="svg-lbl">requests tests</text>
+      <path d="M488,62 C455,66 450,92 412,100" class="svg-line" marker-end="url(#ah-a)"/>
+      <text x="440" y="96" class="svg-s">results</text>
+      <path d="M410,128 C450,140 455,166 486,168" class="svg-line" marker-end="url(#ah-a)"/>
+      <text x="418" y="170" class="svg-s">answer</text>
+      <line x1="698" y1="169" x2="674" y2="169" class="svg-line" marker-end="url(#ah-a)" stroke-dasharray="4 3"/>
+    </svg>
+    <p class="figcap"><b>Information boundary.</b> The model sees only the presentation and the results it is given or asks for. Unrequested values, reference ranges it was not shown and the reference diagnosis never enter the prompt. Missing results are never treated as normal.</p>
+  </div>
+
+  <h3>Why Qwen3.5-9B</h3>
+  <p>The project began on smaller models (see <a class="xref" href="early-4b.html">MedGemma and Qwen3.5-4B</a>). Once a 9B model became available on our server, we moved the main study to it:</p>
+  <div class="grid-3">
+    <div class="tile"><div class="who"><i style="background:var(--m-at)"></i>All-tests, Top-1</div><div class="v">+8.0<small> pts</small></div><div class="l">9B over 4B on the same setup (58.4% vs 50.4%)</div></div>
+    <div class="tile"><div class="who">Fits one GPU</div><div class="v">4-bit</div><div class="l">NF4 weights on a single shared 12 GB GPU</div></div>
+    <div class="tile"><div class="who">Activations kept</div><div class="v">Layer 15</div><div class="l">captured on every long run for later analysis</div></div>
+  </div>
+
+  <div class="callout key"><b>How to read this site.</b> Pages 01–02 describe how the model is run and how well it does. Pages 03–04 look at failures and inside the model. Page 05 checks how strong each claim is, and 06 is the plan. Dashed, underlined words like <a class="xref" href="causal.html">causal framework</a> jump to the page that explains them.</div>
+
+  <details class="limits"><summary>Scope and caveats</summary><ul>
+    <li>Correctness is judged against one reference diagnosis per admission, by name only, with provisional labels. There is no independent clinical adjudication.</li>
+    <li>No patient-level information appears on this site. All numbers are aggregates and all examples are synthetic.</li>
+  </ul></details>
+</section>
+<nav class="pager" id="pager" aria-label="Previous and next"></nav>
+</main>
+</div>
+<footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
+<script src="assets/data.js"></script><script src="assets/main.js"></script><script src="assets/widgets.js"></script>
+</body>
+</html>

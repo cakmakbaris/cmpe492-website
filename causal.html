@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Causal framework · CMPE492</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="causal.html">
+<div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+<div class="tooltip" id="tooltip" role="tooltip"></div>
+<header class="topbar"><a class="brand" href="index.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
+<div class="layout">
+<aside class="toc" id="toc" aria-label="Sections"></aside>
+<main>
+<section class="section">
+  <div class="sec-head"><span class="sec-num">05</span><h2>A causal framework for our claims</h2></div>
+  <div class="tags"><span class="tag">Joshi et al., EMNLP 2026 tutorial</span><span class="tag">Pearl's ladder</span></div>
+  <div class="question"><span class="q">Question</span><p>How strong is each of our findings, and what would it take to say the model <em>uses</em> a concept to decide?</p></div>
+
+  <p class="lead-p">Our findings came from different methods, on different subsets, answering separate questions. To fit them together we follow the <i>Causal Foundations for Interpretability</i> tutorial: the verb in a claim sets how strong the claim is, and the evidence has to reach that level.</p>
+
+  <h3>Three rungs</h3>
+  <div class="grid-3">
+    <div class="card edge" style="--c:var(--l1)"><div class="kicker">L1 · Association</div><h4>"is decodable", "correlates"</h4><p>Reading something out of activations: probes, lenses, SAE feature statistics.</p></div>
+    <div class="card edge" style="--c:var(--l2)"><div class="kicker">L2 · Intervention</div><h4>"causally affects"</h4><p>Changing something and measuring the effect: removing tests, patching activations, steering.</p></div>
+    <div class="card edge" style="--c:var(--l3)"><div class="kicker">L3 · Counterfactual</div><h4>"encodes", "uses"</h4><p>What this specific input would have produced had one factor been different, through an identified internal path.</p></div>
+  </div>
+  <p style="margin-top:14px">Evidence on one rung does not support a claim on a higher rung. A probe that reads cancer with AUROC 0.9 shows the information is <em>there</em>; it does not show the model <em>uses</em> it.</p>
+
+  <h3>Where our findings sit</h3>
+  <div class="ladder">
+    <div class="rungrow l3"><div class="lbl"><b>L3</b><span>Counterfactual</span><em>"encodes", "uses"</em></div>
+      <div class="items"><span class="finding goal">Goal: identify the layer, position or feature that carries the effect</span><span class="finding goal">"Anchoring" and "the result was misread" are L3 claims we have not yet tested</span></div></div>
+    <div class="rungrow l2"><div class="lbl"><b>L2</b><span>Intervention</span><em>"causally affects"</em></div>
+      <div class="items"><a href="sae.html"><span class="finding">Removing / adding tests</span></a><a href="results.html"><span class="finding">Thinking on / off</span></a><a href="sae-4b.html"><span class="finding">SAE steering on toy prompts (4B)</span></a></div></div>
+    <div class="rungrow l1"><div class="lbl"><b>L1</b><span>Association</span><em>"is decodable"</em></div>
+      <div class="items"><a href="probing-4b.html"><span class="finding">Correctness probe (4B)</span></a><a href="sae.html"><span class="finding">SAE disease features (9B)</span></a><a href="sae-4b.html"><span class="finding">Cancer feature (4B)</span></a><a href="lens.html"><span class="finding">J++ lens readings</span></a><a href="sae.html"><span class="finding">Cancer probe on input segments (9B)</span></a></div></div>
+  </div>
+  <ul class="takeaways">
+    <li>Most of what we know is on <strong>L1</strong>. Our interventions act on the input, so they show <em>that</em> a test matters, not <em>where</em> inside the model it acts.</li>
+  </ul>
+
+  <h3>Experiments that climb the ladder</h3>
+  <table class="data">
+    <tr><th>Idea</th><th>What we would do</th><th>Rung</th></tr>
+    <tr><td><b>Validate the probes</b></td><td>Control tasks and shuffled labels to check selectivity, then erase the probe direction and see whether the cancer answer weakens.</td><td>L1 → L2</td></tr>
+    <tr><td><b>Does it use a lab value?</b></td><td>Change one value in an otherwise identical input, measure the total effect, then patch layer by layer and position by position to find where it acts.</td><td>L2 → L3</td></tr>
+    <tr><td><b>Is anchoring causal?</b></td><td>Keep the patient and tests fixed, swap the earlier-round history, and measure how much the first diagnosis follows the history.</td><td>L2</td></tr>
+    <tr><td><b>What does thinking change?</b></td><td>Replace the reasoning with an empty, truncated, foreign or filler version and compare the answers.</td><td>L2</td></tr>
+    <tr><td><b>Are features specific?</b></td><td>Use input pairs that differ in a single clinical variable and see which features move.</td><td>L2</td></tr>
+  </table>
+  <p class="figcap">These are proposals. The plan for the coming week is on <a class="xref" href="next.html">06</a>.</p>
+</section>
+<nav class="pager" id="pager" aria-label="Previous and next"></nav>
+</main>
+</div>
+<footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
+<script src="assets/data.js"></script><script src="assets/main.js"></script><script src="assets/widgets.js"></script>
+</body>
+</html>

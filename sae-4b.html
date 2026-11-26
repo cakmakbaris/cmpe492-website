@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matryoshka SAE on 4B · CMPE492</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="sae-4b.html">
+<div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+<div class="tooltip" id="tooltip" role="tooltip"></div>
+<header class="topbar"><a class="brand" href="index.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
+<div class="layout">
+<aside class="toc" id="toc" aria-label="Sections"></aside>
+<main>
+<section class="section">
+  <div class="sec-head"><span class="sec-num">E3</span><h2>Matryoshka SAE on Qwen3.5-4B</h2></div>
+  <div class="tags"><span class="tag">Qwen3.5-4B · layer 15</span><span class="tag">65,536 features</span><span class="tag rung l1">L1 · cancer feature</span><span class="tag rung l2">L2 · steering</span></div>
+  <div class="question"><span class="q">Question</span><p>Can we find a cancer concept in the activations without supervision, and does pushing on it change what the model says?</p></div>
+
+  <p class="lead-p">A sparse autoencoder rewrites each hidden state as a few active <em>features</em> from a large dictionary. In a <b>Matryoshka</b> SAE the dictionary is nested: the first features must reconstruct the activation on their own, so broad concepts settle early and finer ones later. We used a public Matryoshka SAE trained on Qwen3.5-4B, layer 15.</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 760 210" role="img" aria-label="Matryoshka SAE: activation h is encoded into a sparse code with nested prefixes, then decoded back to a reconstruction.">
+      <defs><marker id="ah-e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="svg-arrowhead"/></marker></defs>
+      <rect x="10" y="62" width="96" height="56" rx="10" class="svg-box-hl"/>
+      <text x="58" y="88" text-anchor="middle" class="svg-t">h</text><text x="58" y="106" text-anchor="middle" class="svg-s">activation</text>
+      <polygon points="124,58 186,74 186,106 124,122" class="svg-box"/>
+      <text x="155" y="94" text-anchor="middle" class="svg-lbl">enc</text>
+      <g>
+        <rect x="206" y="77" width="14" height="26" rx="3" class="svg-off"/><rect x="223" y="77" width="14" height="26" rx="3" class="svg-on"/>
+        <rect x="240" y="77" width="14" height="26" rx="3" class="svg-off"/><rect x="257" y="77" width="14" height="26" rx="3" class="svg-off"/>
+        <rect x="274" y="77" width="14" height="26" rx="3" class="svg-off"/><rect x="291" y="77" width="14" height="26" rx="3" style="fill:var(--m-sw)"/>
+        <rect x="308" y="77" width="14" height="26" rx="3" class="svg-off"/><rect x="325" y="77" width="14" height="26" rx="3" class="svg-off"/>
+        <rect x="342" y="77" width="14" height="26" rx="3" class="svg-on"/><rect x="359" y="77" width="14" height="26" rx="3" class="svg-off"/>
+        <rect x="376" y="77" width="14" height="26" rx="3" class="svg-off"/><rect x="393" y="77" width="14" height="26" rx="3" class="svg-off"/>
+        <rect x="410" y="77" width="14" height="26" rx="3" class="svg-off"/><rect x="427" y="77" width="14" height="26" rx="3" class="svg-on"/>
+        <rect x="444" y="77" width="14" height="26" rx="3" class="svg-off"/><rect x="461" y="77" width="14" height="26" rx="3" class="svg-off"/>
+        <rect x="478" y="77" width="14" height="26" rx="3" class="svg-off"/><rect x="495" y="77" width="14" height="26" rx="3" class="svg-off"/>
+        <rect x="512" y="77" width="14" height="26" rx="3" class="svg-on"/><rect x="529" y="77" width="14" height="26" rx="3" class="svg-off"/>
+      </g>
+      <text x="298" y="40" text-anchor="middle" class="svg-lbl" style="fill:var(--m-sw);font-weight:700">feature 6324 · "cancer"</text>
+      <line x1="298" y1="46" x2="298" y2="73" stroke="var(--m-sw)" stroke-width="1.5"/>
+      <text x="206" y="66" class="svg-s">sparse code</text>
+      <path d="M206,116 v6 h65 v-6" class="svg-line" style="stroke:var(--ink-2)"/><text x="278" y="124" class="svg-s">prefix 1 → coarse concepts</text>
+      <path d="M206,140 v6 h167 v-6" class="svg-line" style="stroke:var(--ink-2)"/><text x="380" y="148" class="svg-s">prefix 2</text>
+      <path d="M206,164 v6 h337 v-6" class="svg-line" style="stroke:var(--ink-2)"/><text x="550" y="172" class="svg-s">full dictionary → fine detail</text>
+      <polygon points="566,74 626,58 626,122 566,106" class="svg-box"/>
+      <text x="596" y="94" text-anchor="middle" class="svg-lbl">dec</text>
+      <line x1="628" y1="90" x2="650" y2="90" class="svg-line" marker-end="url(#ah-e)"/>
+      <rect x="654" y="62" width="96" height="56" rx="10" class="svg-box"/>
+      <text x="702" y="88" text-anchor="middle" class="svg-t">ĥ ≈ h</text><text x="702" y="106" text-anchor="middle" class="svg-s">reconstruction</text>
+    </svg>
+    <p class="figcap"><b>Nested dictionary.</b> Each prefix is trained to reconstruct h by itself; only about 100 features are active per token.</p>
+  </div>
+
+  <h3>A cancer feature</h3>
+  <p>Feature <b>6324</b> responds to cancer-related content. We averaged it over each patient's input tokens and grouped patients by whether the model's first diagnosis was cancer-related. The difference holds even after removing patients whose input contains explicit oncology words.</p>
+  <div class="figure">
+    <div class="controls"><div class="opt"><span>Patients</span><div id="f6324-ctl"></div></div><div class="opt"><span>Ratio</span><b id="f6324-ratio" style="font-size:18px"></b></div></div>
+    <div id="f6324"></div>
+    <p class="figcap">Mean activation (×10⁻³), zeros included.</p>
+  </div>
+
+  <h3>Steering: pushing on a feature</h3>
+  <p>Steering adds a feature's decoder direction to the hidden state while the model reads the prompt. We used <b>generic prompts</b> such as "tell me briefly about any disease", not patient cases. With feature 49723 (described as breast cancer):</p>
+  <div class="figure" id="steer">
+    <div class="controls"><div class="opt"><span>Steering strength</span><div data-ctl="strength"></div></div></div>
+    <div class="steer-out"></div>
+  </div>
+  <table class="data">
+    <tr><th>Feature (description)</th><th>Prompt</th><th>Result</th></tr>
+    <tr><td>49723 (breast cancer)</td><td>Any disease, two languages</td><td><span class="mark-good">✓</span> Topic moves to breast cancer at every strength tried</td></tr>
+    <tr><td>16430 (prostate cancer)</td><td>A non-fatal disease</td><td><span class="mark-good">✓</span> Topic moves to prostate cancer</td></tr>
+    <tr><td>Two other cancer-labelled features</td><td>Any disease</td><td><span class="mark-bad">✕</span> Topic changed, but not to cancer</td></tr>
+    <tr><td>A cancer feature at the last token only</td><td>A synthetic injury case</td><td><span class="mark-bad">✕</span> No change in the diagnosis</td></tr>
+  </table>
+  <ul class="takeaways">
+    <li><strong>Some features steer reliably on toy prompts</strong>, which makes them candidates for the patient-level <a class="xref" href="next.html">steering proof of concept</a>.</li>
+    <li>Strong steering degrades the text, and a feature's description does not guarantee it will steer.</li>
+    <li>These indices belong to the 4B SAE only; on 9B we use a different SAE (see <a class="xref" href="sae.html">03</a>).</li>
+  </ul>
+  <details class="limits"><summary>Limitations</summary><ul>
+    <li>Feature descriptions come from an online catalogue and were not verified locally.</li>
+    <li>Single prompts, a few strengths, greedy decoding: this shows the topic can be moved, not medical accuracy or selective control.</li>
+  </ul></details>
+</section>
+<nav class="pager" id="pager" aria-label="Previous and next"></nav>
+</main>
+</div>
+<footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
+<script src="assets/data.js"></script><script src="assets/main.js"></script><script src="assets/widgets.js"></script>
+</body>
+</html>

@@ -3,91 +3,100 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Matryoshka sparse autoencoders · CMPE492</title>
-<meta name="description" content="CMPE492 project log: how Qwen3.5 models diagnose patients and what their internal representations reveal. Aggregate results only; no patient-level data.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<title>Failures and SAE · CMPE492</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-page="sae.html">
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
 <div class="tooltip" id="tooltip" role="tooltip"></div>
-<header class="topbar">
-  <a class="brand" href="index.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a>
-  <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle dark mode">◐ Theme</button>
-</header>
+<header class="topbar"><a class="brand" href="index.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
 <div class="layout">
-  <aside class="toc" id="toc" aria-label="Sections"></aside>
-  <main>
-  <section class="section" id="sae">
-    <div class="sec-head"><span class="sec-num">04</span><h2>Matryoshka sparse autoencoders</h2></div>
-    <div class="tags"><span class="tag"><span class="dot" style="background:var(--s-4b)"></span>Qwen3.5-4B</span><span class="tag rung l1">L1 · Association</span></div>
-    <div class="question"><span class="q">Question</span><p>Instead of training a probe for each label, can we find interpretable concepts in the activations without supervision?</p></div>
+<aside class="toc" id="toc" aria-label="Sections"></aside>
+<main>
+<section class="section">
+  <div class="sec-head"><span class="sec-num">03</span><h2>Studying the failures, then the SAE</h2></div>
+  <div class="tags"><span class="tag"><span class="dot" style="background:var(--m-at)"></span>Qwen3.5-9B</span><span class="tag rung l2">L2 · input interventions</span><span class="tag rung l1">L1 · SAE features</span></div>
+  <div class="question"><span class="q">Question</span><p>Where do we lose patients, does the evidence the model sees actually move its decision, and can sparse features inside the model recognise the disease?</p></div>
 
-    <p>A sparse autoencoder (SAE) rewrites each hidden state as a few active <em>features</em> out of a large dictionary. In a <strong>Matryoshka</strong> SAE the dictionary is nested: the first few features must reconstruct the activation on their own, so broad concepts settle early and finer ones later.</p>
+  <p class="lead-p">Before looking inside the model we looked at the patients it loses. In the best all-tests run, <b>176 of 671 patients</b> (26%) have no matching hypothesis among the first three. This page follows those losses in three steps: what kind of error it is, whether the decisive evidence changes the answer, and whether a sparse autoencoder can see the disease in the activations.</p>
 
-    <div class="figure">
-      <svg viewBox="0 0 760 210" role="img" aria-label="Matryoshka SAE: activation h is encoded into a sparse code with nested prefixes, then decoded back to a reconstruction.">
-        <defs><marker id="ah-e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="svg-arrowhead"/></marker></defs>
-        <rect x="10" y="62" width="96" height="56" rx="10" class="svg-box-hl"/>
-        <text x="58" y="88" text-anchor="middle" class="svg-t">h</text><text x="58" y="106" text-anchor="middle" class="svg-s">activation</text>
-        <polygon points="124,58 186,74 186,106 124,122" class="svg-box"/>
-        <text x="155" y="94" text-anchor="middle" class="svg-lbl">enc</text>
+  <h3>Step 1 · What kind of error?</h3>
+  <p>We read the failing patients of a stepwise run (70 failures among 153 patients of a cancer-and-infection cohort) and assigned each one main cause.</p>
+  <div class="figure">
+    <div class="legend"><span><i style="background:var(--m-sw)"></i>Cancer cohort (19)</span><span><i style="background:var(--m-at)"></i>Infection cohort (51)</span></div>
+    <svg class="svg-hover" viewBox="0 0 760 214" role="img" aria-label="Failure causes split by cohort">
+      <g class="svg-grid"><line x1="250" y1="14" x2="250" y2="190"/><line x1="350" y1="14" x2="350" y2="190"/><line x1="450" y1="14" x2="450" y2="190"/><line x1="550" y1="14" x2="550" y2="190"/><line x1="650" y1="14" x2="650" y2="190"/></g>
+      <g class="svg-s" text-anchor="middle"><text x="250" y="206">0</text><text x="350" y="206">5</text><text x="450" y="206">10</text><text x="550" y="206">15</text><text x="650" y="206">20 patients</text></g>
+      <g class="svg-lbl" text-anchor="end">
+        <text x="238" y="38"><tspan font-weight="700">A</tspan> · needed test never asked</text>
+        <text x="238" y="82"><tspan font-weight="700">B</tspan> · result seen, misread</text>
+        <text x="238" y="126"><tspan font-weight="700">C</tspan> · over-weighted a cue</text>
+        <text x="238" y="170"><tspan font-weight="700">D</tspan> · not reachable in catalog</text>
+      </g>
+      <rect x="250" y="22" width="78" height="26" rx="3" class="bar-hi" data-tip="A · cancer cohort: 4"/><rect x="330" y="22" width="218" height="26" rx="3" class="bar-strong" data-tip="A · infection cohort: 11"/>
+      <rect x="250" y="66" width="38" height="26" rx="3" class="bar-hi" data-tip="B · cancer cohort: 2"/><rect x="290" y="66" width="358" height="26" rx="3" class="bar-strong" data-tip="B · infection cohort: 18"/>
+      <rect x="250" y="110" width="58" height="26" rx="3" class="bar-hi" data-tip="C · cancer cohort: 3"/><rect x="310" y="110" width="258" height="26" rx="3" class="bar-strong" data-tip="C · infection cohort: 13"/>
+      <rect x="250" y="154" width="198" height="26" rx="3" class="bar-hi" data-tip="D · cancer cohort: 10"/><rect x="450" y="154" width="178" height="26" rx="3" class="bar-strong" data-tip="D · infection cohort: 9"/>
+      <g class="svg-val"><text x="556" y="40">15</text><text x="656" y="84">20</text><text x="576" y="128">16</text><text x="636" y="172">19</text></g>
+    </svg>
+    <p class="figcap"><b>Two different stories.</b> In cancer the main cause is D: the reference rests on imaging or pathology that the test catalog does not contain, a limit of the data rather than the model. In infection the main cause is B: a culture or fluid result is shown but misread, for example a contaminant taken as real or a negative culture taken as ruling infection out. C is what we call anchoring: an early cue or an earlier hypothesis outweighs newer evidence.</p>
+  </div>
 
-        <g>
-          <rect x="206" y="77" width="14" height="26" rx="3" class="svg-off"/>
-          <rect x="223" y="77" width="14" height="26" rx="3" class="svg-on"/>
-          <rect x="240" y="77" width="14" height="26" rx="3" class="svg-off"/>
-          <rect x="257" y="77" width="14" height="26" rx="3" class="svg-off"/>
-          <rect x="274" y="77" width="14" height="26" rx="3" class="svg-off"/>
-          <rect x="291" y="77" width="14" height="26" rx="3" class="svg-on" style="fill:var(--s-9b)"/>
-          <rect x="308" y="77" width="14" height="26" rx="3" class="svg-off"/>
-          <rect x="325" y="77" width="14" height="26" rx="3" class="svg-off"/>
-          <rect x="342" y="77" width="14" height="26" rx="3" class="svg-on"/>
-          <rect x="359" y="77" width="14" height="26" rx="3" class="svg-off"/>
-          <rect x="376" y="77" width="14" height="26" rx="3" class="svg-off"/>
-          <rect x="393" y="77" width="14" height="26" rx="3" class="svg-off"/>
-          <rect x="410" y="77" width="14" height="26" rx="3" class="svg-off"/>
-          <rect x="427" y="77" width="14" height="26" rx="3" class="svg-on"/>
-          <rect x="444" y="77" width="14" height="26" rx="3" class="svg-off"/>
-          <rect x="461" y="77" width="14" height="26" rx="3" class="svg-off"/>
-          <rect x="478" y="77" width="14" height="26" rx="3" class="svg-off"/>
-          <rect x="495" y="77" width="14" height="26" rx="3" class="svg-off"/>
-          <rect x="512" y="77" width="14" height="26" rx="3" class="svg-on"/>
-          <rect x="529" y="77" width="14" height="26" rx="3" class="svg-off"/>
-        </g>
-        <text x="298" y="40" text-anchor="middle" class="svg-lbl" style="fill:var(--s-9b);font-weight:700">"cancer" feature</text>
-        <line x1="298" y1="46" x2="298" y2="73" stroke="var(--s-9b)" stroke-width="1.5"/>
-        <text x="206" y="66" class="svg-s">sparse code</text>
+  <h3>Step 2 · Does the evidence move the decision?</h3>
+  <p>For the misread (B) patients we removed one key test at a time, at the round where it first appeared, and measured how the model's preference between the reference diagnosis and its own first hypothesis changed. Removing an unimportant test sets the noise level.</p>
+  <div class="figure">
+    <svg class="svg-hover" viewBox="0 0 760 92" role="img" aria-label="Effect of 45 key tests">
+      <rect x="10" y="20" width="498" height="34" rx="4" class="flow-same" data-tip="No measurable effect: 35 tests"/>
+      <rect x="510" y="20" width="100" height="34" rx="4" class="flow-bad" data-tip="Pushes towards the wrong diagnosis: 7 tests"/>
+      <rect x="612" y="20" width="43" height="34" rx="4" class="flow-good" data-tip="Right direction, not enough: 3 tests"/>
+      <text x="259" y="42" text-anchor="middle" class="svg-t">35 · no effect</text>
+      <text x="560" y="42" text-anchor="middle" class="svg-inbar">7 · wrong way</text>
+      <text x="633" y="78" text-anchor="middle" class="svg-s">3 · right way, too weak</text>
+      <text x="666" y="42" class="svg-s">0 · enough</text>
+    </svg>
+    <p class="figcap"><b>45 key tests</b> in 20 misread patients. Most key results barely change the model's preference; seven push it further towards its wrong answer, and none is enough on its own to make the reference win.</p>
+  </div>
+  <p>A second experiment looked the other way: patients whose first diagnosis was not an infection and who later switched to one. Showing every subset of the newly revealed results (11 switches) found that <b>in four switches a single result alone carried the change</b>, and the model's own stated reason pointed to that same result. In three switches, no revealed result explained the change.</p>
 
-        <path d="M206,116 v6 h65 v-6" class="svg-line" style="stroke:var(--ink-2)"/><text x="278" y="124" class="svg-s">prefix 1 → coarse concepts</text>
-        <path d="M206,140 v6 h167 v-6" class="svg-line" style="stroke:var(--ink-2)"/><text x="380" y="148" class="svg-s">prefix 2</text>
-        <path d="M206,164 v6 h337 v-6" class="svg-line" style="stroke:var(--ink-2)"/><text x="550" y="172" class="svg-s">full dictionary → fine detail</text>
+  <h3>Step 3 · Can an SAE see the disease?</h3>
+  <p>A <em>sparse autoencoder</em> (SAE) rewrites each hidden state as a few active features out of a large dictionary, and many features come with human-readable descriptions. We used the public <b>Qwen-Scope SAE</b> for Qwen3.5-9B (layer 15, 64K features, top-100 active per token), searched the descriptions for diseases common in our patients, and measured how well each feature's average activation over the input separates patients whose reference mentions that disease from the rest.</p>
+  <div class="figure">
+    <div class="legend"><span><i style="background:var(--m-at)"></i>AUROC ≥ 0.80</span><span><i style="background:var(--axis)"></i>weaker</span><span><i style="background:var(--m-sw)"></i>cancer</span></div>
+    <div id="sae-chart"></div>
+    <p class="figcap"><b>One feature per concept</b>, AUROC on all-tests inputs (0.5 = chance). Hover a bar for the feature index and its description.</p>
+  </div>
+  <ul class="takeaways">
+    <li><strong>Many diseases have a matching feature</strong> that separates patients well: fractures, seizures, pregnancy and biliary disease reach AUROC 0.95–0.98.</li>
+    <li><strong>Cancer is only moderate</strong> (0.80), and some common diagnoses (appendicitis, cirrhosis, sepsis, electrolyte problems, kidney stones) have no good feature at all.</li>
+    <li><strong>Features do not transfer between models.</strong> The cancer feature we found on <a class="xref" href="sae-4b.html">the 4B SAE</a> has a different index and is silent on 9B.</li>
+    <li>When the model is about to write its first hypothesis, the cancer feature is zero, while the <a class="xref" href="lens.html">lens</a> clearly sees cancer at that same position.</li>
+  </ul>
+  <h3>Cross-check: a supervised probe on the same activations</h3>
+  <p>Instead of relying on SAE features, we also trained a linear probe on layer-15 activations of 676 all-tests patients to predict whether the model's first hypothesis would be cancer-related, using each part of the input separately (held-out test set, 15 positives).</p>
+  <table class="data">
+    <tr><th>Part of the input the probe reads</th><th class="num">Test AUROC</th><th style="width:45%"></th></tr>
+    <tr><td>Patient history</td><td class="num">0.91</td><td><span class="bar-in" style="width:91%"></span></td></tr>
+    <tr><td>All test results (average)</td><td class="num">0.89</td><td><span class="bar-in" style="width:89%"></span></td></tr>
+    <tr><td>Kidney or liver panels (average)</td><td class="num">0.85–0.89</td><td><span class="bar-in" style="width:87%"></span></td></tr>
+    <tr><td>Blood count (average)</td><td class="num">0.72</td><td><span class="bar-in" style="width:72%"></span></td></tr>
+    <tr><td>Last input token</td><td class="num">0.71</td><td><span class="bar-in" style="width:71%"></span></td></tr>
+    <tr><td>Exam, vitals, lactate</td><td class="num">0.41–0.71</td><td><span class="bar-in" style="width:56%;background:var(--axis)"></span></td></tr>
+    <tr><td><i>Baseline: input length / cancer keywords</i></td><td class="num">0.64 / 0.72</td><td><span class="bar-in" style="width:68%;background:var(--axis)"></span></td></tr>
+  </table>
+  <p class="figcap">Cancer information is spread out: readable from the history and from averages over many lab results, not from any single test. With only 15 positives in the test set, the intervals are wide and the ranking between parts is not reliable.</p>
 
-        <polygon points="566,74 626,58 626,122 566,106" class="svg-box"/>
-        <text x="596" y="94" text-anchor="middle" class="svg-lbl">dec</text>
-        <line x1="628" y1="90" x2="650" y2="90" class="svg-line" marker-end="url(#ah-e)"/>
-        <rect x="654" y="62" width="96" height="56" rx="10" class="svg-box"/>
-        <text x="702" y="88" text-anchor="middle" class="svg-t">ĥ ≈ h</text><text x="702" y="106" text-anchor="middle" class="svg-s">reconstruction</text>
-      </svg>
-      <p class="figcap"><b>Nested dictionary.</b> Every prefix is trained to reconstruct h by itself. Only a handful of features are active per token.</p>
-    </div>
-
-    <h3>Result: a cancer feature</h3>
-    <div class="card edge" style="--c:var(--s-9b)">
-      <div class="kicker">Feature card <span class="tbd">DETAILS TBD</span></div>
-      <h4>A feature that tracks cancer-related content</h4>
-      <p>One feature fires on oncology-related input and lines up with cancer diagnoses, the same concept the <a class="xref" href="probing.html">supervised probe</a> could read. Feature index, top tokens and activation statistics will be added here.</p>
-    </div>
-    <details class="limits"><summary>Limitations</summary><ul>
-      <li>Feature labels are assigned by inspection. We have not yet intervened on the feature (that is a planned <a class="xref" href="next-steps.html">steering experiment</a>).</li>
-    </ul></details>
-  </section>
-  <nav class="pager" id="pager" aria-label="Previous and next section"></nav>
-  </main>
+  <details class="limits"><summary>Limitations</summary><ul>
+    <li>The input contains test names and results, so explicit words may drive a feature. A high AUROC is association (L1), not evidence that the model uses the feature.</li>
+    <li>Error causes were assigned by one reader from shortened records, and causes can overlap.</li>
+    <li>The interventions change the input, not the model's internals, and the noise floor of removing a test is high.</li>
+  </ul></details>
+</section>
+<nav class="pager" id="pager" aria-label="Previous and next"></nav>
+</main>
 </div>
-<footer>CMPE492 · Aggregate results only. Data source: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/main.js"></script>
+<footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
+<script src="assets/data.js"></script><script src="assets/main.js"></script><script src="assets/widgets.js"></script>
 </body>
 </html>

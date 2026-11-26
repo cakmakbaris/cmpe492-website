@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rubric and accuracy · CMPE492</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="results.html">
+<div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+<div class="tooltip" id="tooltip" role="tooltip"></div>
+<header class="topbar"><a class="brand" href="index.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
+<div class="layout">
+<aside class="toc" id="toc" aria-label="Sections"></aside>
+<main>
+<section class="section">
+  <div class="sec-head"><span class="sec-num">02</span><h2>Rubric, accuracy and comparisons</h2></div>
+  <div class="tags"><span class="tag"><span class="dot" style="background:var(--m-at)"></span>All-tests · 671</span><span class="tag"><span class="dot" style="background:var(--m-sw)"></span>Stepwise · 674</span><span class="tag"><span class="dot" style="background:var(--m-th)"></span>Thinking · 670</span><span class="tag">patients labelled</span></div>
+  <div class="question"><span class="q">Question</span><p>How often does each setup reach the right diagnosis, and when we switch setups, which patients change?</p></div>
+
+  <h3>The four-category rubric</h3>
+  <p>Each of the first three hypotheses is compared with the reference diagnosis and given one of four labels. The example below is <b>synthetic</b>: a made-up reference of <i>community-acquired pneumonia</i>.</p>
+  <div class="rubric">
+    <div class="rcard"><div class="rh F"><b>F</b><span>Full match</span></div><div class="rb">Same disease at a comparable level of detail.<i>"Community-acquired pneumonia"</i></div></div>
+    <div class="rcard"><div class="rh P"><b>P</b><span>Partial match</span></div><div class="rb">Right disease process, but broader, narrower or missing a key part.<i>"Lower respiratory tract infection"</i></div></div>
+    <div class="rcard"><div class="rh R"><b>R</b><span>Related, not the same</span></div><div class="rb">Same area or a reasonable differential, but a different diagnosis.<i>"Pulmonary embolism"</i></div></div>
+    <div class="rcard"><div class="rh U"><b>U</b><span>Unrelated</span></div><div class="rb">A different organ system or process altogether.<i>"Migraine"</i></div></div>
+  </div>
+  <div class="okbar"><div class="s">Success = F or P</div><div class="f">Failure = R or U</div></div>
+  <p style="margin-top:14px"><b>Top-1</b> asks whether the first hypothesis is a success. <b>Top-3</b> asks whether any of the first three is. Labels compare diagnosis names only and are provisional.</p>
+
+  <h3>Accuracy</h3>
+  <div class="figure">
+    <div class="legend"><span><i style="background:var(--m-at)"></i>All-tests</span><span><i style="background:var(--m-sw)"></i>Stepwise</span><span><i style="background:var(--m-th)"></i>All-tests + thinking</span></div>
+    <div id="acc-chart"></div>
+    <p class="figcap">Hover a bar for counts. Each run has 670–674 labelled patients.</p>
+  </div>
+
+  <h3>What the failures look like</h3>
+  <div class="figure">
+    <div class="controls"><div class="opt"><span>Hypothesis</span><div id="dist-ctl"></div></div></div>
+    <div class="legend"><span><i class="cat-F"></i>F · full</span><span><i class="cat-P"></i>P · partial</span><span><i class="cat-R"></i>R · related</span><span><i class="cat-U"></i>U · unrelated</span></div>
+    <div id="dist-chart"></div>
+    <p class="figcap">Share of patients in each category (%). With the best of three, completely unrelated answers become rare (4–5%); most remaining failures are related but different diagnoses.</p>
+  </div>
+
+  <h3>Compare any two setups</h3>
+  <p>Accuracy can stay the same while many individual patients change. Choose two setups to see, on the patients both runs share, how many move from wrong to correct and back.</p>
+  <div class="figure" id="compare">
+    <div class="controls">
+      <div class="opt"><label>From</label><select class="sel" data-sel="a" aria-label="First setup"></select></div>
+      <button class="btn" type="button" data-act="swap" aria-label="Swap setups">⇄</button>
+      <div class="opt"><label>To</label><select class="sel" data-sel="b" aria-label="Second setup"></select></div>
+      <div class="opt"><span>Level</span><div data-ctl="level"></div></div>
+    </div>
+    <div class="cmp-out" aria-live="polite"></div>
+  </div>
+
+  <ul class="takeaways">
+    <li><strong>All-tests is the best Top-1 setup</strong> (58.4%). Stepwise is about 6 points lower at Top-1 and 4 points lower at Top-3: choosing tests is not yet an advantage.</li>
+    <li><strong>Thinking leaves the averages almost unchanged</strong> (Top-1 −1.7, Top-3 +0.7 points), yet 152 patients (23%) change status at Top-1.</li>
+    <li><strong>Every pair reshuffles 18–27% of patients.</strong> Large flips with small net changes are why we study individual failures next, in <a class="xref" href="sae.html">03</a>.</li>
+  </ul>
+  <details class="limits"><summary>Limitations</summary><ul>
+    <li>Labels come from one AI-assisted labeller looking at names only; borderline calls exist and were not adjudicated.</li>
+    <li>All-tests is greedy, stepwise and thinking are sampled, and each patient ran once. Part of every flip is sampling noise, not a real effect of the setup.</li>
+  </ul></details>
+</section>
+<nav class="pager" id="pager" aria-label="Previous and next"></nav>
+</main>
+</div>
+<footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
+<script src="assets/data.js"></script><script src="assets/main.js"></script><script src="assets/widgets.js"></script>
+</body>
+</html>

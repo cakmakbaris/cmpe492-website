@@ -4,9 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Inside a Diagnostic LLM · CMPE492</title>
-<meta name="description" content="CMPE492 project log: how Qwen3.5 models diagnose patients and what their internal representations reveal. Aggregate results only; no patient-level data.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<meta name="description" content="CMPE492 project log: how Qwen3.5 models diagnose hospital admissions and what their internal representations reveal. Aggregate results only; no patient-level data.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
 </head>
@@ -17,38 +16,40 @@
   <div class="hero-inner">
     <div class="eyebrow">CMPE492 · Research log</div>
     <h1>Inside a <em>diagnostic LLM</em>: what it decides, and why</h1>
-    <p class="lede">We study how open language models diagnose real hospital admissions, then look inside their activations to find where clinical concepts live and whether the model actually uses them.</p>
+    <p class="lede">We run Qwen3.5-9B on real hospital admissions, measure how often it reaches the right diagnosis, study the patients it gets wrong, and look inside its activations to find where clinical concepts live and whether it uses them.</p>
     <div class="hero-meta">
-      <span class="pill"><span class="dot" style="background:var(--s-4b)"></span>Qwen3.5-4B</span>
-      <span class="pill"><span class="dot" style="background:var(--s-9b)"></span>Qwen3.5-9B (NF4)</span>
-      <span class="pill"><span class="dot" style="background:var(--s-think)"></span>9B + thinking</span>
+      <span class="pill"><span class="dot" style="background:var(--m-at)"></span>All-tests</span>
+      <span class="pill"><span class="dot" style="background:var(--m-sw)"></span>Stepwise</span>
+      <span class="pill"><span class="dot" style="background:var(--m-th)"></span>Thinking</span>
+      <span class="pill">Qwen3.5-9B · 4-bit</span>
       <span class="pill">DiagBench · MIMIC-IV</span>
       <span class="pill">Updated 26 Nov 2026</span>
     </div>
-
-    <nav class="timeline" aria-label="Project timeline">
-      <a class="tl-step" href="medgemma.html" style="--c:var(--s-med)"><b>01</b>MedGemma</a>
-      <a class="tl-step" href="qwen-4b.html" style="--c:var(--s-4b)"><b>02</b>Qwen 4B agent</a>
-      <a class="tl-step" href="probing.html" style="--c:var(--s-4b)"><b>03</b>Probing</a>
-      <a class="tl-step" href="sae.html" style="--c:var(--s-4b)"><b>04</b>Matryoshka SAE</a>
-      <a class="tl-step" href="qwen-9b.html" style="--c:var(--s-9b)"><b>05</b>Scaling to 9B</a>
-      <a class="tl-step" href="thinking.html" style="--c:var(--s-think)"><b>06</b>Thinking</a>
-      <a class="tl-step" href="lens.html" style="--c:var(--s-9b)"><b>07</b>Lens</a>
-      <a class="tl-step" href="interventions.html" style="--c:var(--s-9b)"><b>08</b>Interventions</a>
-      <a class="tl-step" href="causal-framework.html" style="--c:var(--l3)"><b>09</b>Causal framework</a>
-      <a class="tl-step" href="next-steps.html" style="--c:var(--accent)"><b>10</b>Next</a>
-    </nav>
+    <div class="grid-3">
+      <div class="tile"><div class="v">58.4<small>%</small></div><div class="l">best Top-1 success (all-tests)</div></div>
+      <div class="tile"><div class="v">74.5<small>%</small></div><div class="l">best Top-3 success (with thinking)</div></div>
+      <div class="tile"><div class="v">~23<small>%</small></div><div class="l">of patients flip when thinking is turned on</div></div>
+    </div>
   </div>
 </header>
 <main class="home">
-  <div class="home-head">
-    <h2>Explore the project</h2>
-    <p>Each step of the project has its own page. Follow them in order, or jump to any step.</p>
+  <div class="home-group">
+    <h2>Main study <em>Qwen3.5-9B</em></h2>
+    <p>Read in order: from the goal and the model set-up, through results and failures, to what happens inside the model and what comes next.</p>
+    <div class="section-grid" id="grid-main"></div>
   </div>
-  <div class="section-grid" id="section-grid"></div>
+  <div class="home-group">
+    <h2>Earlier experiments <em>Qwen3.5-4B</em></h2>
+    <p>The work that led here: the first models, probes and a Matryoshka SAE on the smaller model.</p>
+    <div class="section-grid" id="grid-early"></div>
+  </div>
+  <div class="home-group">
+    <h2>Reference</h2>
+    <div class="section-grid" id="grid-ref"></div>
+  </div>
   <p class="privacy-note home-note">No patient-level data on this site. All numbers are aggregates; every example is synthetic.</p>
 </main>
-<footer>CMPE492 · Aggregate results only. Data source: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/main.js"></script>
+<footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
+<script src="assets/data.js"></script><script src="assets/main.js"></script><script src="assets/widgets.js"></script>
 </body>
 </html>

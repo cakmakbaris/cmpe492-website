@@ -3,47 +3,70 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Reading intermediate layers with a lens · CMPE492</title>
-<meta name="description" content="CMPE492 project log: how Qwen3.5 models diagnose patients and what their internal representations reveal. Aggregate results only; no patient-level data.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<title>Lens · CMPE492</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body data-page="lens.html">
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
 <div class="tooltip" id="tooltip" role="tooltip"></div>
-<header class="topbar">
-  <a class="brand" href="index.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a>
-  <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle dark mode">◐ Theme</button>
-</header>
+<header class="topbar"><a class="brand" href="index.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
 <div class="layout">
-  <aside class="toc" id="toc" aria-label="Sections"></aside>
-  <main>
-  <section class="section" id="lens">
-    <div class="sec-head"><span class="sec-num">07</span><h2>Reading intermediate layers with a lens</h2></div>
-    <div class="tags"><span class="tag"><span class="dot" style="background:var(--s-9b)"></span>Qwen3.5-9B</span><span class="tag rung l1">L1 · Association</span></div>
-    <div class="question"><span class="q">Question</span><p>While the model is working, which concepts is it "thinking about" at each layer?</p></div>
-    <p>A lens maps an intermediate hidden state straight into vocabulary space, as if the model had to answer at that layer. We used a J++ lens and tracked how strongly a concept such as <em>cancer</em> shows up across layers and token positions.</p>
+<aside class="toc" id="toc" aria-label="Sections"></aside>
+<main>
+<section class="section">
+  <div class="sec-head"><span class="sec-num">04</span><h2>Reading the layers with a lens</h2></div>
+  <div class="tags"><span class="tag"><span class="dot" style="background:var(--m-at)"></span>Qwen3.5-9B</span><span class="tag">J++ lens · layers 22–28</span><span class="tag rung l1">L1 · Association</span></div>
+  <div class="question"><span class="q">Question</span><p>While the model is working on a patient, at which layer and at which moment does a diagnosis such as cancer become visible inside it?</p></div>
 
-    <div class="figure">
-      <div class="flow" style="margin-top:0">
-        <span class="chip">hidden state at layer ℓ</span><span class="arrow">→</span><span class="chip hl">J++ lens</span><span class="arrow">→</span><span class="chip">vocabulary distribution</span><span class="arrow">→</span><span class="chip">P("cancer"…)</span>
-      </div>
-      <div class="grid-2" style="margin-top:16px">
-        <div class="card"><div class="kicker">Last input token</div><h4>No concept signal</h4><p>Formatting tokens dominate; the diagnosis is not yet visible here.</p></div>
-        <div class="card edge" style="--c:var(--s-9b)"><div class="kicker">While writing the hypothesis name</div><h4>Cancer emerges</h4><p>In cancer patients the concept becomes clearly visible in the middle layers.</p></div>
-      </div>
-      <p class="figcap"><b>Schematic.</b> Per-layer heatmaps will be added once aggregated.</p>
+  <p class="lead-p">A <em>lens</em> translates an intermediate hidden state straight into the vocabulary, as if the model had to name the next word at that layer. If cancer-related words rank high in that translation, the concept is present in the hidden state at that point. We used the public J++ lens for Qwen3.5-9B and tracked six single-token cancer words (cancer, Cancer, carcinoma, malignant, tumor, leukemia).</p>
+
+  <div class="figure">
+    <div class="flow" style="margin-top:0">
+      <span class="chip">hidden state at layer ℓ</span><span class="arrow">→</span><span class="chip hl">J++ lens</span><span class="arrow">→</span><span class="chip">ranking over ~248K tokens</span><span class="arrow">→</span><span class="chip">best rank of a cancer word</span>
     </div>
-    <details class="limits"><summary>Limitations</summary><ul>
-      <li>Small, hand-labelled sample; a lens reading is association only.</li>
-    </ul></details>
-  </section>
-  <nav class="pager" id="pager" aria-label="Previous and next section"></nav>
-  </main>
+    <p class="figcap">A cancer word in the top 100 of 248K tokens means the concept is strongly present. We report layers 22, 24, 26 and 28 of the model's middle-to-late stack.</p>
+  </div>
+
+  <h3>Where should we look?</h3>
+  <p>We followed patients of a stepwise run in three groups: patients who <b>never</b> received a cancer diagnosis (control), patients whose answers named cancer <b>from the first round</b> (control), and patients in whom cancer <b>emerged later</b>, split into rounds before and after cancer first became the leading hypothesis. Two reading positions were compared.</p>
+  <div class="figure">
+    <div class="controls">
+      <div class="opt"><span>Reading position</span><div id="lens-pos"></div></div>
+      <div class="opt"><span>Layer</span><div id="lens-layer"></div></div>
+    </div>
+    <div id="lens-chart"></div>
+    <p class="figcap" id="lens-note"></p>
+  </div>
+  <ul class="takeaways">
+    <li><strong>The last input token is the wrong place to look.</strong> It mainly encodes the format of the answer that is about to start.</li>
+    <li><strong>Just before the first hypothesis, cancer is clearly visible</strong> in cancer patients (77–98% of rounds) and rare in controls (2–9%).</li>
+    <li><strong>In the patients where cancer emerged later, the signal grows with the diagnosis.</strong> Before cancer leads, it sits between the controls; once cancer leads, it approaches the positive control. In some rounds the lens shows cancer before the model writes it.</li>
+  </ul>
+
+  <h3>Along the hypothesis name</h3>
+  <p>Over 182 all-tests patients we read the lens at every token of each written hypothesis name and asked how well the cancer signal separates cancer hypotheses from the rest. The layer control above applies here too.</p>
+  <div class="figure">
+    <div id="lens-auc"></div>
+    <p class="figcap">AUROC by reading position (0.5 = chance). Inside the name the task becomes partly trivial, because the next word often is the cancer word. The informative number is the position <b>before the name</b>: about 0.81, so the concept is partly present before it is written.</p>
+  </div>
+
+  <h3>Which tests bring the concept in?</h3>
+  <p>In a small pilot we removed tests one at a time, or added them one by one, and read the lens again. The effect concentrates in a handful of tests, typically a blood count, an abdominal exam or head imaging; most single tests change nothing. In some patients the history alone already carries the concept and no single test matters, and an ordered rule-out test can pull the answer towards the disease it was meant to exclude.</p>
+
+  <div class="callout key"><b>Lens vs. SAE.</b> At the position before the first hypothesis, the lens shows cancer in most cancer rounds, but the 9B SAE cancer feature is zero in all of them (95 rounds). The information is in the hidden state; that particular feature does not capture it there. See <a class="xref" href="sae.html">03</a>.</div>
+
+  <details class="limits"><summary>Limitations</summary><ul>
+    <li>Small cohorts (the emerging group has 11 patients); labels were assigned by name and by hand; no statistical tests.</li>
+    <li>The lens was fit on general text in full precision while our model runs in 4-bit; its fit on clinical text is not verified.</li>
+    <li>A lens reading shows that a hidden state is close to cancer words, not that the model uses this to decide. No intervention was made.</li>
+  </ul></details>
+</section>
+<nav class="pager" id="pager" aria-label="Previous and next"></nav>
+</main>
 </div>
-<footer>CMPE492 · Aggregate results only. Data source: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/main.js"></script>
+<footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
+<script src="assets/data.js"></script><script src="assets/main.js"></script><script src="assets/widgets.js"></script>
 </body>
 </html>

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM structure · CMPE492</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="structure.html">
+<div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+<div class="tooltip" id="tooltip" role="tooltip"></div>
+<header class="topbar"><a class="brand" href="index.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
+<div class="layout">
+<aside class="toc" id="toc" aria-label="Sections"></aside>
+<main>
+<section class="section">
+  <div class="sec-head"><span class="sec-num">01</span><h2>How the diagnostic LLM is set up</h2></div>
+  <div class="tags"><span class="tag"><span class="dot" style="background:var(--m-at)"></span>All-tests</span><span class="tag"><span class="dot" style="background:var(--m-sw)"></span>Stepwise</span><span class="tag"><span class="dot" style="background:var(--m-th)"></span>Thinking</span></div>
+  <div class="question"><span class="q">Question</span><p>Should the model see every result at once, choose its own tests, or think before it answers?</p></div>
+
+  <p class="lead-p">We run the same model in three ways. Every run uses one shared Qwen3.5-9B instance and the same output format: the model writes JSON, and a grammar (XGrammar) guarantees the JSON is well-formed. Python then checks every field before anything is used.</p>
+
+  <h3>Build a configuration</h3>
+  <p>Pick a setup and its options. The diagram shows what happens to one patient, and the box below says whether we ran that exact configuration and what came of it.</p>
+  <div class="figure" id="config">
+    <div class="controls">
+      <div class="opt"><span>Setup</span><div data-ctl="mode"></div></div>
+      <div class="opt"><span>Thinking</span><div data-ctl="think"></div></div>
+      <div class="opt"><span>Hypotheses</span><div data-ctl="hyp"></div></div>
+      <div class="opt"><span>Tests per round</span><div data-ctl="tests"></div></div>
+      <div class="opt"><span>Rounds</span><div data-ctl="rounds"></div></div>
+      <div class="opt"><span>Verifier</span><div data-ctl="verifier"></div></div>
+    </div>
+    <div class="fdiagram" aria-live="polite"></div>
+    <div class="fstatus" aria-live="polite"></div>
+  </div>
+
+  <h3>The three main setups</h3>
+  <div class="grid-3">
+    <div class="card edge" style="--c:var(--m-at)"><div class="kicker">All-tests</div><h4>Everything at once</h4><p>Presentation plus every recorded result in one prompt. The model ranks up to five hypotheses, each with a three-sentence rationale (supporting findings, counter-evidence, remaining uncertainty). Greedy decoding.</p></div>
+    <div class="card edge" style="--c:var(--m-sw)"><div class="kicker">Stepwise</div><h4>Ask, see, update</h4><p>The model starts from the presentation only and, each round, either requests up to three tests from the remaining catalog or gives a final diagnosis. At most four rounds. Sampled decoding (temperature 1.0, top-p 0.95, top-k 20).</p></div>
+    <div class="card edge" style="--c:var(--m-th)"><div class="kicker">All-tests + thinking</div><h4>Reason first</h4><p>Same input as all-tests, but the model first writes free-text reasoning. Reasoning is forced to stop after 1024 tokens, then the JSON answer is generated under the grammar. Sampled decoding.</p></div>
+  </div>
+
+  <h3>Options we tried along the way</h3>
+  <table class="data">
+    <tr><th>Option</th><th>Values tried</th><th>Where</th><th>What we kept</th></tr>
+    <tr><td><b>Tests per round</b></td><td>≤ 2 · ≤ 3</td><td>≤ 2 in the early 4B agent; ≤ 3 in 9B stepwise</td><td>≤ 3</td></tr>
+    <tr><td><b>Rounds</b></td><td>5 attempts · 4 rounds</td><td>5 in the 4B agent; 4 in 9B stepwise</td><td>4 (a temporary bound, not a clinical rule)</td></tr>
+    <tr><td><b>Hypotheses</b></td><td>up to 5 · exactly 3</td><td>Exactly 3 in a full-history stepwise variant</td><td>Up to 5; we always score the first three</td></tr>
+    <tr><td><b>Verifier agent</b></td><td>off · on</td><td>Early multi-agent pipeline (Test → Diagnosis → Verifier)</td><td>Off: it did not improve diagnoses</td></tr>
+    <tr><td><b>Thinking budget</b></td><td>off · 1024 · 2048 · 5120</td><td>Small pilot, then a full all-tests run at 1024</td><td>1024: reasoning hit every cap we tried</td></tr>
+    <tr><td><b>Round history</b></td><td>diagnosis only · full history</td><td>Variant that feeds every earlier round back in</td><td>Explored on part of the cohort</td></tr>
+  </table>
+
+  <h3>One stepwise case, round by round</h3>
+  <p>A <b>synthetic</b> patient (invented for illustration, not from the dataset) shows how evidence accumulates. Newly revealed results are marked with a green edge.</p>
+  <div class="figure" id="walk">
+    <div class="walk-head"><span class="walk-round"></span><span><button class="btn" data-act="prev">← Previous round</button> <button class="btn" data-act="next">Next round →</button></span></div>
+    <div class="walk-body"></div>
+  </div>
+
+  <h3>Guard rails</h3>
+  <ul class="takeaways">
+    <li><strong>The model proposes, Python decides.</strong> Requested test IDs must be in the current catalog; Python returns the exact recorded value. Nothing is invented, and missing results are not assumed normal.</li>
+    <li><strong>Bounded, honest endings.</strong> A stepwise run that reaches the round limit is kept as an incomplete outcome rather than forced into a final answer.</li>
+    <li><strong>No hidden help.</strong> No separate model looks up tests, and the reference diagnosis never enters any prompt.</li>
+  </ul>
+
+  <h3>How does stepwise choose tests?</h3>
+  <p>Each case in the dataset lists the tests its own teaching walk-through recommends. Comparing the 9B stepwise requests against that list (an approximation, not a gold standard):</p>
+  <div class="grid-4">
+    <div class="tile"><div class="v">42<small>%</small></div><div class="l">of recommended catalog tests were ever requested</div></div>
+    <div class="tile"><div class="v">63<small>%</small></div><div class="l">of those hits happen in round 1</div></div>
+    <div class="tile"><div class="v">52→16<small>%</small></div><div class="l">requests on the list, round 1 → round 4</div></div>
+    <div class="tile"><div class="v">161</div><div class="l">patients finalised in round 1 without any test</div></div>
+  </div>
+  <p class="figcap">Requesting all recommended tests did not go with clearly higher accuracy (groups small, labels provisional).</p>
+
+  <details class="limits"><summary>Limitations</summary><ul>
+    <li>All-tests is greedy while stepwise and thinking are sampled, so differences between setups mix strategy with decoding randomness.</li>
+    <li>The recommended-test list comes from the case walk-through, not from a clinician reviewing each patient.</li>
+  </ul></details>
+</section>
+<nav class="pager" id="pager" aria-label="Previous and next"></nav>
+</main>
+</div>
+<footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
+<script src="assets/data.js"></script><script src="assets/main.js"></script><script src="assets/widgets.js"></script>
+</body>
+</html>
