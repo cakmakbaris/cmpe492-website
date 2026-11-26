@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inside a Diagnostic LLM · CMPE492</title>
+<meta name="description" content="CMPE492 project log: how Qwen3.5 models diagnose patients and what their internal representations reveal. Aggregate results only; no patient-level data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+<div class="tooltip" id="tooltip" role="tooltip"></div>
+
+<!-- ================= HERO ================= -->
+<header class="hero">
+  <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle dark mode">◐ Theme</button>
+  <div class="hero-inner">
+    <div class="eyebrow">CMPE492 · Research log</div>
+    <h1>Inside a <em>diagnostic LLM</em>: what it decides, and why</h1>
+    <p class="lede">We study how open language models diagnose real hospital admissions, then look inside their activations to find where clinical concepts live and whether the model actually uses them.</p>
+    <div class="hero-meta">
+      <span class="pill"><span class="dot" style="background:var(--s-4b)"></span>Qwen3.5-4B</span>
+      <span class="pill"><span class="dot" style="background:var(--s-9b)"></span>Qwen3.5-9B (NF4)</span>
+      <span class="pill"><span class="dot" style="background:var(--s-think)"></span>9B + thinking</span>
+      <span class="pill">DiagBench · MIMIC-IV</span>
+      <span class="pill">Updated 26 Nov 2026</span>
+    </div>
+
+    <nav class="timeline" aria-label="Project timeline">
+      <a class="tl-step" href="#medgemma" style="--c:var(--s-med)"><b>01</b>MedGemma</a>
+      <a class="tl-step" href="#qwen4b" style="--c:var(--s-4b)"><b>02</b>Qwen 4B agent</a>
+      <a class="tl-step" href="#probing" style="--c:var(--s-4b)"><b>03</b>Probing</a>
+      <a class="tl-step" href="#sae" style="--c:var(--s-4b)"><b>04</b>Matryoshka SAE</a>
+      <a class="tl-step" href="#qwen9b" style="--c:var(--s-9b)"><b>05</b>Scaling to 9B</a>
+      <a class="tl-step" href="#thinking" style="--c:var(--s-think)"><b>06</b>Thinking</a>
+      <a class="tl-step" href="#lens" style="--c:var(--s-9b)"><b>07</b>Lens</a>
+      <a class="tl-step" href="#interventions" style="--c:var(--s-9b)"><b>08</b>Interventions</a>
+      <a class="tl-step" href="#causal" style="--c:var(--l3)"><b>09</b>Causal framework</a>
+      <a class="tl-step" href="#next" style="--c:var(--accent)"><b>10</b>Next</a>
+    </nav>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- ================= TOC ================= -->
+  <aside class="toc" aria-label="Sections">
+    <div class="toc-title">Contents</div>
+    <ol>
+      <li><a href="#setup"><span>00</span>The task</a></li>
+      <li><a href="#medgemma"><span>01</span>MedGemma</a></li>
+      <li><a href="#qwen4b"><span>02</span>Qwen 4B agent</a></li>
+      <li><a href="#probing"><span>03</span>Probing</a></li>
+      <li><a href="#sae"><span>04</span>Matryoshka SAE</a></li>
+      <li><a href="#qwen9b"><span>05</span>Scaling to 9B</a></li>
+      <li><a href="#thinking"><span>06</span>Thinking on / off</a></li>
+      <li><a href="#lens"><span>07</span>Lens</a></li>
+      <li><a href="#interventions"><span>08</span>Input interventions</a></li>
+      <li><a href="#causal"><span>09</span>Causal framework</a></li>
+      <li><a href="#next"><span>10</span>What's next</a></li>
+      <li><a href="#appendix"><span>A</span>Glossary &amp; refs</a></li>
+    </ol>
+    <div class="privacy-note">No patient-level data on this site. All numbers are aggregates; every example is synthetic.</div>
+  </aside>
+
+  <main>
+  <!-- ================= 00 SETUP ================= -->
+  <section class="section" id="setup">
+    <div class="sec-head"><span class="sec-num">00</span><h2>The task</h2></div>
+    <div class="tags"><span class="tag">DiagBench · MIMIC-IV admissions</span><span class="tag">~680 patients</span></div>
+    <div class="question"><span class="q">Question</span><p>Given a patient's presentation, can an LLM reach the right diagnosis, and what happens inside it while it does?</p></div>
+
+    <p>Each patient comes from a real hospital admission. The model sees the presentation and history, asks for tests from a fixed catalog, and outputs three ranked diagnostic hypotheses. Python, not the model, retrieves the exact recorded test values. The reference diagnosis is never shown to the model; it is used only for evaluation.</p>
+
+    <div class="figure">
+      <svg viewBox="0 0 820 215" role="img" aria-label="Pipeline: presentation goes to the diagnosis LLM, which requests tests from a Python catalog and finally outputs three hypotheses compared against a hidden reference diagnosis.">
+        <defs>
+          <marker id="ah-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="svg-arrowhead"/></marker>
+          <marker id="ah-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="svg-arrowhead-acc"/></marker>
+        </defs>
+        <rect x="10" y="74" width="160" height="64" rx="12" class="svg-box"/>
+        <text x="90" y="101" text-anchor="middle" class="svg-t">Presentation</text>
+        <text x="90" y="120" text-anchor="middle" class="svg-s">history · exam · budget</text>
+
+        <rect x="232" y="64" width="176" height="84" rx="14" class="svg-box-hl"/>
+        <text x="320" y="99" text-anchor="middle" class="svg-t">Diagnosis LLM</text>
+        <text x="320" y="119" text-anchor="middle" class="svg-s">Qwen3.5 · one shared model</text>
+
+        <rect x="490" y="12" width="180" height="62" rx="12" class="svg-box"/>
+        <text x="580" y="38" text-anchor="middle" class="svg-t">Python test retrieval</text>
+        <text x="580" y="57" text-anchor="middle" class="svg-s">exact recorded values</text>
+
+        <rect x="490" y="138" width="180" height="62" rx="12" class="svg-box"/>
+        <text x="580" y="164" text-anchor="middle" class="svg-t">Top-3 hypotheses</text>
+        <text x="580" y="183" text-anchor="middle" class="svg-s">ranked diagnoses</text>
+
+        <rect x="700" y="138" width="110" height="62" rx="12" class="svg-box-dash"/>
+        <text x="755" y="164" text-anchor="middle" class="svg-t">Reference</text>
+        <text x="755" y="183" text-anchor="middle" class="svg-s">hidden · eval only</text>
+
+        <line x1="172" y1="106" x2="228" y2="106" class="svg-line" marker-end="url(#ah-a)"/>
+        <path d="M410,82 C450,70 455,48 486,44" class="svg-line-acc" marker-end="url(#ah-b)"/>
+        <text x="420" y="26" text-anchor="middle" class="svg-lbl">≤ 2 tests / turn</text>
+        <path d="M488,62 C455,66 450,92 412,100" class="svg-line" marker-end="url(#ah-a)"/>
+        <text x="440" y="96" class="svg-s">results</text>
+        <path d="M410,128 C450,140 455,166 486,168" class="svg-line" marker-end="url(#ah-a)"/>
+        <text x="418" y="170" class="svg-s">final</text>
+        <line x1="698" y1="169" x2="674" y2="169" class="svg-line" marker-end="url(#ah-a)" stroke-dasharray="4 3"/>
+      </svg>
+      <p class="figcap"><b>Information boundary.</b> The model only sees what it asked for. Unrequested values and the reference diagnosis never enter the prompt.</p>
+    </div>
+
+    <ul class="takeaways">
+      <li><strong>Two setups</strong> run through this whole log: <em>all-tests</em> (everything at once) and <em>stepwise</em> (the model requests tests turn by turn). See <a class="xref" href="#qwen4b">the 4B agent</a>.</li>
+      <li><strong>Success</strong> = a hypothesis fully or partially matches the reference. <em>Top-1</em> checks the first hypothesis, <em>Top-3</em> the best of the three.</li>
+    </ul>
+    <a class="next-link" href="#medgemma">Where we started → MedGemma</a>
+  </section>
+
+  <!-- ================= 01 MEDGEMMA ================= -->
+  <section class="section" id="medgemma">
+    <div class="sec-head"><span class="sec-num">01</span><h2>First attempts with MedGemma</h2></div>
+    <div class="tags"><span class="tag"><span class="dot" style="background:var(--s-med)"></span>MedGemma</span><span class="tag">Exploratory</span></div>
+    <div class="question"><span class="q">Question</span><p>Does a medically specialised model give us a better starting point?</p></div>
+    <p>We began with MedGemma, a medical model, on the same diagnosis task. Early runs were too slow for the number of patients and probing passes we needed, and a general-purpose Qwen model gave better diagnoses in side-by-side trials. We switched.</p>
+
+    <div class="compare" role="table" aria-label="MedGemma versus Qwen">
+      <div class="h" role="columnheader"></div><div class="h" role="columnheader">MedGemma</div><div class="h" role="columnheader">Qwen3.5</div>
+      <div class="rowh">Speed</div><div><span class="mark-bad">✕</span> Too slow for full runs</div><div><span class="mark-good">✓</span> Practical at scale</div>
+      <div class="rowh">Diagnosis quality</div><div><span class="mark-bad">✕</span> Weaker in early trials</div><div><span class="mark-good">✓</span> Better in early trials</div>
+      <div class="rowh">Decision</div><div>Dropped</div><div><strong>Used from here on</strong></div>
+    </div>
+    <a class="next-link" href="#qwen4b">Next → Qwen 4B agent</a>
+  </section>
+
+  <!-- ================= 02 QWEN 4B ================= -->
+  <section class="section" id="qwen4b">
+    <div class="sec-head"><span class="sec-num">02</span><h2>A diagnostic agent on Qwen3.5-4B</h2></div>
+    <div class="tags"><span class="tag"><span class="dot" style="background:var(--s-4b)"></span>Qwen3.5-4B</span><span class="tag">Behaviour</span></div>
+    <div class="question"><span class="q">Question</span><p>Does letting the model choose its own tests help, compared with giving it everything at once?</p></div>
+
+    <div class="grid-2">
+      <div class="card edge" style="--c:var(--s-4b)">
+        <div class="kicker">Setup A</div>
+        <h4>All-tests</h4>
+        <p>The model sees every recorded finding in one prompt and writes three hypotheses.</p>
+        <div class="flow"><span class="chip">History + all tests</span><span class="arrow">→</span><span class="chip hl">3 hypotheses</span></div>
+      </div>
+      <div class="card edge" style="--c:var(--s-4b)">
+        <div class="kicker">Setup B</div>
+        <h4>Stepwise</h4>
+        <p>The model asks for up to two tests per turn and updates its hypotheses after each answer.</p>
+        <div class="flow"><span class="chip">History</span><span class="arrow">→</span><span class="chip">Request ≤ 2 tests</span><span class="arrow">↻</span><span class="chip hl">Final / insufficient</span></div>
+        <div class="loop">bounded at 5 diagnosis attempts (a temporary limit, not a clinical rule)</div>
+      </div>
+    </div>
+
+    <h3>Result</h3>
+    <div class="grid-4">
+      <div class="tile"><div class="who"><i style="background:var(--s-4b)"></i>All-tests</div><div class="v">50.4<small>%</small></div><div class="l">Top-1 success</div></div>
+      <div class="tile"><div class="who"><i style="background:var(--s-4b)"></i>All-tests</div><div class="v">67.6<small>%</small></div><div class="l">Top-3 success</div></div>
+      <div class="tile"><div class="who"><i style="background:var(--s-4b)"></i>Stepwise</div><div class="v">48.3<small>%</small></div><div class="l">Top-1 success</div></div>
+      <div class="tile"><div class="who"><i style="background:var(--s-4b)"></i>Stepwise</div><div class="v">64.4<small>%</small></div><div class="l">Top-3 success</div></div>
+    </div>
+
+    <h3>Why does it fail?</h3>
+    <p>Reading the stepwise failures, errors fall into four groups. B and C, where the information was there but went unused, are the most interesting for looking inside the model.</p>
+    <div class="errors">
+      <div class="err"><b>A</b><h5>Never requested</h5><p>The decisive test was not asked for.</p></div>
+      <div class="err focus"><b>B</b><h5>Misread</h5><p>The test was seen but misinterpreted or ignored.</p></div>
+      <div class="err focus"><b>C</b><h5>Anchoring</h5><p>Over-weighting an early cue or earlier hypothesis.</p></div>
+      <div class="err"><b>D</b><h5>Unreachable</h5><p>The needed information was not in the catalog.</p></div>
+    </div>
+
+    <ul class="takeaways">
+      <li>Choosing tests step by step did <strong>not</strong> beat seeing everything at once, a pattern that holds again on <a class="xref" href="#qwen9b">the 9B model</a>.</li>
+    </ul>
+    <details class="limits"><summary>Limitations</summary><ul>
+      <li>Labels compare diagnosis names only and are provisional; no independent clinical adjudication.</li>
+      <li>The 4B all-tests labels come from a different labeller and an earlier run version.</li>
+    </ul></details>
+    <a class="next-link" href="#probing">Next → look inside: probing</a>
+  </section>
+
+  <!-- ================= 03 PROBING ================= -->
+  <section class="section" id="probing">
+    <div class="sec-head"><span class="sec-num">03</span><h2>Probing the residual stream</h2></div>
+    <div class="tags"><span class="tag"><span class="dot" style="background:var(--s-4b)"></span>Qwen3.5-4B</span><span class="tag"><span class="dot" style="background:var(--s-9b)"></span>Qwen3.5-9B</span><span class="tag rung l1">L1 · Association</span></div>
+    <div class="question"><span class="q">Question</span><p>Is information like "this answer will be wrong" or "this patient has cancer" linearly readable from the model's hidden states?</p></div>
+
+    <p>A transformer passes a <em>residual stream</em> through a stack of decoder blocks. We record the stream at one block, at chosen token positions, and train a small linear classifier (a <em>probe</em>) on top. The model itself is never changed.</p>
+
+    <div class="figure">
+      <svg viewBox="0 0 760 250" role="img" aria-label="Decoder block stack with the residual stream; one block is tapped and its hidden state feeds a linear probe.">
+        <defs>
+          <marker id="ah-c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="svg-arrowhead"/></marker>
+          <marker id="ah-d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="svg-arrowhead-acc"/></marker>
+        </defs>
+        <text x="10" y="22" class="svg-s">Qwen3.5 · frozen</text>
+        <line x1="60" y1="80" x2="712" y2="80" class="svg-residual"/>
+        <text x="60" y="140" class="svg-s">residual stream →</text>
+
+        <rect x="10" y="50" width="78" height="60" rx="10" class="svg-box"/><text x="49" y="85" text-anchor="middle" class="svg-lbl">tokens</text>
+        <rect x="104" y="50" width="88" height="60" rx="10" class="svg-box"/><text x="148" y="85" text-anchor="middle" class="svg-lbl">embedding</text>
+
+        <rect x="212" y="45" width="44" height="70" rx="9" class="svg-block"/><text x="234" y="85" text-anchor="middle" class="svg-t">1</text>
+        <rect x="266" y="45" width="44" height="70" rx="9" class="svg-block"/><text x="288" y="85" text-anchor="middle" class="svg-t">2</text>
+        <text x="335" y="85" text-anchor="middle" class="svg-t">···</text>
+        <rect x="360" y="40" width="56" height="80" rx="10" class="svg-block-tap"/><text x="388" y="86" text-anchor="middle" class="svg-inbar" style="font-size:16px">ℓ</text>
+        <text x="441" y="85" text-anchor="middle" class="svg-t">···</text>
+        <rect x="466" y="45" width="44" height="70" rx="9" class="svg-block"/><text x="488" y="85" text-anchor="middle" class="svg-t">L</text>
+        <rect x="530" y="50" width="84" height="60" rx="10" class="svg-box"/><text x="572" y="85" text-anchor="middle" class="svg-lbl">LM head</text>
+        <rect x="630" y="50" width="120" height="60" rx="10" class="svg-box"/><text x="690" y="78" text-anchor="middle" class="svg-lbl">diagnosis</text><text x="690" y="96" text-anchor="middle" class="svg-s">text</text>
+        <text x="361" y="148" class="svg-s">decoder blocks (attention + MLP)</text>
+        <text x="388" y="30" text-anchor="middle" class="svg-lbl" style="fill:var(--accent);font-weight:700">tapped block</text>
+
+        <path d="M388,120 L388,196" class="svg-line-acc" marker-end="url(#ah-d)"/>
+        <rect x="308" y="200" width="160" height="44" rx="10" class="svg-box-hl"/>
+        <text x="388" y="227" text-anchor="middle" class="svg-t">hidden state h</text>
+        <line x1="470" y1="222" x2="500" y2="222" class="svg-line" marker-end="url(#ah-c)"/>
+        <rect x="504" y="200" width="124" height="44" rx="10" class="svg-box"/>
+        <text x="566" y="227" text-anchor="middle" class="svg-t">σ(w·h + b)</text>
+        <line x1="630" y1="222" x2="652" y2="222" class="svg-line" marker-end="url(#ah-c)"/>
+        <text x="658" y="218" class="svg-lbl">P(label)</text>
+        <text x="658" y="234" class="svg-s">correct? cancer?</text>
+        <text x="10" y="226" class="svg-s">read only: the model</text>
+        <text x="10" y="242" class="svg-s">is never modified</text>
+      </svg>
+      <p class="figcap"><b>Where we read.</b> One block ℓ in the middle of the stack (<code>model.layers.11</code> in 4B; layer 15 in 9B). The hidden state h at a chosen token feeds a logistic-regression probe.</p>
+    </div>
+
+    <h3>Which token positions?</h3>
+    <div class="figure">
+      <div class="tokens" aria-label="Synthetic example prompt with token positions">
+        <div class="seg" data-label="HISTORY" style="--sc:var(--s-4b)"><span class="tok">68-year-old</span><span class="tok">weight</span><span class="tok">loss</span><span class="tok">…</span></div>
+        <div class="seg" data-label="LAB SEGMENTS" style="--sc:var(--s-9b)"><span class="tok">CBC</span><span class="tok">…</span><span class="tok">CEA</span><span class="tok">…</span></div>
+        <div class="seg" data-label="" style="--sc:var(--muted)"><span class="tok tap" data-tap="last input token">⟩</span></div>
+        <div class="seg" data-label="OUTPUT" style="--sc:var(--accent)"><span class="tok out">"Colon</span><span class="tok out">cancer"</span><span class="tok tap" data-tap="last output token">⟩</span></div>
+      </div>
+      <p class="figcap"><b>Synthetic example.</b> We read single positions (last input / last output token) or average over a whole segment (history, each lab block).</p>
+    </div>
+
+    <h3>Result</h3>
+    <div class="grid-2">
+      <div class="card edge" style="--c:var(--s-4b)">
+        <div class="kicker">Correctness probe · 4B</div>
+        <h4>"Will the final answer be right?"</h4>
+        <p>From the last input token, before any answer is written: <strong>AUROC ≈ 0.76</strong> on a small validation set. Readable, but far from reliable.</p>
+      </div>
+      <div class="card edge" style="--c:var(--s-9b)">
+        <div class="kicker">Concept probe · 9B</div>
+        <h4>"Does this patient have cancer?"</h4>
+        <p>Readable from the history and the average over lab segments (<strong>AUROC ≈ 0.8–0.9</strong>), but not from any single test on its own.</p>
+      </div>
+    </div>
+    <details class="limits"><summary>Limitations</summary><ul>
+      <li>A readable direction shows association, not that the model uses it (rung L1, see <a class="xref" href="#causal">the causal framework</a>).</li>
+      <li>Small validation sets; layer and position choices were exploratory.</li>
+    </ul></details>
+    <a class="next-link" href="#sae">Next → decompose the stream with an SAE</a>
+  </section>
+
+  <!-- ================= 04 SAE ================= -->
+  <section class="section" id="sae">
+    <div class="sec-head"><span class="sec-num">04</span><h2>Matryoshka sparse autoencoders</h2></div>
+    <div class="tags"><span class="tag"><span class="dot" style="background:var(--s-4b)"></span>Qwen3.5-4B</span><span class="tag rung l1">L1 · Association</span></div>
+    <div class="question"><span class="q">Question</span><p>Instead of training a probe for each label, can we find interpretable concepts in the activations without supervision?</p></div>
+
+    <p>A sparse autoencoder (SAE) rewrites each hidden state as a few active <em>features</em> out of a large dictionary. In a <strong>Matryoshka</strong> SAE the dictionary is nested: the first few features must reconstruct the activation on their own, so broad concepts settle early and finer ones later.</p>
+
+    <div class="figure">
+      <svg viewBox="0 0 760 210" role="img" aria-label="Matryoshka SAE: activation h is encoded into a sparse code with nested prefixes, then decoded back to a reconstruction.">
+        <defs><marker id="ah-e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="svg-arrowhead"/></marker></defs>
+        <rect x="10" y="62" width="96" height="56" rx="10" class="svg-box-hl"/>
+        <text x="58" y="88" text-anchor="middle" class="svg-t">h</text><text x="58" y="106" text-anchor="middle" class="svg-s">activation</text>
+        <polygon points="124,58 186,74 186,106 124,122" class="svg-box"/>
+        <text x="155" y="94" text-anchor="middle" class="svg-lbl">enc</text>
+
+        <g>
+          <rect x="206" y="77" width="14" height="26" rx="3" class="svg-off"/>
+          <rect x="223" y="77" width="14" height="26" rx="3" class="svg-on"/>
+          <rect x="240" y="77" width="14" height="26" rx="3" class="svg-off"/>
+          <rect x="257" y="77" width="14" height="26" rx="3" class="svg-off"/>
+          <rect x="274" y="77" width="14" height="26" rx="3" class="svg-off"/>
+          <rect x="291" y="77" width="14" height="26" rx="3" class="svg-on" style="fill:var(--s-9b)"/>
+          <rect x="308" y="77" width="14" height="26" rx="3" class="svg-off"/>
+          <rect x="325" y="77" width="14" height="26" rx="3" class="svg-off"/>
+          <rect x="342" y="77" width="14" height="26" rx="3" class="svg-on"/>
+          <rect x="359" y="77" width="14" height="26" rx="3" class="svg-off"/>
+          <rect x="376" y="77" width="14" height="26" rx="3" class="svg-off"/>
+          <rect x="393" y="77" width="14" height="26" rx="3" class="svg-off"/>
+          <rect x="410" y="77" width="14" height="26" rx="3" class="svg-off"/>
+          <rect x="427" y="77" width="14" height="26" rx="3" class="svg-on"/>
+          <rect x="444" y="77" width="14" height="26" rx="3" class="svg-off"/>
+          <rect x="461" y="77" width="14" height="26" rx="3" class="svg-off"/>
+          <rect x="478" y="77" width="14" height="26" rx="3" class="svg-off"/>
+          <rect x="495" y="77" width="14" height="26" rx="3" class="svg-off"/>
+          <rect x="512" y="77" width="14" height="26" rx="3" class="svg-on"/>
+          <rect x="529" y="77" width="14" height="26" rx="3" class="svg-off"/>
+        </g>
+        <text x="298" y="40" text-anchor="middle" class="svg-lbl" style="fill:var(--s-9b);font-weight:700">"cancer" feature</text>
+        <line x1="298" y1="46" x2="298" y2="73" stroke="var(--s-9b)" stroke-width="1.5"/>
+        <text x="206" y="66" class="svg-s">sparse code</text>
+
+        <path d="M206,116 v6 h65 v-6" class="svg-line" style="stroke:var(--ink-2)"/><text x="278" y="124" class="svg-s">prefix 1 → coarse concepts</text>
+        <path d="M206,140 v6 h167 v-6" class="svg-line" style="stroke:var(--ink-2)"/><text x="380" y="148" class="svg-s">prefix 2</text>
+        <path d="M206,164 v6 h337 v-6" class="svg-line" style="stroke:var(--ink-2)"/><text x="550" y="172" class="svg-s">full dictionary → fine detail</text>
+
+        <polygon points="566,74 626,58 626,122 566,106" class="svg-box"/>
+        <text x="596" y="94" text-anchor="middle" class="svg-lbl">dec</text>
+        <line x1="628" y1="90" x2="650" y2="90" class="svg-line" marker-end="url(#ah-e)"/>
+        <rect x="654" y="62" width="96" height="56" rx="10" class="svg-box"/>
+        <text x="702" y="88" text-anchor="middle" class="svg-t">ĥ ≈ h</text><text x="702" y="106" text-anchor="middle" class="svg-s">reconstruction</text>
+      </svg>
+      <p class="figcap"><b>Nested dictionary.</b> Every prefix is trained to reconstruct h by itself. Only a handful of features are active per token.</p>
+    </div>
+
+    <h3>Result: a cancer feature</h3>
+    <div class="card edge" style="--c:var(--s-9b)">
+      <div class="kicker">Feature card <span class="tbd">DETAILS TBD</span></div>
+      <h4>A feature that tracks cancer-related content</h4>
+      <p>One feature fires on oncology-related input and lines up with cancer diagnoses, the same concept the <a class="xref" href="#probing">supervised probe</a> could read. Feature index, top tokens and activation statistics will be added here.</p>
+    </div>
+    <details class="limits"><summary>Limitations</summary><ul>
+      <li>Feature labels are assigned by inspection. We have not yet intervened on the feature (that is a planned <a class="xref" href="#next">steering experiment</a>).</li>
+    </ul></details>
+    <a class="next-link" href="#qwen9b">Next → scaling to 9B</a>
+  </section>
+
+  <!-- ================= 05 9B ================= -->
+  <section class="section" id="qwen9b">
+    <div class="sec-head"><span class="sec-num">05</span><h2>Scaling to Qwen3.5-9B</h2></div>
+    <div class="tags"><span class="tag"><span class="dot" style="background:var(--s-9b)"></span>Qwen3.5-9B · 4-bit NF4</span><span class="tag">Behaviour</span><span class="tag">Layer-15 activations recorded</span></div>
+    <div class="question"><span class="q">Question</span><p>Does a larger model diagnose better, under exactly the same setups?</p></div>
+    <p>Once we had access to a 9B model on the server, we re-ran both setups on all patients in 4-bit precision on a single 12 GB GPU, and recorded activations on every long run so that later analyses could reuse them.</p>
+
+    <div class="figure">
+      <div class="legend"><span><i style="background:var(--s-4b)"></i>Qwen3.5-4B</span><span><i style="background:var(--s-9b)"></i>Qwen3.5-9B</span><span><i style="background:var(--s-think)"></i>9B + thinking</span></div>
+      <svg class="svg-hover" viewBox="0 0 760 262" role="img" aria-label="Top-1 and Top-3 success rate for five configurations.">
+        <text x="160" y="24" class="svg-t">Top-1 success</text>
+        <text x="470" y="24" class="svg-t">Top-3 success</text>
+        <!-- grid A -->
+        <g class="svg-grid"><line x1="160" y1="40" x2="160" y2="226"/><line x1="222.5" y1="40" x2="222.5" y2="226"/><line x1="285" y1="40" x2="285" y2="226"/><line x1="347.5" y1="40" x2="347.5" y2="226"/><line x1="410" y1="40" x2="410" y2="226"/></g>
+        <g class="svg-grid"><line x1="470" y1="40" x2="470" y2="226"/><line x1="532.5" y1="40" x2="532.5" y2="226"/><line x1="595" y1="40" x2="595" y2="226"/><line x1="657.5" y1="40" x2="657.5" y2="226"/><line x1="720" y1="40" x2="720" y2="226"/></g>
+        <g class="svg-s" text-anchor="middle">
+          <text x="160" y="244">0</text><text x="222.5" y="244">25</text><text x="285" y="244">50</text><text x="347.5" y="244">75</text><text x="410" y="244">100%</text>
+          <text x="470" y="244">0</text><text x="532.5" y="244">25</text><text x="595" y="244">50</text><text x="657.5" y="244">75</text><text x="720" y="244">100%</text>
+        </g>
+        <!-- row labels -->
+        <g class="svg-lbl" text-anchor="end">
+          <text x="148" y="64">4B · all-tests</text>
+          <text x="148" y="100">4B · stepwise</text>
+          <text x="148" y="136">9B · all-tests</text>
+          <text x="148" y="172">9B · stepwise</text>
+          <text x="148" y="208">9B · all-tests + think</text>
+        </g>
+        <!-- bars A -->
+        <rect x="160" y="50" width="126" height="20" rx="4" class="bar-4b" data-tip="4B all-tests · Top-1 50.4%"/>
+        <rect x="160" y="86" width="120.75" height="20" rx="4" class="bar-4b" data-tip="4B stepwise · Top-1 48.3%"/>
+        <rect x="160" y="122" width="146" height="20" rx="4" class="bar-9b" data-tip="9B all-tests · Top-1 58.4%"/>
+        <rect x="160" y="158" width="130.5" height="20" rx="4" class="bar-9b" data-tip="9B stepwise · Top-1 52.2%"/>
+        <rect x="160" y="194" width="141.75" height="20" rx="4" class="bar-think" data-tip="9B all-tests + thinking · Top-1 56.7%"/>
+        <g class="svg-val"><text x="292" y="65">50.4</text><text x="287" y="101">48.3</text><text x="312" y="137">58.4</text><text x="296" y="173">52.2</text><text x="308" y="209">56.7</text></g>
+        <!-- bars B -->
+        <rect x="470" y="50" width="169" height="20" rx="4" class="bar-4b" data-tip="4B all-tests · Top-3 67.6%"/>
+        <rect x="470" y="86" width="161" height="20" rx="4" class="bar-4b" data-tip="4B stepwise · Top-3 64.4%"/>
+        <rect x="470" y="122" width="184.5" height="20" rx="4" class="bar-9b" data-tip="9B all-tests · Top-3 73.8%"/>
+        <rect x="470" y="158" width="175" height="20" rx="4" class="bar-9b" data-tip="9B stepwise · Top-3 70.0%"/>
+        <rect x="470" y="194" width="186.25" height="20" rx="4" class="bar-think" data-tip="9B all-tests + thinking · Top-3 74.5%"/>
+        <g class="svg-val"><text x="645" y="65">67.6</text><text x="637" y="101">64.4</text><text x="661" y="137">73.8</text><text x="651" y="173">70.0</text><text x="662" y="209">74.5</text></g>
+      </svg>
+      <p class="figcap"><b>Success = full or partial match with the reference</b> (names only, provisional labels). About 670–680 patients per configuration.</p>
+    </div>
+
+    <ul class="takeaways">
+      <li><strong>9B beats 4B</strong> in both setups, by roughly 4–8 points Top-1 and about 6 points Top-3.</li>
+      <li><strong>Stepwise still trails all-tests</strong> for both models: choosing tests is not yet an advantage.</li>
+      <li>Turning <a class="xref" href="#thinking">thinking</a> on leaves the averages almost unchanged.</li>
+    </ul>
+    <details class="limits"><summary>Limitations</summary><ul>
+      <li>Labels are provisional and partly from different labellers, so rows are not strictly comparable.</li>
+    </ul></details>
+    <a class="next-link" href="#thinking">Next → what thinking changes</a>
+  </section>
+
+  <!-- ================= 06 THINKING ================= -->
+  <section class="section" id="thinking">
+    <div class="sec-head"><span class="sec-num">06</span><h2>Thinking on vs. off</h2></div>
+    <div class="tags"><span class="tag"><span class="dot" style="background:var(--s-think)"></span>9B + thinking (1024 tokens)</span><span class="tag">All-tests</span><span class="tag rung l2">L2 · Intervention (on the mode)</span></div>
+    <div class="question"><span class="q">Question</span><p>If the model reasons before answering, does it diagnose better?</p></div>
+    <p>A small pilot suggested that thinking helps on hard cases, so we ran the full all-tests setup with thinking enabled and capped at 1024 tokens. The average barely moved, but individual patients moved a lot, in both directions.</p>
+
+    <div class="grid-3">
+      <div class="tile"><div class="who"><i style="background:var(--s-think)"></i>Top-1</div><div class="v">56.7<small>% vs 58.4%</small></div><div class="l">thinking vs no thinking</div></div>
+      <div class="tile"><div class="who"><i style="background:var(--s-think)"></i>Top-3</div><div class="v">74.5<small>% vs 73.8%</small></div><div class="l">thinking vs no thinking</div></div>
+      <div class="tile"><div class="who">Changed status</div><div class="v">~23<small>%</small></div><div class="l">of patients flip (Top-1)</div></div>
+    </div>
+
+    <div class="figure">
+      <div class="legend"><span><i style="background:var(--flow-neutral)"></i>Unchanged (518)</span><span><i style="background:var(--good)"></i>Wrong → correct (70)</span><span><i style="background:var(--critical)"></i>Correct → wrong (82)</span></div>
+      <svg class="svg-hover" viewBox="0 0 760 330" role="img" aria-label="Flow of 670 patients from thinking off to thinking on, Top-1. 310 stay correct, 208 stay wrong, 70 go from wrong to correct, 82 from correct to wrong.">
+        <text x="157" y="12" text-anchor="middle" class="svg-s">thinking off</text>
+        <text x="603" y="12" text-anchor="middle" class="svg-s">thinking on</text>
+        <path d="M164,20 C380,20 380,20 596,20 L596,150.2 C380,150.2 380,150.2 164,150.2 Z" class="flow-same" data-tip="Correct → correct: 310"/>
+        <path d="M164,228.04 C380,228.04 380,228.04 596,228.04 L596,315.4 C380,315.4 380,315.4 164,315.4 Z" class="flow-same" data-tip="Wrong → wrong: 208"/>
+        <path d="M164,150.2 C380,150.2 380,193.6 596,193.6 L596,228.04 C380,228.04 380,184.64 164,184.64 Z" class="flow-bad" data-tip="Correct → wrong: 82"/>
+        <path d="M164,198.64 C380,198.64 380,150.2 596,150.2 L596,179.6 C380,179.6 380,228.04 164,228.04 Z" class="flow-good" data-tip="Wrong → correct: 70"/>
+        <rect x="150" y="20" width="14" height="164.64" rx="3" class="node"/>
+        <rect x="150" y="198.64" width="14" height="116.76" rx="3" class="node"/>
+        <rect x="596" y="20" width="14" height="159.6" rx="3" class="node"/>
+        <rect x="596" y="193.6" width="14" height="121.8" rx="3" class="node"/>
+        <text x="140" y="98" text-anchor="end" class="svg-t">Correct</text><text x="140" y="116" text-anchor="end" class="svg-s">392</text>
+        <text x="140" y="253" text-anchor="end" class="svg-t">Wrong</text><text x="140" y="271" text-anchor="end" class="svg-s">278</text>
+        <text x="620" y="96" class="svg-t">Correct</text><text x="620" y="114" class="svg-s">380</text>
+        <text x="620" y="250" class="svg-t">Wrong</text><text x="620" y="268" class="svg-s">290</text>
+      </svg>
+      <p class="figcap"><b>Top-1, 670 patients.</b> Gains and losses nearly cancel (+70 / −82). Top-3 shows the same picture (+63 / −59).</p>
+    </div>
+
+    <ul class="takeaways">
+      <li>On average thinking <strong>neither helps nor hurts</strong>; it reshuffles which patients are solved.</li>
+      <li>The interesting question is <strong>what</strong> changes for the patients that flip, which motivates the <a class="xref" href="#next">thinking-faithfulness</a> direction.</li>
+    </ul>
+    <details class="limits"><summary>Limitations</summary><ul>
+      <li>The thinking run samples (temperature 1.0) while the baseline is greedy, so per-patient flips mix a thinking effect with sampling noise.</li>
+      <li>Reasoning hit the 1024-token cap in every patient.</li>
+    </ul></details>
+    <a class="next-link" href="#lens">Next → reading the model with a lens</a>
+  </section>
+
+  <!-- ================= 07 LENS ================= -->
+  <section class="section" id="lens">
+    <div class="sec-head"><span class="sec-num">07</span><h2>Reading intermediate layers with a lens</h2></div>
+    <div class="tags"><span class="tag"><span class="dot" style="background:var(--s-9b)"></span>Qwen3.5-9B</span><span class="tag rung l1">L1 · Association</span></div>
+    <div class="question"><span class="q">Question</span><p>While the model is working, which concepts is it "thinking about" at each layer?</p></div>
+    <p>A lens maps an intermediate hidden state straight into vocabulary space, as if the model had to answer at that layer. We used a J++ lens and tracked how strongly a concept such as <em>cancer</em> shows up across layers and token positions.</p>
+
+    <div class="figure">
+      <div class="flow" style="margin-top:0">
+        <span class="chip">hidden state at layer ℓ</span><span class="arrow">→</span><span class="chip hl">J++ lens</span><span class="arrow">→</span><span class="chip">vocabulary distribution</span><span class="arrow">→</span><span class="chip">P("cancer"…)</span>
+      </div>
+      <div class="grid-2" style="margin-top:16px">
+        <div class="card"><div class="kicker">Last input token</div><h4>No concept signal</h4><p>Formatting tokens dominate; the diagnosis is not yet visible here.</p></div>
+        <div class="card edge" style="--c:var(--s-9b)"><div class="kicker">While writing the hypothesis name</div><h4>Cancer emerges</h4><p>In cancer patients the concept becomes clearly visible in the middle layers.</p></div>
+      </div>
+      <p class="figcap"><b>Schematic.</b> Per-layer heatmaps will be added once aggregated.</p>
+    </div>
+    <details class="limits"><summary>Limitations</summary><ul>
+      <li>Small, hand-labelled sample; a lens reading is association only.</li>
+    </ul></details>
+    <a class="next-link" href="#interventions">Next → changing the input</a>
+  </section>
+
+  <!-- ================= 08 INTERVENTIONS ================= -->
+  <section class="section" id="interventions">
+    <div class="sec-head"><span class="sec-num">08</span><h2>Input interventions: removing and adding tests</h2></div>
+    <div class="tags"><span class="tag"><span class="dot" style="background:var(--s-9b)"></span>Qwen3.5-9B</span><span class="tag rung l2">L2 · Intervention (input level)</span></div>
+    <div class="question"><span class="q">Question</span><p>Which pieces of evidence actually move the model's decision?</p></div>
+    <p>We remove or add one test at a time and measure how the probability of the reference and competing diagnoses changes. Removing a non-key test serves as a noise control.</p>
+
+    <div class="figure">
+      <div class="flow" style="margin-top:0">
+        <span class="chip">full input</span><span class="arrow">→</span><span class="chip hl">remove / add test X</span><span class="arrow">→</span><span class="chip">Δ log P(diagnosis)</span>
+      </div>
+      <div class="grid-2" style="margin-top:16px">
+        <div class="card"><div class="kicker">Finding 1</div><h4>A few tests carry the weight</h4><p>Effects concentrate on a handful of tests, e.g. blood count, abdominal exam, head CT.</p></div>
+        <div class="card"><div class="kicker">Finding 2</div><h4>Sometimes the history decides</h4><p>For some patients the history alone dominates and test changes barely matter, consistent with <a class="xref" href="#qwen4b">anchoring</a>.</p></div>
+      </div>
+    </div>
+    <details class="limits"><summary>Limitations</summary><ul>
+      <li>This is causal at the input level, but it does not tell us which layer or position inside the model mediates the effect.</li>
+    </ul></details>
+    <a class="next-link" href="#causal">Next → putting it together</a>
+  </section>
+
+  <!-- ================= 09 CAUSAL ================= -->
+  <section class="section" id="causal">
+    <div class="sec-head"><span class="sec-num">09</span><h2>A causal framework for our claims</h2></div>
+    <div class="tags"><span class="tag">Joshi et al., EMNLP 2026 tutorial</span></div>
+    <div class="question"><span class="q">Question</span><p>How strong is each of our findings, and what would it take to say the model <em>uses</em> a concept?</p></div>
+    <p>Following Pearl's ladder, the verb in a claim sets its rung, and the evidence has to reach that rung. "Decodable" is association; "causally affects" needs an intervention; "encodes" or "uses" is a counterfactual claim. Placing our findings on the ladder shows the gap.</p>
+
+    <div class="ladder">
+      <div class="rungrow l3"><div class="lbl"><b>L3</b><span>Counterfactual</span><em>"encodes", "uses"</em></div>
+        <div class="items"><span class="finding goal">Goal: identify the mediating layer / position / feature</span></div></div>
+      <div class="rungrow l2"><div class="lbl"><b>L2</b><span>Intervention</span><em>"causally affects"</em></div>
+        <div class="items"><a href="#interventions"><span class="finding">Test removal / addition</span></a><a href="#thinking"><span class="finding">Thinking on / off</span></a></div></div>
+      <div class="rungrow l1"><div class="lbl"><b>L1</b><span>Association</span><em>"is decodable"</em></div>
+        <div class="items"><a href="#probing"><span class="finding">Correctness probe</span></a><a href="#probing"><span class="finding">Cancer probe</span></a><a href="#sae"><span class="finding">SAE cancer feature</span></a><a href="#lens"><span class="finding">J++ lens</span></a></div></div>
+    </div>
+
+    <ul class="takeaways">
+      <li>Most of what we know sits on <strong>L1</strong>. Our interventions act on the input, not inside the model.</li>
+      <li>The next experiments are chosen to climb the ladder: intervene on internal directions and trace effects through layers.</li>
+    </ul>
+    <a class="next-link" href="#next">Next → the plan</a>
+  </section>
+
+  <!-- ================= 10 NEXT ================= -->
+  <section class="section" id="next">
+    <div class="sec-head"><span class="sec-num">10</span><h2>What's next</h2></div>
+    <div class="tags"><span class="tag">Plan from the 26 Nov meeting</span></div>
+    <div class="roadmap">
+      <div class="road"><div class="n">1</div><div><h4>Failure audit</h4><p>For the best runs, separate genuine model errors from cases that were not knowable from the record.</p></div><span class="status doing">Next up</span></div>
+      <div class="road"><div class="n">2</div><div><h4>Steering proof of concept</h4><p>Patient-specific steering, e.g. push a cancer direction (<a class="xref" href="#sae">SAE feature</a> or <a class="xref" href="#probing">probe</a>) into a non-cancer case, or an "uncertainty" direction into a confident answer, with random-direction controls.</p></div><span class="status">Planned</span></div>
+      <div class="road"><div class="n">3</div><div><h4>Focused causal analysis</h4><p>Pick one failure type (misreading a test, anchoring, or unfaithful thinking) and test it causally on the patients where it occurs.</p></div><span class="status">Planned</span></div>
+      <div class="road"><div class="n">4</div><div><h4>Category-guided steering</h4><p>Estimate a disease-category distribution from SAE features on the input, then steer towards the top categories to strengthen the model's own signal.</p></div><span class="status stretch">Stretch</span></div>
+    </div>
+  </section>
+
+  <!-- ================= APPENDIX ================= -->
+  <section class="section" id="appendix">
+    <div class="sec-head"><span class="sec-num">A</span><h2>Glossary &amp; references</h2></div>
+    <dl class="gloss">
+      <dt>Residual stream</dt><dd>The running hidden state that every decoder block reads from and writes to.</dd>
+      <dt>Probe</dt><dd>A small linear classifier trained on frozen activations to test whether a label is readable.</dd>
+      <dt>SAE</dt><dd>Sparse autoencoder: rewrites an activation as a few active features from a large dictionary.</dd>
+      <dt>Lens</dt><dd>A map from an intermediate layer into vocabulary space, showing what the model would predict at that depth.</dd>
+      <dt>Steering</dt><dd>Adding a direction to the activations during generation to change behaviour.</dd>
+      <dt>Top-1 / Top-3</dt><dd>Success of the first hypothesis / of the best among the first three.</dd>
+    </dl>
+    <h3>References</h3>
+    <ol class="refs">
+      <li>S. Joshi, A. Mueller, P. Reizinger, D. Sridhar. <em>Causal Foundations for Interpretability: What Your Methods Actually Identify.</em> EMNLP 2026 Tutorial Abstracts. <a href="https://aclanthology.org/2026.emnlp-tutorials.5/">aclanthology.org/2026.emnlp-tutorials.5</a></li>
+      <li>S. Joshi et al. <em>Position: Causality is key for interpretability claims to generalise.</em> ICML 2026. <a href="https://arxiv.org/abs/2602.16698">arXiv:2602.16698</a></li>
+    </ol>
+  </section>
+  </main>
+</div>
+
+<footer>CMPE492 · Aggregate results only. Data source: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
+
+<script src="assets/main.js"></script>
+</body>
+</html>
