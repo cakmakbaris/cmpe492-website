@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What's next · CMPE492</title>
+<meta name="description" content="CMPE492 project log: how Qwen3.5 models diagnose patients and what their internal representations reveal. Aggregate results only; no patient-level data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="next-steps.html">
+<div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+<div class="tooltip" id="tooltip" role="tooltip"></div>
+<header class="topbar">
+  <a class="brand" href="index.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a>
+  <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle dark mode">◐ Theme</button>
+</header>
+<div class="layout">
+  <aside class="toc" id="toc" aria-label="Sections"></aside>
+  <main>
+  <section class="section" id="next">
+    <div class="sec-head"><span class="sec-num">10</span><h2>What's next</h2></div>
+    <div class="tags"><span class="tag">Plan from the 26 Nov meeting</span></div>
+    <div class="roadmap">
+      <div class="road"><div class="n">1</div><div><h4>Failure audit</h4><p>For the best runs, separate genuine model errors from cases that were not knowable from the record.</p></div><span class="status doing">Next up</span></div>
+      <div class="road"><div class="n">2</div><div><h4>Steering proof of concept</h4><p>Patient-specific steering, e.g. push a cancer direction (<a class="xref" href="sae.html">SAE feature</a> or <a class="xref" href="probing.html">probe</a>) into a non-cancer case, or an "uncertainty" direction into a confident answer, with random-direction controls.</p></div><span class="status">Planned</span></div>
+      <div class="road"><div class="n">3</div><div><h4>Focused causal analysis</h4><p>Pick one failure type (misreading a test, anchoring, or unfaithful thinking) and test it causally on the patients where it occurs.</p></div><span class="status">Planned</span></div>
+      <div class="road"><div class="n">4</div><div><h4>Category-guided steering</h4><p>Estimate a disease-category distribution from SAE features on the input, then steer towards the top categories to strengthen the model's own signal.</p></div><span class="status stretch">Stretch</span></div>
+    </div>
+  </section>
+  <nav class="pager" id="pager" aria-label="Previous and next section"></nav>
+  </main>
+</div>
+<footer>CMPE492 · Aggregate results only. Data source: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
+<script src="assets/main.js"></script>
+</body>
+</html>

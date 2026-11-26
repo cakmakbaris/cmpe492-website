@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reading intermediate layers with a lens · CMPE492</title>
+<meta name="description" content="CMPE492 project log: how Qwen3.5 models diagnose patients and what their internal representations reveal. Aggregate results only; no patient-level data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="lens.html">
+<div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+<div class="tooltip" id="tooltip" role="tooltip"></div>
+<header class="topbar">
+  <a class="brand" href="index.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a>
+  <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle dark mode">◐ Theme</button>
+</header>
+<div class="layout">
+  <aside class="toc" id="toc" aria-label="Sections"></aside>
+  <main>
+  <section class="section" id="lens">
+    <div class="sec-head"><span class="sec-num">07</span><h2>Reading intermediate layers with a lens</h2></div>
+    <div class="tags"><span class="tag"><span class="dot" style="background:var(--s-9b)"></span>Qwen3.5-9B</span><span class="tag rung l1">L1 · Association</span></div>
+    <div class="question"><span class="q">Question</span><p>While the model is working, which concepts is it "thinking about" at each layer?</p></div>
+    <p>A lens maps an intermediate hidden state straight into vocabulary space, as if the model had to answer at that layer. We used a J++ lens and tracked how strongly a concept such as <em>cancer</em> shows up across layers and token positions.</p>
+
+    <div class="figure">
+      <div class="flow" style="margin-top:0">
+        <span class="chip">hidden state at layer ℓ</span><span class="arrow">→</span><span class="chip hl">J++ lens</span><span class="arrow">→</span><span class="chip">vocabulary distribution</span><span class="arrow">→</span><span class="chip">P("cancer"…)</span>
+      </div>
+      <div class="grid-2" style="margin-top:16px">
+        <div class="card"><div class="kicker">Last input token</div><h4>No concept signal</h4><p>Formatting tokens dominate; the diagnosis is not yet visible here.</p></div>
+        <div class="card edge" style="--c:var(--s-9b)"><div class="kicker">While writing the hypothesis name</div><h4>Cancer emerges</h4><p>In cancer patients the concept becomes clearly visible in the middle layers.</p></div>
+      </div>
+      <p class="figcap"><b>Schematic.</b> Per-layer heatmaps will be added once aggregated.</p>
+    </div>
+    <details class="limits"><summary>Limitations</summary><ul>
+      <li>Small, hand-labelled sample; a lens reading is association only.</li>
+    </ul></details>
+  </section>
+  <nav class="pager" id="pager" aria-label="Previous and next section"></nav>
+  </main>
+</div>
+<footer>CMPE492 · Aggregate results only. Data source: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
+<script src="assets/main.js"></script>
+</body>
+</html>

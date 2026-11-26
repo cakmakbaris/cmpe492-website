@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Input interventions: removing and adding tests · CMPE492</title>
+<meta name="description" content="CMPE492 project log: how Qwen3.5 models diagnose patients and what their internal representations reveal. Aggregate results only; no patient-level data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="interventions.html">
+<div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+<div class="tooltip" id="tooltip" role="tooltip"></div>
+<header class="topbar">
+  <a class="brand" href="index.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a>
+  <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle dark mode">◐ Theme</button>
+</header>
+<div class="layout">
+  <aside class="toc" id="toc" aria-label="Sections"></aside>
+  <main>
+  <section class="section" id="interventions">
+    <div class="sec-head"><span class="sec-num">08</span><h2>Input interventions: removing and adding tests</h2></div>
+    <div class="tags"><span class="tag"><span class="dot" style="background:var(--s-9b)"></span>Qwen3.5-9B</span><span class="tag rung l2">L2 · Intervention (input level)</span></div>
+    <div class="question"><span class="q">Question</span><p>Which pieces of evidence actually move the model's decision?</p></div>
+    <p>We remove or add one test at a time and measure how the probability of the reference and competing diagnoses changes. Removing a non-key test serves as a noise control.</p>
+
+    <div class="figure">
+      <div class="flow" style="margin-top:0">
+        <span class="chip">full input</span><span class="arrow">→</span><span class="chip hl">remove / add test X</span><span class="arrow">→</span><span class="chip">Δ log P(diagnosis)</span>
+      </div>
+      <div class="grid-2" style="margin-top:16px">
+        <div class="card"><div class="kicker">Finding 1</div><h4>A few tests carry the weight</h4><p>Effects concentrate on a handful of tests, e.g. blood count, abdominal exam, head CT.</p></div>
+        <div class="card"><div class="kicker">Finding 2</div><h4>Sometimes the history decides</h4><p>For some patients the history alone dominates and test changes barely matter, consistent with <a class="xref" href="qwen-4b.html">anchoring</a>.</p></div>
+      </div>
+    </div>
+    <details class="limits"><summary>Limitations</summary><ul>
+      <li>This is causal at the input level, but it does not tell us which layer or position inside the model mediates the effect.</li>
+    </ul></details>
+  </section>
+  <nav class="pager" id="pager" aria-label="Previous and next section"></nav>
+  </main>
+</div>
+<footer>CMPE492 · Aggregate results only. Data source: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
+<script src="assets/main.js"></script>
+</body>
+</html>

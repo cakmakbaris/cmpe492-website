@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Probing the residual stream · CMPE492</title>
+<meta name="description" content="CMPE492 project log: how Qwen3.5 models diagnose patients and what their internal representations reveal. Aggregate results only; no patient-level data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="probing.html">
+<div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+<div class="tooltip" id="tooltip" role="tooltip"></div>
+<header class="topbar">
+  <a class="brand" href="index.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a>
+  <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle dark mode">◐ Theme</button>
+</header>
+<div class="layout">
+  <aside class="toc" id="toc" aria-label="Sections"></aside>
+  <main>
+  <section class="section" id="probing">
+    <div class="sec-head"><span class="sec-num">03</span><h2>Probing the residual stream</h2></div>
+    <div class="tags"><span class="tag"><span class="dot" style="background:var(--s-4b)"></span>Qwen3.5-4B</span><span class="tag"><span class="dot" style="background:var(--s-9b)"></span>Qwen3.5-9B</span><span class="tag rung l1">L1 · Association</span></div>
+    <div class="question"><span class="q">Question</span><p>Is information like "this answer will be wrong" or "this patient has cancer" linearly readable from the model's hidden states?</p></div>
+
+    <p>A transformer passes a <em>residual stream</em> through a stack of decoder blocks. We record the stream at one block, at chosen token positions, and train a small linear classifier (a <em>probe</em>) on top. The model itself is never changed.</p>
+
+    <div class="figure">
+      <svg viewBox="0 0 760 250" role="img" aria-label="Decoder block stack with the residual stream; one block is tapped and its hidden state feeds a linear probe.">
+        <defs>
+          <marker id="ah-c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="svg-arrowhead"/></marker>
+          <marker id="ah-d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="svg-arrowhead-acc"/></marker>
+        </defs>
+        <text x="10" y="22" class="svg-s">Qwen3.5 · frozen</text>
+        <line x1="60" y1="80" x2="712" y2="80" class="svg-residual"/>
+        <text x="60" y="140" class="svg-s">residual stream →</text>
+
+        <rect x="10" y="50" width="78" height="60" rx="10" class="svg-box"/><text x="49" y="85" text-anchor="middle" class="svg-lbl">tokens</text>
+        <rect x="104" y="50" width="88" height="60" rx="10" class="svg-box"/><text x="148" y="85" text-anchor="middle" class="svg-lbl">embedding</text>
+
+        <rect x="212" y="45" width="44" height="70" rx="9" class="svg-block"/><text x="234" y="85" text-anchor="middle" class="svg-t">1</text>
+        <rect x="266" y="45" width="44" height="70" rx="9" class="svg-block"/><text x="288" y="85" text-anchor="middle" class="svg-t">2</text>
+        <text x="335" y="85" text-anchor="middle" class="svg-t">···</text>
+        <rect x="360" y="40" width="56" height="80" rx="10" class="svg-block-tap"/><text x="388" y="86" text-anchor="middle" class="svg-inbar" style="font-size:16px">ℓ</text>
+        <text x="441" y="85" text-anchor="middle" class="svg-t">···</text>
+        <rect x="466" y="45" width="44" height="70" rx="9" class="svg-block"/><text x="488" y="85" text-anchor="middle" class="svg-t">L</text>
+        <rect x="530" y="50" width="84" height="60" rx="10" class="svg-box"/><text x="572" y="85" text-anchor="middle" class="svg-lbl">LM head</text>
+        <rect x="630" y="50" width="120" height="60" rx="10" class="svg-box"/><text x="690" y="78" text-anchor="middle" class="svg-lbl">diagnosis</text><text x="690" y="96" text-anchor="middle" class="svg-s">text</text>
+        <text x="361" y="148" class="svg-s">decoder blocks (attention + MLP)</text>
+        <text x="388" y="30" text-anchor="middle" class="svg-lbl" style="fill:var(--accent);font-weight:700">tapped block</text>
+
+        <path d="M388,120 L388,196" class="svg-line-acc" marker-end="url(#ah-d)"/>
+        <rect x="308" y="200" width="160" height="44" rx="10" class="svg-box-hl"/>
+        <text x="388" y="227" text-anchor="middle" class="svg-t">hidden state h</text>
+        <line x1="470" y1="222" x2="500" y2="222" class="svg-line" marker-end="url(#ah-c)"/>
+        <rect x="504" y="200" width="124" height="44" rx="10" class="svg-box"/>
+        <text x="566" y="227" text-anchor="middle" class="svg-t">σ(w·h + b)</text>
+        <line x1="630" y1="222" x2="652" y2="222" class="svg-line" marker-end="url(#ah-c)"/>
+        <text x="658" y="218" class="svg-lbl">P(label)</text>
+        <text x="658" y="234" class="svg-s">correct? cancer?</text>
+        <text x="10" y="226" class="svg-s">read only: the model</text>
+        <text x="10" y="242" class="svg-s">is never modified</text>
+      </svg>
+      <p class="figcap"><b>Where we read.</b> One block ℓ in the middle of the stack (<code>model.layers.11</code> in 4B; layer 15 in 9B). The hidden state h at a chosen token feeds a logistic-regression probe.</p>
+    </div>
+
+    <h3>Which token positions?</h3>
+    <div class="figure">
+      <div class="tokens" aria-label="Synthetic example prompt with token positions">
+        <div class="seg" data-label="HISTORY" style="--sc:var(--s-4b)"><span class="tok">68-year-old</span><span class="tok">weight</span><span class="tok">loss</span><span class="tok">…</span></div>
+        <div class="seg" data-label="LAB SEGMENTS" style="--sc:var(--s-9b)"><span class="tok">CBC</span><span class="tok">…</span><span class="tok">CEA</span><span class="tok">…</span></div>
+        <div class="seg" data-label="" style="--sc:var(--muted)"><span class="tok tap" data-tap="last input token">⟩</span></div>
+        <div class="seg" data-label="OUTPUT" style="--sc:var(--accent)"><span class="tok out">"Colon</span><span class="tok out">cancer"</span><span class="tok tap" data-tap="last output token">⟩</span></div>
+      </div>
+      <p class="figcap"><b>Synthetic example.</b> We read single positions (last input / last output token) or average over a whole segment (history, each lab block).</p>
+    </div>
+
+    <h3>Result</h3>
+    <div class="grid-2">
+      <div class="card edge" style="--c:var(--s-4b)">
+        <div class="kicker">Correctness probe · 4B</div>
+        <h4>"Will the final answer be right?"</h4>
+        <p>From the last input token, before any answer is written: <strong>AUROC ≈ 0.76</strong> on a small validation set. Readable, but far from reliable.</p>
+      </div>
+      <div class="card edge" style="--c:var(--s-9b)">
+        <div class="kicker">Concept probe · 9B</div>
+        <h4>"Does this patient have cancer?"</h4>
+        <p>Readable from the history and the average over lab segments (<strong>AUROC ≈ 0.8–0.9</strong>), but not from any single test on its own.</p>
+      </div>
+    </div>
+    <details class="limits"><summary>Limitations</summary><ul>
+      <li>A readable direction shows association, not that the model uses it (rung L1, see <a class="xref" href="causal-framework.html">the causal framework</a>).</li>
+      <li>Small validation sets; layer and position choices were exploratory.</li>
+    </ul></details>
+  </section>
+  <nav class="pager" id="pager" aria-label="Previous and next section"></nav>
+  </main>
+</div>
+<footer>CMPE492 · Aggregate results only. Data source: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
+<script src="assets/main.js"></script>
+</body>
+</html>

@@ -321,11 +321,46 @@ footer { max-width: 1120px; margin: 0 auto; padding: 24px; font-size: 13px; colo
 .svg-hover [data-tip]:hover { opacity: 1; }
 .tooltip { position: fixed; z-index: 60; pointer-events: none; background: var(--ink); color: var(--surface); font-size: 12.5px; padding: 6px 10px; border-radius: 8px; opacity: 0; transition: opacity .1s; max-width: 260px; }
 
+/* ---------- Multi-page chrome ---------- */
+.topbar { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 24px; background: color-mix(in srgb, var(--page) 85%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); }
+.topbar .theme-toggle { position: static; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: -.01em; }
+.brand-mark { width: 18px; height: 18px; border-radius: 6px; background: linear-gradient(135deg, var(--s-4b), var(--s-9b)); }
+.toc { top: 84px; }
+.toc-home { display: inline-block; font-size: 13px; font-weight: 600; color: var(--ink-2); text-decoration: none; margin-bottom: 18px; }
+.toc-home:hover { color: var(--accent); }
+.section { border-bottom: 0; margin-bottom: 0; padding-bottom: 24px; }
+.sec-pos { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-bottom: 8px; }
+
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 24px; padding-top: 28px; border-top: 1px solid var(--border); }
+.pg { display: block; padding: 16px 18px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); text-decoration: none; transition: border-color .15s, transform .15s; }
+.pg:hover { border-color: var(--accent); transform: translateY(-2px); }
+.pg small { display: block; font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+.pg b { color: var(--ink); font-size: 15px; }
+.pg.next { text-align: right; grid-column: 2; }
+
+/* home */
+.home { max-width: 1120px; margin: 0 auto; padding: 48px 24px 72px; }
+.home-head h2 { font-size: 28px; letter-spacing: -.02em; margin: 0 0 6px; }
+.home-head p { margin-bottom: 24px; }
+.section-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.sec-card { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 20px; min-height: 170px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow); text-decoration: none; overflow: hidden; transition: transform .18s, border-color .18s; }
+.sec-card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--c); }
+.sec-card:hover { transform: translateY(-3px); border-color: var(--c); }
+.sc-num { font-size: 13px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sec-card h3 { margin: 0; font-size: 17px; color: var(--ink); letter-spacing: -.01em; }
+.sec-card p { margin: 0; font-size: 14px; flex: 1; }
+.sc-go { font-size: 13px; font-weight: 600; color: var(--accent); }
+.home-note { max-width: 520px; margin-top: 28px; }
+
 /* ---------- Responsive ---------- */
 @media (max-width: 900px) {
   .layout { grid-template-columns: 1fr; gap: 0; padding: 24px 16px 64px; }
   .toc { display: none; }
   .hero { padding: 64px 16px 32px; }
+  .section-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .home { padding: 32px 16px 56px; }
+  .topbar { padding: 10px 16px; }
   .grid-3, .grid-4, .errors { grid-template-columns: repeat(2, minmax(0,1fr)); }
 }
 @media (max-width: 560px) {
@@ -335,6 +370,8 @@ footer { max-width: 1120px; margin: 0 auto; padding: 24px; font-size: 13px; colo
   .road { grid-template-columns: 34px minmax(0,1fr); }
   .road .status { grid-column: 2; justify-self: start; }
   .gloss { grid-template-columns: 1fr; }
+  .section-grid, .pager { grid-template-columns: 1fr; }
+  .pg.next { grid-column: 1; }
   .figure { padding: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
