@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stepwise · CMPE492</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="structure-stepwise.html">
+<div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+<div class="tooltip" id="tooltip" role="tooltip"></div>
+<header class="topbar"><a class="brand" href="index.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
+<div class="layout">
+<aside class="toc" id="toc" aria-label="Sections"></aside>
+<main>
+<section class="section">
+  <div class="sec-head"><span class="sec-num">01b</span><h2>Stepwise: ask, see, update</h2></div>
+  <div class="tags"><span class="tag"><span class="dot" style="background:var(--m-sw)"></span>Stepwise</span><span class="tag">Qwen3.5-9B · 4-bit</span></div>
+  <p class="lead-p">The model starts from the presentation only. In each round it ranks its diagnoses and either requests up to <b>three tests</b> from the catalog of still-hidden tests, or gives a final diagnosis; Python returns the exact recorded results and the next round begins. There are at most <b>four rounds</b>.</p>
+
+  <div class="figure">
+    <svg class="agent" viewBox="0 0 760 290" role="img" aria-label="Stepwise: patient information goes into the Diagnosis model; the model and the test lookup exchange requests and results for up to four rounds; finally the model writes the output.">
+      <defs><marker id="ah-s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="svg-arrowhead"/></marker></defs>
+      <rect x="16" y="44" width="180" height="70" rx="12" class="svg-box"/>
+      <text x="106" y="74" text-anchor="middle" class="svg-t">Patient information</text>
+      <text x="106" y="94" text-anchor="middle" class="svg-s">no test results yet</text>
+      <rect x="290" y="44" width="180" height="70" rx="14" class="svg-box-hl"/>
+      <text x="380" y="74" text-anchor="middle" class="svg-t">Diagnosis</text>
+      <text x="380" y="94" text-anchor="middle" class="svg-s">Qwen3.5-9B</text>
+      <rect x="574" y="44" width="170" height="70" rx="14" class="svg-box"/>
+      <text x="659" y="74" text-anchor="middle" class="svg-t">Output</text>
+      <text x="659" y="94" text-anchor="middle" class="svg-s">final ranked diagnoses</text>
+      <rect x="290" y="200" width="180" height="70" rx="12" class="svg-box"/>
+      <text x="380" y="230" text-anchor="middle" class="svg-t">Test results</text>
+      <text x="380" y="250" text-anchor="middle" class="svg-s">Python lookup, not an LLM</text>
+      <rect x="244" y="24" width="282" height="262" rx="18" class="svg-box-dash"/>
+      <text x="380" y="18" text-anchor="middle" class="svg-lbl">loop · up to 4 rounds</text>
+      <line x1="196" y1="79" x2="286" y2="79" class="svg-line" marker-end="url(#ah-s)"/>
+      <path d="M345,114 L345,196" class="svg-line" marker-end="url(#ah-s)"/>
+      <path d="M415,200 L415,118" class="svg-line" marker-end="url(#ah-s)"/>
+      <line x1="470" y1="79" x2="570" y2="79" class="svg-line" marker-end="url(#ah-s)"/>
+      <g class="step-no"><circle cx="220" cy="79" r="12"/><text x="220" y="83" text-anchor="middle">1</text></g>
+      <g class="step-no"><circle cx="345" cy="157" r="12"/><text x="345" y="161" text-anchor="middle">2</text></g>
+      <g class="step-no"><circle cx="415" cy="157" r="12"/><text x="415" y="161" text-anchor="middle">3</text></g>
+      <g class="step-no"><circle cx="548" cy="79" r="12"/><text x="548" y="83" text-anchor="middle">4</text></g>
+      <text x="335" y="176" text-anchor="end" class="svg-s">request ≤ 3 tests</text>
+      <text x="425" y="176" class="svg-s">exact results</text>
+    </svg>
+    <ol class="arrow-legend">
+      <li><b>Start.</b> Round 1 contains the presentation and the catalog of available test names, but no results.</li>
+      <li><b>Request.</b> The model ranks its diagnoses and sets <code>action: request_tests</code> with one to three test IDs, each with a reason. Python checks that every ID is in the current catalog.</li>
+      <li><b>Results back.</b> Python looks up the exact recorded value of each requested test. The next round's message contains every result revealed so far, and the revealed tests leave the catalog. Steps 2 and 3 repeat.</li>
+      <li><b>Finish.</b> When the model sets <code>action: final_diagnosis</code> (no requests), its first diagnosis is the final answer. If the model still asks for tests in round 4, the run stops at the round limit and the ranking from round 4 is scored. (In this setup the message shows the round number but not the limit.)</li>
+    </ol>
+  </div>
+
+  <div class="io-head"><h4>Prompt → input → output, round by round</h4><span class="synth">Synthetic case · invented for illustration, not a real patient</span></div>
+  <details class="prompt"><summary>Full system prompt (the real one, unchanged; identical in every round)</summary>
+<pre class="code">You are a medical diagnostic assistant. Based on the patient information and revealed test results, provide up to five plausible diagnoses, ranked from most to least likely. Include fewer when additional hypotheses are not supported.
+
+For each diagnosis, explain your clinical rationale in three concise sentences, covering the supporting findings, important counterevidence, and remaining uncertainty. Use only the supplied information. Respect negation, reference ranges, and result comments; do not assume missing findings are normal. Match diagnostic specificity to the available evidence.
+
+Use patient_presentation and the results in revealed_tests as evidence. The available_tests map lists tests whose results are still hidden. A listed test name does not imply a finding.
+
+Set action to "request_tests" when a result could change your assessment. In that case, request one to three distinct test IDs from the current available_tests map. For each request, briefly explain how the result could distinguish leading diagnoses or change their ranking.
+
+Set action to "final_diagnosis" and return requests: [] when no available test is likely to change your assessment or the map is empty. Your first hypothesis is then your final diagnosis. Always give your best current differential, even when uncertain.
+
+Return only the JSON object with hypotheses, action, and requests.</pre>
+  </details>
+  <p class="figcap" style="margin-top:10px">In this setup each round's message holds the presentation, the remaining catalog and all results revealed so far. The model's earlier answers are <b>not</b> passed back. A variant that also passes the full round history is running now and will be added here when it finishes.</p>
+  <div class="figure" id="sw-walk">
+    <div class="walk-head"><span class="walk-round"></span><span><button class="btn" data-act="prev">← Previous round</button> <button class="btn" data-act="next">Next round →</button></span></div>
+    <div class="io-grid">
+      <div class="io-col"><h5>Model sees · system prompt + this user message</h5><pre class="code tall" data-slot="in"></pre></div>
+      <div class="io-col"><h5>Model answers · JSON</h5><pre class="code tall" data-slot="out"></pre></div>
+    </div>
+    <div class="walk-after" data-slot="after"></div>
+    <p class="figcap">The user message is shown with line breaks for reading; the model receives the same JSON on one line. Newly revealed results are highlighted.</p>
+  </div>
+  <p class="figcap" style="margin-top:22px">Part of 01 · LLM structure. The other setup: <a class="xref" href="structure-baseline.html">01a · Baseline</a>.</p>
+</section>
+<nav class="pager" id="pager" aria-label="Previous and next"></nav>
+</main>
+</div>
+<footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
+<script src="assets/data.js"></script><script src="assets/main.js"></script><script src="assets/widgets.js"></script>
+</body>
+</html>

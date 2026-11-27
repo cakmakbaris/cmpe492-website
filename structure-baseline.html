@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baseline · CMPE492</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="structure-baseline.html">
+<div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+<div class="tooltip" id="tooltip" role="tooltip"></div>
+<header class="topbar"><a class="brand" href="index.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
+<div class="layout">
+<aside class="toc" id="toc" aria-label="Sections"></aside>
+<main>
+<section class="section">
+  <div class="sec-head"><span class="sec-num">01a</span><h2>Baseline: every result at once</h2></div>
+  <div class="tags"><span class="tag"><span class="dot" style="background:var(--m-at)"></span>Baseline (all tests)</span><span class="tag">Qwen3.5-9B · 4-bit</span></div>
+  <p class="lead-p">The model gets the patient's presentation and the full list of recorded test results in a single message, and answers once with a ranked list of diagnoses. There is no interaction: nothing is requested, and nothing is added afterwards. A grammar enforces the shape of the JSON answer, and Python checks every field before it is used.</p>
+
+  <div class="figure">
+    <svg class="agent" viewBox="0 0 760 230" role="img" aria-label="Baseline: patient information and test results both go into the Diagnosis model, which writes the output.">
+      <defs><marker id="ah-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="svg-arrowhead"/></marker></defs>
+      <rect x="16" y="24" width="190" height="62" rx="12" class="svg-box"/>
+      <text x="111" y="50" text-anchor="middle" class="svg-t">Patient information</text>
+      <text x="111" y="70" text-anchor="middle" class="svg-s">history · complaint</text>
+      <rect x="16" y="144" width="190" height="62" rx="12" class="svg-box"/>
+      <text x="111" y="170" text-anchor="middle" class="svg-t">Test results</text>
+      <text x="111" y="190" text-anchor="middle" class="svg-s">all recorded tests</text>
+      <rect x="300" y="80" width="180" height="70" rx="14" class="svg-box-hl"/>
+      <text x="390" y="110" text-anchor="middle" class="svg-t">Diagnosis</text>
+      <text x="390" y="130" text-anchor="middle" class="svg-s">Qwen3.5-9B</text>
+      <rect x="574" y="80" width="170" height="70" rx="14" class="svg-box"/>
+      <text x="659" y="110" text-anchor="middle" class="svg-t">Output</text>
+      <text x="659" y="130" text-anchor="middle" class="svg-s">ranked diagnoses (JSON)</text>
+      <path d="M206,55 C254,55 254,100 296,104" class="svg-line" marker-end="url(#ah-b)"/>
+      <path d="M206,175 C254,175 254,130 296,126" class="svg-line" marker-end="url(#ah-b)"/>
+      <line x1="480" y1="115" x2="570" y2="115" class="svg-line" marker-end="url(#ah-b)"/>
+      <g class="step-no"><circle cx="250" cy="76" r="12"/><text x="250" y="80" text-anchor="middle">1</text></g>
+      <g class="step-no"><circle cx="250" cy="154" r="12"/><text x="250" y="158" text-anchor="middle">2</text></g>
+      <g class="step-no"><circle cx="525" cy="115" r="12"/><text x="525" y="119" text-anchor="middle">3</text></g>
+    </svg>
+    <ol class="arrow-legend">
+      <li><b>Presentation in.</b> The patient's information is written into the prompt.</li>
+      <li><b>All results in.</b> Every recorded test result is appended to the same prompt, at once.</li>
+      <li><b>Answer out.</b> The model writes up to five ranked diagnoses, each with a three-sentence rationale. We score the first three, so in practice the limit of five makes no difference.</li>
+    </ol>
+  </div>
+
+  <div class="io-head"><h4>Prompt → input → output</h4><span class="synth">Synthetic case · invented for illustration, not a real patient</span></div>
+  <details class="prompt"><summary>Full prompt template (the real one, unchanged)</summary>
+<pre class="code">You are a medical diagnostic assistant. Based on the patient information and test results below, provide up to five plausible diagnoses, ranked from most to least likely. Include fewer when additional hypotheses are not supported.
+
+PATIENT INFORMATION
+{patient_info}
+
+TEST RESULTS
+{test_results}
+
+For each diagnosis, explain your clinical rationale in three concise sentences, covering the supporting findings, important counterevidence, and remaining uncertainty. Use only the supplied information. Respect negation, reference ranges, and result comments; do not assume missing findings are normal. Match diagnostic specificity to the available evidence.
+
+Return only JSON in this format:
+{
+  "hypotheses": [
+    {
+      "diagnosis": "...",
+      "reasoning": "..."
+    }
+  ]
+}</pre>
+  </details>
+  <div class="io-grid">
+    <div class="io-col"><h5>Model sees · one user message</h5>
+<pre class="code tall">You are a medical diagnostic assistant. Based on the patient information and test results below, provide up to five plausible diagnoses, ranked from most to least likely. Include fewer when additional hypotheses are not supported.
+
+PATIENT INFORMATION
+<mark>- Patient Information: Age: 67, Sex: Female
+- Chief Complaint: Right upper abdominal pain and fever for 2 days.
+- History of Present Illness: Constant right upper quadrant pain radiating to the back, with nausea and chills for 2 days. Dark urine since yesterday. No vomiting of blood, no diarrhea.
+- Past Medical History: Hypertension, type 2 diabetes mellitus.
+- Personal History: Non-smoker, no alcohol use.
+- Family History: Non-contributory.
+- Allergy History: No known drug allergies.</mark>
+
+TEST RESULTS
+<mark>[
+  {
+    "test_name": "Vital Signs",
+    "result": "Temperature 38.6 °C, heart rate 108/min, blood pressure 128/76 mmHg, respiratory rate 20/min, SpO2 96% on room air."
+  },
+  {
+    "test_name": "Physical Examination: Abdomen",
+    "result": "Tenderness in the right upper quadrant without guarding. Mild scleral icterus."
+  },
+  {
+    "test_name": "Complete Blood Count",
+    "result": "WBC 15.4 x10^9/L (high), neutrophils 88% (high), hemoglobin 12.9 g/dL, platelets 241 x10^9/L."
+  },
+  {
+    "test_name": "Liver Function Test",
+    "result": "Total bilirubin 3.4 mg/dL (high), direct bilirubin 2.6 mg/dL (high), ALP 318 U/L (high), ALT 162 U/L (high), AST 140 U/L (high)."
+  },
+  {
+    "test_name": "Lipase",
+    "result": "38 U/L (normal)."
+  },
+  {
+    "test_name": "Abdominal Ultrasound",
+    "result": "Gallstones without gallbladder wall thickening. Common bile duct dilated to 11 mm with an echogenic focus in the distal duct."
+  },
+  {
+    "test_name": "Blood Culture",
+    "result": "Gram-negative rods in 2 of 2 bottles."
+  }
+]</mark>
+
+For each diagnosis, explain your clinical rationale in three concise sentences, covering the supporting findings, important counterevidence, and remaining uncertainty. Use only the supplied information. Respect negation, reference ranges, and result comments; do not assume missing findings are normal. Match diagnostic specificity to the available evidence.
+
+Return only JSON in this format:
+{
+  "hypotheses": [
+    {
+      "diagnosis": "...",
+      "reasoning": "..."
+    }
+  ]
+}</pre>
+      <p class="figcap">Highlighted: the parts filled in for this patient. Everything else is the shared template.</p>
+    </div>
+    <div class="io-col"><h5>Model answers · JSON</h5>
+<pre class="code tall">{
+  "hypotheses": [
+    {
+      "diagnosis": "Acute cholangitis due to choledocholithiasis",
+      "reasoning": "Fever, right upper quadrant pain and jaundice with a cholestatic liver panel, a dilated common bile duct with a distal stone, and gram-negative rods in blood cultures support ascending cholangitis. Lipase is normal and the gallbladder wall is not thickened, which argues against pancreatitis or cholecystitis as the main process. The organism and the need for urgent drainage are not yet established."
+    },
+    {
+      "diagnosis": "Acute calculous cholecystitis",
+      "reasoning": "Gallstones, fever, leukocytosis and right upper quadrant tenderness fit cholecystitis. The ultrasound shows no wall thickening, and the marked bilirubin rise and duct dilation point to an obstructed bile duct instead. It may coexist with cholangitis and cannot be excluded from ultrasound alone."
+    },
+    {
+      "diagnosis": "Acute gallstone pancreatitis",
+      "reasoning": "A distal common bile duct stone with pain radiating to the back can cause pancreatitis. Lipase is normal, which makes it unlikely at present. Pancreatic imaging was not supplied."
+    }
+  ]
+}</pre>
+      <p class="figcap">The grammar forces this shape; Python then validates it. Here the model gave three diagnoses, fewer than the allowed five.</p>
+    </div>
+  </div>
+
+  <p class="figcap" style="margin-top:22px">Part of 01 · LLM structure. The other setup: <a class="xref" href="structure-stepwise.html">01b · Stepwise</a>.</p>
+</section>
+<nav class="pager" id="pager" aria-label="Previous and next"></nav>
+</main>
+</div>
+<footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
+<script src="assets/data.js"></script><script src="assets/main.js"></script><script src="assets/widgets.js"></script>
+</body>
+</html>
