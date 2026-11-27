@@ -544,3 +544,8 @@ pre.code mark { background: color-mix(in srgb, var(--m-th) 22%, transparent); co
 .toc .toc-parent a { padding: 4px 0 4px 12px; font-size: 13.5px; border-left: 2px solid var(--grid); }
 .toc .toc-parent a.active { border-left-color: var(--accent); }
 
+/* sidebar without numbers: parent label + indented children */
+.toc a { padding-left: 14px; }
+.toc-plabel { padding: 6px 0 4px 14px; color: var(--ink); font-weight: 600; }
+.toc .toc-parent ol { margin: 0 0 4px 26px; }
+.toc .toc-parent a { padding-left: 14px; }

@@ -29,7 +29,8 @@ function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
   if (!toc) return;
   let html = `<a class="toc-home" href="index.html">← Overview</a>`;
   for (const g of Object.keys(GROUPS)) {
-    const link = s => `<li><a href="${s.file}"${s.file === current ? ' class="active" aria-current="page"' : ""}><span>${s.num}</span>${esc(s.short)}</a></li>`;
+    // Plain names, no numbers. Pages sharing a parent are listed, indented, under a non-clickable parent label.
+    const link = s => `<li><a href="${s.file}"${s.file === current ? ' class="active" aria-current="page"' : ""}>${esc(s.short)}</a></li>`;
     let items = "";
     const list = SECTIONS.filter(s => s.group === g);
     for (let i = 0; i < list.length; i++) {
@@ -38,9 +39,8 @@ function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
       const kids = [];
       while (i < list.length && list[i].parent === s.parent) kids.push(list[i++]);
       i--;
-      const [pnum, ...pname] = s.parent.split(" · ");
-      const child = k => `<li><a href="${k.file}"${k.file === current ? ' class="active" aria-current="page"' : ""}>${esc(k.short)}</a></li>`;
-      items += `<li class="toc-parent"><span class="toc-plabel"><span>${esc(pnum)}</span>${esc(pname.join(" · "))}</span><ol>${kids.map(child).join("")}</ol></li>`;
+      const name = s.parent.split(" · ").slice(1).join(" · ");
+      items += `<li class="toc-parent"><span class="toc-plabel">${esc(name)}</span><ol>${kids.map(link).join("")}</ol></li>`;
     }
     html += `<div class="toc-title">${GROUPS[g].title}${GROUPS[g].sub ? ` <em>${GROUPS[g].sub}</em>` : ""}</div><ol>${items}</ol>`;
   }
