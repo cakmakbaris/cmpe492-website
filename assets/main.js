@@ -1,8 +1,8 @@
 // Site structure: one list, two groups. Order = reading order (also drives previous / next).
 const SECTIONS = [
   { group: "main",  file: "goal.html",        num: "00", short: "Goal of the project",   title: "Goal of the project",              blurb: "What we want to learn, what the model sees, and why we work with Qwen3.5-9B.", color: "var(--accent)" },
-  { group: "main",  file: "structure-baseline.html", num: "01a", parent: "01 · LLM structure", short: "Baseline", title: "LLM structure: Baseline", blurb: "Every result at once: the agent diagram, the real prompt, and a synthetic case from input to output.", color: "var(--m-at)" },
-  { group: "main",  file: "structure-stepwise.html", num: "01b", parent: "01 · LLM structure", short: "Stepwise", title: "LLM structure: Stepwise", blurb: "Ask, see, update: the agent loop, the real prompt, and a synthetic case round by round.", color: "var(--m-sw)" },
+  { group: "main",  file: "structure-baseline.html", num: "01", parent: "01 · LLM structure", short: "Baseline", title: "LLM structure: Baseline", blurb: "Every result at once: the agent diagram, the real prompt, and a synthetic case from input to output.", color: "var(--m-at)" },
+  { group: "main",  file: "structure-stepwise.html", num: "01", parent: "01 · LLM structure", short: "Stepwise", title: "LLM structure: Stepwise", blurb: "Ask, see, update: the agent loop, the real prompt, and a synthetic case round by round.", color: "var(--m-sw)" },
   { group: "main",  file: "results.html",     num: "02", short: "Rubric & accuracy",     title: "Rubric, accuracy and comparisons", blurb: "The four-category rubric, Top-1 / Top-3 success, and a tool to compare any two methods.", color: "var(--m-sw)" },
   { group: "main",  file: "sae.html",         num: "03", short: "Failures & SAE",        title: "Studying the failures, then the SAE", blurb: "Why the model fails, what moves its decisions, and which SAE features track diseases.", color: "var(--m-th)" },
   { group: "main",  file: "lens.html",        num: "04", short: "Lens",                  title: "Reading the layers with a lens",   blurb: "When and where a diagnosis concept appears inside the model.", color: "var(--m-at)" },
@@ -39,7 +39,8 @@ function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
       while (i < list.length && list[i].parent === s.parent) kids.push(list[i++]);
       i--;
       const [pnum, ...pname] = s.parent.split(" · ");
-      items += `<li class="toc-parent"><span class="toc-plabel"><span>${esc(pnum)}</span>${esc(pname.join(" · "))}</span><ol>${kids.map(link).join("")}</ol></li>`;
+      const child = k => `<li><a href="${k.file}"${k.file === current ? ' class="active" aria-current="page"' : ""}>${esc(k.short)}</a></li>`;
+      items += `<li class="toc-parent"><span class="toc-plabel"><span>${esc(pnum)}</span>${esc(pname.join(" · "))}</span><ol>${kids.map(child).join("")}</ol></li>`;
     }
     html += `<div class="toc-title">${GROUPS[g].title}${GROUPS[g].sub ? ` <em>${GROUPS[g].sub}</em>` : ""}</div><ol>${items}</ol>`;
   }
