@@ -1,7 +1,7 @@
 // Site structure: one list, two groups. Order = reading order (also drives previous / next).
 const SECTIONS = [
   { group: "main",  file: "goal.html",        num: "00", short: "Goal of the project",   title: "Goal of the project",              blurb: "What we want to learn, what the model sees, and why we work with Qwen3.5-9B.", color: "var(--accent)" },
-  { group: "main",  file: "structure.html",   num: "01", short: "LLM structure",         title: "How the diagnostic LLM is set up", blurb: "All-tests, stepwise and thinking, with every option we tried, in one interactive diagram.", color: "var(--m-at)" },
+  { group: "main",  file: "structure.html",   num: "01", short: "LLM structure",         title: "How the diagnostic LLM is set up", blurb: "Baseline and stepwise: agent diagrams, the real prompts, and a synthetic case from input to output.", color: "var(--m-at)" },
   { group: "main",  file: "results.html",     num: "02", short: "Rubric & accuracy",     title: "Rubric, accuracy and comparisons", blurb: "The four-category rubric, Top-1 / Top-3 success, and a tool to compare any two methods.", color: "var(--m-sw)" },
   { group: "main",  file: "sae.html",         num: "03", short: "Failures & SAE",        title: "Studying the failures, then the SAE", blurb: "Why the model fails, what moves its decisions, and which SAE features track diseases.", color: "var(--m-th)" },
   { group: "main",  file: "lens.html",        num: "04", short: "Lens",                  title: "Reading the layers with a lens",   blurb: "When and where a diagnosis concept appears inside the model.", color: "var(--m-at)" },

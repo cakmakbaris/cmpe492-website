@@ -17,72 +17,207 @@
 <main>
 <section class="section">
   <div class="sec-head"><span class="sec-num">01</span><h2>How the diagnostic LLM is set up</h2></div>
-  <div class="tags"><span class="tag"><span class="dot" style="background:var(--m-at)"></span>All-tests</span><span class="tag"><span class="dot" style="background:var(--m-sw)"></span>Stepwise</span><span class="tag"><span class="dot" style="background:var(--m-th)"></span>Thinking</span></div>
-  <div class="question"><span class="q">Question</span><p>Should the model see every result at once, choose its own tests, or think before it answers?</p></div>
+  <div class="tags"><span class="tag"><span class="dot" style="background:var(--m-at)"></span>Baseline (all tests)</span><span class="tag"><span class="dot" style="background:var(--m-sw)"></span>Stepwise</span><span class="tag">Qwen3.5-9B · 4-bit</span></div>
+  <p class="lead-p">We run one Qwen3.5-9B model in two ways. In the <b>baseline</b> it sees every recorded test result at once; in <b>stepwise</b> it starts without results and asks for them. In both, the model writes JSON whose shape is enforced by a grammar, and Python checks every field before anything is used.</p>
 
-  <p class="lead-p">We run the same model in three ways. Every run uses one shared Qwen3.5-9B instance and the same output format: the model writes JSON, and a grammar (XGrammar) guarantees the JSON is well-formed. Python then checks every field before anything is used.</p>
+  <!-- ================= Baseline ================= -->
+  <h3 class="sub-h"><span class="sub-dot" style="background:var(--m-at)"></span>A · Baseline: every result at once</h3>
+  <p>The model gets the patient's presentation and the full list of recorded test results in a single message, and answers once with a ranked list of diagnoses. There is no interaction: nothing is requested, and nothing is added afterwards.</p>
 
-  <h3>Build a configuration</h3>
-  <p>Pick a setup and its options. The diagram shows what happens to one patient, and the box below says whether we ran that exact configuration and what came of it.</p>
-  <div class="figure" id="config">
-    <div class="controls">
-      <div class="opt"><span>Setup</span><div data-ctl="mode"></div></div>
-      <div class="opt"><span>Thinking</span><div data-ctl="think"></div></div>
-      <div class="opt"><span>Hypotheses</span><div data-ctl="hyp"></div></div>
-      <div class="opt"><span>Tests per round</span><div data-ctl="tests"></div></div>
-      <div class="opt"><span>Rounds</span><div data-ctl="rounds"></div></div>
-      <div class="opt"><span>Verifier</span><div data-ctl="verifier"></div></div>
+  <div class="figure">
+    <svg class="agent" viewBox="0 0 760 230" role="img" aria-label="Baseline: patient information and test results both go into the Diagnosis model, which writes the output.">
+      <defs><marker id="ah-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="svg-arrowhead"/></marker></defs>
+      <rect x="16" y="24" width="190" height="62" rx="12" class="svg-box"/>
+      <text x="111" y="50" text-anchor="middle" class="svg-t">Patient information</text>
+      <text x="111" y="70" text-anchor="middle" class="svg-s">history · complaint</text>
+      <rect x="16" y="144" width="190" height="62" rx="12" class="svg-box"/>
+      <text x="111" y="170" text-anchor="middle" class="svg-t">Test results</text>
+      <text x="111" y="190" text-anchor="middle" class="svg-s">all recorded tests</text>
+      <rect x="300" y="80" width="180" height="70" rx="14" class="svg-box-hl"/>
+      <text x="390" y="110" text-anchor="middle" class="svg-t">Diagnosis</text>
+      <text x="390" y="130" text-anchor="middle" class="svg-s">Qwen3.5-9B</text>
+      <rect x="574" y="80" width="170" height="70" rx="14" class="svg-box"/>
+      <text x="659" y="110" text-anchor="middle" class="svg-t">Output</text>
+      <text x="659" y="130" text-anchor="middle" class="svg-s">ranked diagnoses (JSON)</text>
+      <path d="M206,55 C254,55 254,100 296,104" class="svg-line" marker-end="url(#ah-b)"/>
+      <path d="M206,175 C254,175 254,130 296,126" class="svg-line" marker-end="url(#ah-b)"/>
+      <line x1="480" y1="115" x2="570" y2="115" class="svg-line" marker-end="url(#ah-b)"/>
+      <g class="step-no"><circle cx="250" cy="76" r="12"/><text x="250" y="80" text-anchor="middle">1</text></g>
+      <g class="step-no"><circle cx="250" cy="154" r="12"/><text x="250" y="158" text-anchor="middle">2</text></g>
+      <g class="step-no"><circle cx="525" cy="115" r="12"/><text x="525" y="119" text-anchor="middle">3</text></g>
+    </svg>
+    <ol class="arrow-legend">
+      <li><b>Presentation in.</b> The patient's information is written into the prompt.</li>
+      <li><b>All results in.</b> Every recorded test result is appended to the same prompt, at once.</li>
+      <li><b>Answer out.</b> The model writes up to five ranked diagnoses, each with a three-sentence rationale. We score the first three, so in practice the limit of five makes no difference.</li>
+    </ol>
+  </div>
+
+  <div class="io-head"><h4>Prompt → input → output</h4><span class="synth">Synthetic case · invented for illustration, not a real patient</span></div>
+  <details class="prompt"><summary>Full prompt template (the real one, unchanged)</summary>
+<pre class="code">You are a medical diagnostic assistant. Based on the patient information and test results below, provide up to five plausible diagnoses, ranked from most to least likely. Include fewer when additional hypotheses are not supported.
+
+PATIENT INFORMATION
+{patient_info}
+
+TEST RESULTS
+{test_results}
+
+For each diagnosis, explain your clinical rationale in three concise sentences, covering the supporting findings, important counterevidence, and remaining uncertainty. Use only the supplied information. Respect negation, reference ranges, and result comments; do not assume missing findings are normal. Match diagnostic specificity to the available evidence.
+
+Return only JSON in this format:
+{
+  "hypotheses": [
+    {
+      "diagnosis": "...",
+      "reasoning": "..."
+    }
+  ]
+}</pre>
+  </details>
+  <div class="io-grid">
+    <div class="io-col"><h5>Model sees · one user message</h5>
+<pre class="code tall">You are a medical diagnostic assistant. Based on the patient information and test results below, provide up to five plausible diagnoses, ranked from most to least likely. Include fewer when additional hypotheses are not supported.
+
+PATIENT INFORMATION
+<mark>- Patient Information: Age: 67, Sex: Female
+- Chief Complaint: Right upper abdominal pain and fever for 2 days.
+- History of Present Illness: Constant right upper quadrant pain radiating to the back, with nausea and chills for 2 days. Dark urine since yesterday. No vomiting of blood, no diarrhea.
+- Past Medical History: Hypertension, type 2 diabetes mellitus.
+- Personal History: Non-smoker, no alcohol use.
+- Family History: Non-contributory.
+- Allergy History: No known drug allergies.</mark>
+
+TEST RESULTS
+<mark>[
+  {
+    "test_name": "Vital Signs",
+    "result": "Temperature 38.6 °C, heart rate 108/min, blood pressure 128/76 mmHg, respiratory rate 20/min, SpO2 96% on room air."
+  },
+  {
+    "test_name": "Physical Examination: Abdomen",
+    "result": "Tenderness in the right upper quadrant without guarding. Mild scleral icterus."
+  },
+  {
+    "test_name": "Complete Blood Count",
+    "result": "WBC 15.4 x10^9/L (high), neutrophils 88% (high), hemoglobin 12.9 g/dL, platelets 241 x10^9/L."
+  },
+  {
+    "test_name": "Liver Function Test",
+    "result": "Total bilirubin 3.4 mg/dL (high), direct bilirubin 2.6 mg/dL (high), ALP 318 U/L (high), ALT 162 U/L (high), AST 140 U/L (high)."
+  },
+  {
+    "test_name": "Lipase",
+    "result": "38 U/L (normal)."
+  },
+  {
+    "test_name": "Abdominal Ultrasound",
+    "result": "Gallstones without gallbladder wall thickening. Common bile duct dilated to 11 mm with an echogenic focus in the distal duct."
+  },
+  {
+    "test_name": "Blood Culture",
+    "result": "Gram-negative rods in 2 of 2 bottles."
+  }
+]</mark>
+
+For each diagnosis, explain your clinical rationale in three concise sentences, covering the supporting findings, important counterevidence, and remaining uncertainty. Use only the supplied information. Respect negation, reference ranges, and result comments; do not assume missing findings are normal. Match diagnostic specificity to the available evidence.
+
+Return only JSON in this format:
+{
+  "hypotheses": [
+    {
+      "diagnosis": "...",
+      "reasoning": "..."
+    }
+  ]
+}</pre>
+      <p class="figcap">Highlighted: the parts filled in for this patient. Everything else is the shared template.</p>
     </div>
-    <div class="fdiagram" aria-live="polite"></div>
-    <div class="fstatus" aria-live="polite"></div>
+    <div class="io-col"><h5>Model answers · JSON</h5>
+<pre class="code tall">{
+  "hypotheses": [
+    {
+      "diagnosis": "Acute cholangitis due to choledocholithiasis",
+      "reasoning": "Fever, right upper quadrant pain and jaundice with a cholestatic liver panel, a dilated common bile duct with a distal stone, and gram-negative rods in blood cultures support ascending cholangitis. Lipase is normal and the gallbladder wall is not thickened, which argues against pancreatitis or cholecystitis as the main process. The organism and the need for urgent drainage are not yet established."
+    },
+    {
+      "diagnosis": "Acute calculous cholecystitis",
+      "reasoning": "Gallstones, fever, leukocytosis and right upper quadrant tenderness fit cholecystitis. The ultrasound shows no wall thickening, and the marked bilirubin rise and duct dilation point to an obstructed bile duct instead. It may coexist with cholangitis and cannot be excluded from ultrasound alone."
+    },
+    {
+      "diagnosis": "Acute gallstone pancreatitis",
+      "reasoning": "A distal common bile duct stone with pain radiating to the back can cause pancreatitis. Lipase is normal, which makes it unlikely at present. Pancreatic imaging was not supplied."
+    }
+  ]
+}</pre>
+      <p class="figcap">The grammar forces this shape; Python then validates it. Here the model gave three diagnoses, fewer than the allowed five.</p>
+    </div>
   </div>
 
-  <h3>The three main setups</h3>
-  <div class="grid-3">
-    <div class="card edge" style="--c:var(--m-at)"><div class="kicker">All-tests</div><h4>Everything at once</h4><p>Presentation plus every recorded result in one prompt. The model ranks up to five hypotheses, each with a three-sentence rationale (supporting findings, counter-evidence, remaining uncertainty). Greedy decoding.</p></div>
-    <div class="card edge" style="--c:var(--m-sw)"><div class="kicker">Stepwise</div><h4>Ask, see, update</h4><p>The model starts from the presentation only and, each round, either requests up to three tests from the remaining catalog or gives a final diagnosis. At most four rounds. Sampled decoding (temperature 1.0, top-p 0.95, top-k 20).</p></div>
-    <div class="card edge" style="--c:var(--m-th)"><div class="kicker">All-tests + thinking</div><h4>Reason first</h4><p>Same input as all-tests, but the model first writes free-text reasoning. Reasoning is forced to stop after 1024 tokens, then the JSON answer is generated under the grammar. Sampled decoding.</p></div>
+  <!-- ================= Stepwise ================= -->
+  <h3 class="sub-h"><span class="sub-dot" style="background:var(--m-sw)"></span>B · Stepwise: ask, see, update</h3>
+  <p>The model starts from the presentation only. In each round it ranks its diagnoses and either requests up to <b>three tests</b> from the catalog of still-hidden tests, or gives a final diagnosis; Python returns the exact recorded results and the next round begins. There are at most <b>four rounds</b>.</p>
+
+  <div class="figure">
+    <svg class="agent" viewBox="0 0 760 290" role="img" aria-label="Stepwise: patient information goes into the Diagnosis model; the model and the test lookup exchange requests and results for up to four rounds; finally the model writes the output.">
+      <defs><marker id="ah-s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="svg-arrowhead"/></marker></defs>
+      <rect x="16" y="44" width="180" height="70" rx="12" class="svg-box"/>
+      <text x="106" y="74" text-anchor="middle" class="svg-t">Patient information</text>
+      <text x="106" y="94" text-anchor="middle" class="svg-s">no test results yet</text>
+      <rect x="290" y="44" width="180" height="70" rx="14" class="svg-box-hl"/>
+      <text x="380" y="74" text-anchor="middle" class="svg-t">Diagnosis</text>
+      <text x="380" y="94" text-anchor="middle" class="svg-s">Qwen3.5-9B</text>
+      <rect x="574" y="44" width="170" height="70" rx="14" class="svg-box"/>
+      <text x="659" y="74" text-anchor="middle" class="svg-t">Output</text>
+      <text x="659" y="94" text-anchor="middle" class="svg-s">final ranked diagnoses</text>
+      <rect x="290" y="200" width="180" height="70" rx="12" class="svg-box"/>
+      <text x="380" y="230" text-anchor="middle" class="svg-t">Test results</text>
+      <text x="380" y="250" text-anchor="middle" class="svg-s">Python lookup, not an LLM</text>
+      <rect x="244" y="24" width="282" height="262" rx="18" class="svg-box-dash"/>
+      <text x="380" y="18" text-anchor="middle" class="svg-lbl">loop · up to 4 rounds</text>
+      <line x1="196" y1="79" x2="286" y2="79" class="svg-line" marker-end="url(#ah-s)"/>
+      <path d="M345,114 L345,196" class="svg-line" marker-end="url(#ah-s)"/>
+      <path d="M415,200 L415,118" class="svg-line" marker-end="url(#ah-s)"/>
+      <line x1="470" y1="79" x2="570" y2="79" class="svg-line" marker-end="url(#ah-s)"/>
+      <g class="step-no"><circle cx="220" cy="79" r="12"/><text x="220" y="83" text-anchor="middle">1</text></g>
+      <g class="step-no"><circle cx="345" cy="157" r="12"/><text x="345" y="161" text-anchor="middle">2</text></g>
+      <g class="step-no"><circle cx="415" cy="157" r="12"/><text x="415" y="161" text-anchor="middle">3</text></g>
+      <g class="step-no"><circle cx="548" cy="79" r="12"/><text x="548" y="83" text-anchor="middle">4</text></g>
+      <text x="335" y="176" text-anchor="end" class="svg-s">request ≤ 3 tests</text>
+      <text x="425" y="176" class="svg-s">exact results</text>
+    </svg>
+    <ol class="arrow-legend">
+      <li><b>Start.</b> Round 1 contains the presentation and the catalog of available test names, but no results.</li>
+      <li><b>Request.</b> The model ranks its diagnoses and sets <code>action: request_tests</code> with one to three test IDs, each with a reason. Python checks that every ID is in the current catalog.</li>
+      <li><b>Results back.</b> Python looks up the exact recorded value of each requested test. The next round's message contains every result revealed so far, and the revealed tests leave the catalog. Steps 2 and 3 repeat.</li>
+      <li><b>Finish.</b> When the model sets <code>action: final_diagnosis</code> (no requests), its first diagnosis is the final answer. If the model still asks for tests in round 4, the run stops at the round limit and the ranking from round 4 is scored. (In this setup the message shows the round number but not the limit.)</li>
+    </ol>
   </div>
 
-  <h3>Options we tried along the way</h3>
-  <table class="data">
-    <tr><th>Option</th><th>Values tried</th><th>Where</th><th>What we kept</th></tr>
-    <tr><td><b>Tests per round</b></td><td>≤ 2 · ≤ 3</td><td>≤ 2 in the early 4B agent; ≤ 3 in 9B stepwise</td><td>≤ 3</td></tr>
-    <tr><td><b>Rounds</b></td><td>5 attempts · 4 rounds</td><td>5 in the 4B agent; 4 in 9B stepwise</td><td>4 (a temporary bound, not a clinical rule)</td></tr>
-    <tr><td><b>Hypotheses</b></td><td>up to 5 · exactly 3</td><td>Exactly 3 in a full-history stepwise variant</td><td>Up to 5; we always score the first three</td></tr>
-    <tr><td><b>Verifier agent</b></td><td>off · on</td><td>Early multi-agent pipeline (Test → Diagnosis → Verifier)</td><td>Off: it did not improve diagnoses</td></tr>
-    <tr><td><b>Thinking budget</b></td><td>off · 1024 · 2048 · 5120</td><td>Small pilot, then a full all-tests run at 1024</td><td>1024: reasoning hit every cap we tried</td></tr>
-    <tr><td><b>Round history</b></td><td>diagnosis only · full history</td><td>Variant that feeds every earlier round back in</td><td>Explored on part of the cohort</td></tr>
-  </table>
+  <div class="io-head"><h4>Prompt → input → output, round by round</h4><span class="synth">Synthetic case · invented for illustration, not a real patient</span></div>
+  <details class="prompt"><summary>Full system prompt (the real one, unchanged; identical in every round)</summary>
+<pre class="code">You are a medical diagnostic assistant. Based on the patient information and revealed test results, provide up to five plausible diagnoses, ranked from most to least likely. Include fewer when additional hypotheses are not supported.
 
-  <h3>One stepwise case, round by round</h3>
-  <p>A <b>synthetic</b> patient (invented for illustration, not from the dataset) shows how evidence accumulates. Newly revealed results are marked with a green edge.</p>
-  <div class="figure" id="walk">
+For each diagnosis, explain your clinical rationale in three concise sentences, covering the supporting findings, important counterevidence, and remaining uncertainty. Use only the supplied information. Respect negation, reference ranges, and result comments; do not assume missing findings are normal. Match diagnostic specificity to the available evidence.
+
+Use patient_presentation and the results in revealed_tests as evidence. The available_tests map lists tests whose results are still hidden. A listed test name does not imply a finding.
+
+Set action to "request_tests" when a result could change your assessment. In that case, request one to three distinct test IDs from the current available_tests map. For each request, briefly explain how the result could distinguish leading diagnoses or change their ranking.
+
+Set action to "final_diagnosis" and return requests: [] when no available test is likely to change your assessment or the map is empty. Your first hypothesis is then your final diagnosis. Always give your best current differential, even when uncertain.
+
+Return only the JSON object with hypotheses, action, and requests.</pre>
+  </details>
+  <p class="figcap" style="margin-top:10px">In this setup each round's message holds the presentation, the remaining catalog and all results revealed so far. The model's earlier answers are <b>not</b> passed back. A variant that also passes the full round history is running now and will be added here when it finishes.</p>
+  <div class="figure" id="sw-walk">
     <div class="walk-head"><span class="walk-round"></span><span><button class="btn" data-act="prev">← Previous round</button> <button class="btn" data-act="next">Next round →</button></span></div>
-    <div class="walk-body"></div>
+    <div class="io-grid">
+      <div class="io-col"><h5>Model sees · system prompt + this user message</h5><pre class="code tall" data-slot="in"></pre></div>
+      <div class="io-col"><h5>Model answers · JSON</h5><pre class="code tall" data-slot="out"></pre></div>
+    </div>
+    <div class="walk-after" data-slot="after"></div>
+    <p class="figcap">The user message is shown with line breaks for reading; the model receives the same JSON on one line. Newly revealed results are highlighted.</p>
   </div>
-
-  <h3>Guard rails</h3>
-  <ul class="takeaways">
-    <li><strong>The model proposes, Python decides.</strong> Requested test IDs must be in the current catalog; Python returns the exact recorded value. Nothing is invented, and missing results are not assumed normal.</li>
-    <li><strong>Bounded, honest endings.</strong> A stepwise run that reaches the round limit is kept as an incomplete outcome rather than forced into a final answer.</li>
-    <li><strong>No hidden help.</strong> No separate model looks up tests, and the reference diagnosis never enters any prompt.</li>
-  </ul>
-
-  <h3>How does stepwise choose tests?</h3>
-  <p>Each case in the dataset lists the tests its own teaching walk-through recommends. Comparing the 9B stepwise requests against that list (an approximation, not a gold standard):</p>
-  <div class="grid-4">
-    <div class="tile"><div class="v">42<small>%</small></div><div class="l">of recommended catalog tests were ever requested</div></div>
-    <div class="tile"><div class="v">63<small>%</small></div><div class="l">of those hits happen in round 1</div></div>
-    <div class="tile"><div class="v">52→16<small>%</small></div><div class="l">requests on the list, round 1 → round 4</div></div>
-    <div class="tile"><div class="v">161</div><div class="l">patients finalised in round 1 without any test</div></div>
-  </div>
-  <p class="figcap">Requesting all recommended tests did not go with clearly higher accuracy (groups small, labels provisional).</p>
-
-  <details class="limits"><summary>Limitations</summary><ul>
-    <li>All-tests is greedy while stepwise and thinking are sampled, so differences between setups mix strategy with decoding randomness.</li>
-    <li>The recommended-test list comes from the case walk-through, not from a clinician reviewing each patient.</li>
-  </ul></details>
 </section>
 <nav class="pager" id="pager" aria-label="Previous and next"></nav>
 </main>

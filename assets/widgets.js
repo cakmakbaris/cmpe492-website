@@ -20,93 +20,79 @@ function setDisabled(container, disabled) {
   container.closest(".opt") && container.closest(".opt").classList.toggle("off", disabled);
 }
 
-/* ---------------- 01 · Configurator ---------------- */
+/* ---------------- 01 · Synthetic stepwise case (old setup: no round history) ---------------- */
 (function () {
-  const root = document.getElementById("config");
+  const root = document.getElementById("sw-walk");
   if (!root) return;
-  const st = { mode: "all", think: "off", hyp: "5", tests: "3", rounds: "4", verifier: "off" };
-  const ctl = id => root.querySelector(`[data-ctl="${id}"]`);
-  segmented(ctl("mode"), [{ v: "all", label: "All-tests" }, { v: "step", label: "Stepwise" }], st.mode, v => { st.mode = v; draw(); });
-  segmented(ctl("think"), [{ v: "off", label: "Off" }, { v: "on", label: "On · 1024 tokens" }], st.think, v => { st.think = v; draw(); });
-  segmented(ctl("hyp"), [{ v: "3", label: "3" }, { v: "5", label: "Up to 5" }], st.hyp, v => { st.hyp = v; draw(); });
-  segmented(ctl("tests"), [{ v: "2", label: "≤ 2" }, { v: "3", label: "≤ 3" }], st.tests, v => { st.tests = v; draw(); });
-  segmented(ctl("rounds"), [{ v: "4", label: "4" }, { v: "5", label: "5" }], st.rounds, v => { st.rounds = v; draw(); });
-  segmented(ctl("verifier"), [{ v: "off", label: "Off" }, { v: "on", label: "On" }], st.verifier, v => { st.verifier = v; draw(); });
-
-  const node = (cls, title, sub) => `<div class="fnode ${cls}"><b>${title}</b>${sub ? `<span>${sub}</span>` : ""}</div>`;
-  const arrow = `<div class="farrow" aria-hidden="true">→</div>`;
-
-  function status() {
-    const step = st.mode === "step";
-    if (!step && st.hyp === "5" && st.think === "off") return ["main", "Main run", "All patients, greedy decoding. 671 patients labelled with the rubric.", "results.html"];
-    if (!step && st.hyp === "5" && st.think === "on") return ["main", "Main run", "All patients, sampled decoding, thinking capped at 1024 tokens. 670 patients labelled.", "results.html"];
-    if (step && st.verifier === "on") return ["dropped", "Tried early, dropped", "An early multi-agent version (Test → Diagnosis → Verifier) on the 4B model. The verifier did not make diagnoses better, so we removed it."];
-    if (step && st.hyp === "5" && st.tests === "3" && st.rounds === "4" && st.think === "off") return ["main", "Main run", "All patients, sampled decoding, up to 3 tests per round and 4 rounds. 674 patients labelled.", "results.html"];
-    if (step && st.tests === "2" && st.rounds === "5" && st.think === "off") return ["early", "Earlier protocol", "The general-purpose agent used on the 4B model: up to 2 tests per turn and 5 diagnosis attempts.", "early-4b.html"];
-    if (step && st.hyp === "3" && st.tests === "3" && st.rounds === "4" && st.think === "off") return ["pilot", "Variant, partial runs", "Full-history stepwise: exactly 3 hypotheses, each with a 3-sentence rationale, and the full round history in the input. Run on part of the cohort."];
-    if (step && st.think === "on") return ["pilot", "Small pilot only", "Thinking inside stepwise was tried on a small pilot with several seeds, not at scale."];
-    if (!step && st.hyp === "3") return ["none", "Not run", "All-tests always allowed up to 5 hypotheses; we score the first three."];
-    return ["none", "Not run", "This combination was not run as its own configuration."];
-  }
-
-  function draw() {
-    const step = st.mode === "step";
-    ["tests", "rounds", "verifier"].forEach(k => setDisabled(ctl(k), !step));
-    const think = st.think === "on" ? arrow + node("think", "&lt;think&gt; free reasoning", "forced to stop at 1024 tokens") : "";
-    const out = node("json", "Structured JSON", `${st.hyp === "3" ? "exactly 3" : "1–5"} ranked hypotheses + rationale` + (step ? ` · action · ≤ ${st.tests} test IDs` : ""));
-    let html;
-    if (!step) {
-      html = `<div class="fline">${node("in", "Presentation", "history · exam")}${node("in", "All recorded results", "every test, at once")}${arrow}${node("llm", "Qwen3.5-9B", "4-bit · one shared model")}${think}${arrow}${out}${arrow}${node("score", "Score Top-1 / Top-3", "vs hidden reference")}</div>`;
-    } else {
-      const ver = st.verifier === "on" ? arrow + node("ver", "Verifier LLM", "flags misreadings &amp; contradictions") : "";
-      html = `<div class="fline">${node("in", "Presentation", "no test results yet")}${arrow}</div>
-        <div class="floop"><div class="floop-tag">↻ repeat · up to ${st.rounds} ${st.rounds === "5" ? "attempts" : "rounds"}</div>
-          <div class="fline">${node("llm", "Qwen3.5-9B", "sees revealed results + remaining catalog")}${think}${arrow}${out}${ver}${arrow}${node("py", "Python", "checks IDs, returns exact recorded values")}</div>
-        </div>
-        <div class="fline">${arrow}${node("score", "final_diagnosis or round limit", "then score Top-1 / Top-3")}</div>`;
-    }
-    root.querySelector(".fdiagram").innerHTML = html;
-    const [cls, title, text, link] = status();
-    root.querySelector(".fstatus").innerHTML =
-      `<span class="badge ${cls}">${title}</span><p>${text}${link ? ` <a class="xref" href="${link}">See results</a>` : ""}</p>`;
-  }
-  draw();
-})();
-
-/* ---------------- 01 · Synthetic stepwise walk-through ---------------- */
-(function () {
-  const root = document.getElementById("walk");
-  if (!root) return;
-  const R = [
-    { hyps: ["Community-acquired pneumonia", "Pulmonary embolism", "Acute bronchitis"], action: "request_tests",
-      req: ["Complete blood count", "Chest X-ray", "D-dimer"], shown: [] },
-    { hyps: ["Community-acquired pneumonia", "Parapneumonic effusion", "Pulmonary embolism"], action: "request_tests",
-      req: ["Blood culture"], shown: [["Complete blood count", "WBC 15.2 ×10⁹/L (high)"], ["Chest X-ray", "Right lower lobe consolidation"], ["D-dimer", "Mildly elevated"]] },
-    { hyps: ["Community-acquired pneumonia", "Parapneumonic effusion", "Pulmonary embolism"], action: "final_diagnosis",
-      req: [], shown: [["Blood culture", "No growth at 48 h"]] },
+  const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const presentation = "- Patient Information: Age: 74, Sex: Female\n- Chief Complaint: Confusion and fever since this morning.\n" +
+    "- History of Present Illness: Her daughter reports one day of new confusion, poor oral intake and fever. The patient had complained of burning on urination for three days. No cough, no headache, no focal weakness noticed.\n" +
+    "- Past Medical History: Type 2 diabetes mellitus, hypertension, recurrent urinary tract infections.\n" +
+    "- Personal History: Lives with her daughter, non-smoker.\n- Family History: Non-contributory.\n- Allergy History: Penicillin (rash).";
+  const catalog = { T001: "Vital Signs", T002: "Physical Examination: Abdomen", T003: "Complete Blood Count", T004: "Basic Metabolic Panel",
+    T005: "Urinalysis", T006: "Urine Culture", T007: "Blood Culture", T008: "Chest X-ray", T009: "Lactate", T010: "CT Head without Contrast" };
+  const results = {
+    T001: "Temperature 38.9 °C, heart rate 112/min, blood pressure 98/58 mmHg, respiratory rate 22/min, SpO2 95% on room air.",
+    T003: "WBC 16.2 x10^9/L (high), neutrophils 89% (high), hemoglobin 11.8 g/dL, platelets 198 x10^9/L.",
+    T005: "Cloudy. Leukocyte esterase positive, nitrite positive, WBC >50/hpf, bacteria many.",
+    T006: ">100,000 CFU/mL Escherichia coli.",
+    T009: "2.9 mmol/L (high).",
+    T004: "Sodium 134 mmol/L, potassium 4.1 mmol/L, creatinine 1.7 mg/dL (high), urea nitrogen 34 mg/dL (high), glucose 142 mg/dL.",
+  };
+  const H = (diagnosis, reasoning) => ({ diagnosis, reasoning });
+  const answers = [
+    { hypotheses: [
+        H("Urinary tract infection with sepsis and delirium", "Three days of dysuria followed by fever and new confusion in an older woman with diabetes and recurrent urinary infections suggests an infection of urinary origin. No vital signs or test results are available yet to confirm infection or sepsis. Other causes of confusion with fever are still open."),
+        H("Community-acquired pneumonia", "Pneumonia is a common cause of fever and delirium in older patients. There is no cough reported, which makes it less likely. A chest X-ray and vital signs would help."),
+        H("Acute ischemic stroke", "New confusion can be the first sign of a stroke. No focal weakness was noticed and fever is not explained by stroke. It stays on the list until examination or imaging argues against it.")],
+      action: "request_tests",
+      requests: [{ test_id: "T001", reason: "Fever, hypotension or tachycardia would indicate sepsis and change the urgency of the leading diagnosis." },
+                 { test_id: "T003", reason: "Leukocytosis would support a bacterial infection over a non-infectious cause of confusion." },
+                 { test_id: "T005", reason: "Pyuria and nitrites would confirm a urinary source and separate it from pneumonia." }] },
+    { hypotheses: [
+        H("Complicated urinary tract infection (pyelonephritis) with sepsis and delirium", "Fever, tachycardia, low blood pressure and leukocytosis meet sepsis criteria, and the urinalysis shows pyuria, nitrites and bacteria. There is no cough and no focal neurological sign. The organism and the degree of organ dysfunction are not yet known."),
+        H("Community-acquired pneumonia", "Sepsis with confusion can come from a lung source. The urinalysis gives a clear alternative source and there are no respiratory symptoms. It is less likely but not excluded without imaging."),
+        H("Acute ischemic stroke", "Confusion remains unexplained by a single test. A clear infectious source now explains both fever and delirium. It has moved down the list.")],
+      action: "request_tests",
+      requests: [{ test_id: "T006", reason: "A positive urine culture would confirm the urinary source and identify the organism." },
+                 { test_id: "T009", reason: "An elevated lactate would indicate hypoperfusion and more severe sepsis." },
+                 { test_id: "T004", reason: "Creatinine would show whether sepsis has caused acute kidney injury." }] },
+    { hypotheses: [
+        H("Urosepsis from Escherichia coli urinary tract infection with delirium and acute kidney injury", "The urine culture grows more than 100,000 CFU/mL of Escherichia coli, and fever, hypotension, leukocytosis, raised lactate and a raised creatinine show sepsis with organ dysfunction. Nothing in the results points to a lung or brain source. Whether the kidney injury is acute or partly chronic cannot be judged without a baseline value."),
+        H("Community-acquired pneumonia", "Pneumonia could add to sepsis in an older patient. No respiratory symptoms were reported and a confirmed urinary source explains the picture. A chest X-ray was not obtained."),
+        H("Acute ischemic stroke", "Delirium is explained by sepsis. No focal deficit was reported. Imaging was not obtained.")],
+      action: "final_diagnosis", requests: [] },
   ];
+  const revealedBy = [[], ["T001", "T003", "T005"], ["T006", "T009", "T004"]];
   let r = 0;
-  const body = root.querySelector(".walk-body");
   const label = root.querySelector(".walk-round");
+  const slot = name => root.querySelector(`[data-slot="${name}"]`);
+  function message(round) {
+    const shown = revealedBy.slice(0, round + 1).flat();
+    const available = Object.fromEntries(Object.entries(catalog).filter(([id]) => !shown.includes(id)));
+    const revealed = {};
+    revealedBy.slice(1, round + 1).forEach((ids, k) => ids.forEach(id => {
+      revealed[id] = { name: catalog[id], result: results[id], revealed_at_round: k + 2 };
+    }));
+    return { round: round + 1, patient_presentation: presentation, available_tests: available, revealed_tests: revealed };
+  }
   function draw() {
-    const x = R[r];
-    const seen = R.slice(0, r + 1).flatMap(z => z.shown);
-    label.textContent = `Round ${r + 1} of ${R.length}`;
-    body.innerHTML = `
-      <div class="walk-col"><h5>Model sees</h5>
-        <div class="wbox">Synthetic patient: 54-year-old, 3 days of fever, productive cough, right-sided pleuritic chest pain.</div>
-        ${seen.length ? seen.map(([t, v]) => `<div class="wbox res${R[r].shown.some(s => s[0] === t) ? " new" : ""}"><b>${t}</b> ${v}</div>`).join("") : `<div class="wbox muted">No results revealed yet.</div>`}
-      </div>
-      <div class="walk-col"><h5>Model answers</h5>
-        <ol class="whyps">${x.hyps.map((h, i) => `<li${i === 0 ? ' class="lead"' : ""}>${h}</li>`).join("")}</ol>
-        <div class="wact ${x.action}">action: ${x.action}</div>
-        ${x.req.length ? `<div class="wreq">${x.req.map(t => `<span class="chip">${t}</span>`).join("")}</div>` : ""}
-      </div>`;
+    label.textContent = `Round ${r + 1} of ${answers.length} (the case ends in round 3; the limit is 4)`;
+    let text = esc(JSON.stringify(message(r), null, 2));
+    revealedBy[r].forEach(id => {
+      text = text.replace(new RegExp(`("${id}": \\{[\\s\\S]*?\\})`), "<mark>$1</mark>");
+    });
+    slot("in").innerHTML = text;
+    slot("out").textContent = JSON.stringify(answers[r], null, 2);
+    const a = answers[r];
+    slot("after").innerHTML = a.action === "request_tests"
+      ? `<b>Python next:</b> checks that ${a.requests.map(q => q.test_id).join(", ")} are in the catalog, looks up their recorded results, and starts round ${r + 2}.`
+      : `<b>Done:</b> <code>final_diagnosis</code> in round ${r + 1}. The first hypothesis is the final answer; Top-1 and Top-3 are scored from this ranking.`;
     root.querySelector("[data-act=prev]").disabled = r === 0;
-    root.querySelector("[data-act=next]").disabled = r === R.length - 1;
+    root.querySelector("[data-act=next]").disabled = r === answers.length - 1;
   }
   root.querySelector("[data-act=prev]").onclick = () => { r = Math.max(0, r - 1); draw(); };
-  root.querySelector("[data-act=next]").onclick = () => { r = Math.min(R.length - 1, r + 1); draw(); };
+  root.querySelector("[data-act=next]").onclick = () => { r = Math.min(answers.length - 1, r + 1); draw(); };
   draw();
 })();
 
