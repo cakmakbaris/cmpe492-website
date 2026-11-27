@@ -6,7 +6,7 @@
 <title>MedGemma and Qwen 4B · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261128c">
+<link rel="stylesheet" href="assets/style.css?v=20261128d">
 </head>
 <body data-page="early-4b.html">
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
@@ -16,7 +16,7 @@
 <aside class="toc" id="toc" aria-label="Sections"></aside>
 <main>
 <section class="section">
-  <div class="sec-head"><span class="sec-num">E1</span><h2>Where we started: MedGemma and Qwen3.5-4B</h2></div>
+  <div class="sec-head"><h2>Where we started: MedGemma and Qwen3.5-4B</h2></div>
   <div class="tags"><span class="tag">MedGemma</span><span class="tag">Qwen3.5-4B</span><span class="tag">Behaviour</span></div>
   <div class="question"><span class="q">Question</span><p>Which model should the project build on, and how does a small model do on the diagnostic task?</p></div>
 
@@ -30,7 +30,7 @@
   </div>
 
   <h3>The 4B diagnostic agent</h3>
-  <p>On Qwen3.5-4B we built the two setups that the main study still uses (see <a class="xref" href="structure-baseline.html">01</a>), with earlier settings: up to two tests per turn and up to five diagnosis attempts. We also tried a multi-agent version in which a Test agent chose tests and a Verifier agent checked the diagnosis for misreadings; it did not improve the answers and was dropped.</p>
+  <p>On Qwen3.5-4B we built the two setups that the main study still uses (see <a class="xref" href="structure-baseline.html">LLM structure</a>), with earlier settings: up to two tests per turn and up to five diagnosis attempts. We also tried a multi-agent version in which a Test agent chose tests and a Verifier agent checked the diagnosis for misreadings; it did not improve the answers and was dropped.</p>
   <div class="grid-4">
     <div class="tile"><div class="who">All-tests</div><div class="v">50.4<small>%</small></div><div class="l">Top-1 success</div></div>
     <div class="tile"><div class="who">All-tests</div><div class="v">67.6<small>%</small></div><div class="l">Top-3 success</div></div>
@@ -49,6 +49,6 @@
 </main>
 </div>
 <footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/data.js?v=20261128c"></script><script src="assets/main.js?v=20261128c"></script><script src="assets/widgets.js?v=20261128c"></script>
+<script src="assets/data.js?v=20261128d"></script><script src="assets/main.js?v=20261128d"></script><script src="assets/widgets.js?v=20261128d"></script>
 </body>
 </html>

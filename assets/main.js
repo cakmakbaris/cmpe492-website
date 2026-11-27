@@ -63,9 +63,9 @@ function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
   if (!pager) return;
   const prev = SECTIONS[idx - 1], next = SECTIONS[idx + 1];
   pager.innerHTML =
-    (prev ? `<a class="pg prev" href="${prev.file}"><small>← Previous</small><b>${prev.num} · ${esc(prev.title)}</b></a>`
+    (prev ? `<a class="pg prev" href="${prev.file}"><small>← Previous</small><b>${esc(prev.title)}</b></a>`
           : `<a class="pg prev" href="index.html"><small>← Back</small><b>Overview</b></a>`) +
-    (next ? `<a class="pg next" href="${next.file}"><small>Next →</small><b>${next.num} · ${esc(next.title)}</b></a>`
+    (next ? `<a class="pg next" href="${next.file}"><small>Next →</small><b>${esc(next.title)}</b></a>`
           : `<a class="pg next" href="index.html"><small>Back to →</small><b>Overview</b></a>`);
 })();
 
@@ -76,7 +76,7 @@ function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
     if (!grid) continue;
     grid.innerHTML = SECTIONS.filter(s => s.group === g).map(s =>
       `<a class="sec-card" href="${s.file}" style="--c:${s.color}">` +
-      `<span class="sc-num">${s.num}</span><h3>${esc(s.title)}</h3><p>${esc(s.blurb)}</p><span class="sc-go">Open →</span></a>`).join("");
+      `<h3>${esc(s.title)}</h3><p>${esc(s.blurb)}</p><span class="sc-go">Open →</span></a>`).join("");
   }
 })();
 
@@ -84,7 +84,7 @@ function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
 (function () {
   document.querySelectorAll("a.xref").forEach(a => {
     const t = SECTIONS.find(s => s.file === a.getAttribute("href").split("#")[0]);
-    if (t) a.title = `Go to ${t.num} · ${t.title}`;
+    if (t) a.title = `Go to ${t.title}`;
   });
 })();
 

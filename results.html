@@ -6,7 +6,7 @@
 <title>Rubric and accuracy · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261128c">
+<link rel="stylesheet" href="assets/style.css?v=20261128d">
 </head>
 <body data-page="results.html">
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
@@ -16,7 +16,7 @@
 <aside class="toc" id="toc" aria-label="Sections"></aside>
 <main>
 <section class="section">
-  <div class="sec-head"><span class="sec-num">02</span><h2>Rubric, accuracy and comparisons</h2></div>
+  <div class="sec-head"><h2>Rubric, accuracy and comparisons</h2></div>
   <div class="tags"><span class="tag"><span class="dot" style="background:var(--m-at)"></span>All-tests · 671</span><span class="tag"><span class="dot" style="background:var(--m-sw)"></span>Stepwise · 674</span><span class="tag"><span class="dot" style="background:var(--m-th)"></span>Thinking · 670</span><span class="tag">patients labelled</span></div>
   <div class="question"><span class="q">Question</span><p>How often does each setup reach the right diagnosis, and when we switch setups, which patients change?</p></div>
 
@@ -61,7 +61,7 @@
   <ul class="takeaways">
     <li><strong>All-tests is the best Top-1 setup</strong> (58.4%). Stepwise is about 6 points lower at Top-1 and 4 points lower at Top-3: choosing tests is not yet an advantage.</li>
     <li><strong>Thinking leaves the averages almost unchanged</strong> (Top-1 −1.7, Top-3 +0.7 points), yet 152 patients (23%) change status at Top-1.</li>
-    <li><strong>Every pair reshuffles 18–27% of patients.</strong> Large flips with small net changes are why we study individual failures next, in <a class="xref" href="sae.html">03</a>.</li>
+    <li><strong>Every pair reshuffles 18–27% of patients.</strong> Large flips with small net changes are why we study individual failures next, in <a class="xref" href="sae.html">Failures &amp; SAE</a>.</li>
   </ul>
   <details class="limits"><summary>Limitations</summary><ul>
     <li>Labels come from one AI-assisted labeller looking at names only; borderline calls exist and were not adjudicated.</li>
@@ -72,6 +72,6 @@
 </main>
 </div>
 <footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/data.js?v=20261128c"></script><script src="assets/main.js?v=20261128c"></script><script src="assets/widgets.js?v=20261128c"></script>
+<script src="assets/data.js?v=20261128d"></script><script src="assets/main.js?v=20261128d"></script><script src="assets/widgets.js?v=20261128d"></script>
 </body>
 </html>

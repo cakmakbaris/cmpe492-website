@@ -6,7 +6,7 @@
 <title>Probing on 4B · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261128c">
+<link rel="stylesheet" href="assets/style.css?v=20261128d">
 </head>
 <body data-page="probing-4b.html">
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
@@ -16,7 +16,7 @@
 <aside class="toc" id="toc" aria-label="Sections"></aside>
 <main>
 <section class="section">
-  <div class="sec-head"><span class="sec-num">E2</span><h2>Linear probes on Qwen3.5-4B</h2></div>
+  <div class="sec-head"><h2>Linear probes on Qwen3.5-4B</h2></div>
   <div class="tags"><span class="tag">Qwen3.5-4B</span><span class="tag rung l1">L1 · Association</span></div>
   <div class="question"><span class="q">Question</span><p>Before the model writes its answer, can we read from its hidden states whether that answer will be right?</p></div>
 
@@ -78,7 +78,7 @@
   <ul class="takeaways">
     <li><strong>Correctness is partly readable before the answer exists.</strong> The input-side probe is better than the output-side one, but far from a reliable alarm.</li>
     <li>We also tried round-by-round probes and a small recurrent model over stepwise rounds to flag a failing case early; these remained exploratory.</li>
-    <li>On 9B we moved from "will it be right?" to concept probes, such as cancer, on each part of the input (see <a class="xref" href="sae.html">03</a>).</li>
+    <li>On 9B we moved from "will it be right?" to concept probes, such as cancer, on each part of the input (see <a class="xref" href="sae.html">Failures &amp; SAE</a>).</li>
   </ul>
   <details class="limits"><summary>Limitations</summary><ul>
     <li>Small validation set; layer and position choices were exploratory, so the numbers are optimistic.</li>
@@ -89,6 +89,6 @@
 </main>
 </div>
 <footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/data.js?v=20261128c"></script><script src="assets/main.js?v=20261128c"></script><script src="assets/widgets.js?v=20261128c"></script>
+<script src="assets/data.js?v=20261128d"></script><script src="assets/main.js?v=20261128d"></script><script src="assets/widgets.js?v=20261128d"></script>
 </body>
 </html>
