@@ -4,52 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Inside a Diagnostic LLM · CMPE492</title>
-<meta name="description" content="CMPE492 project log: how Qwen3.5 models diagnose hospital admissions and what their internal representations reveal. Aggregate results only; no patient-level data.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261128e">
+<meta http-equiv="refresh" content="0; url=goal.html">
+<link rel="canonical" href="goal.html">
+<script>location.replace("goal.html" + location.hash);</script>
+<style>body { font-family: system-ui, sans-serif; background: #fff; color: #222; padding: 24px 16px; } @media (prefers-color-scheme: dark) { body { background: #111; color: #eee; } a { color: #8ab4f8; } }</style>
 </head>
-<body data-page="index.html">
-<div class="tooltip" id="tooltip" role="tooltip"></div>
-<header class="hero">
-  <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle dark mode">◐ Theme</button>
-  <div class="hero-inner">
-    <div class="eyebrow">CMPE492 · Research log</div>
-    <h1>Inside a <em>diagnostic LLM</em>: what it decides, and why</h1>
-    <p class="lede">We run Qwen3.5-9B on real hospital admissions, measure how often it reaches the right diagnosis, study the patients it gets wrong, and look inside its activations to find where clinical concepts live and whether it uses them.</p>
-    <div class="hero-meta">
-      <span class="pill"><span class="dot" style="background:var(--m-at)"></span>All-tests</span>
-      <span class="pill"><span class="dot" style="background:var(--m-sw)"></span>Stepwise</span>
-      <span class="pill"><span class="dot" style="background:var(--m-th)"></span>Thinking</span>
-      <span class="pill">Qwen3.5-9B · 4-bit</span>
-      <span class="pill">DiagBench · MIMIC-IV</span>
-      <span class="pill">Updated 26 Nov 2026</span>
-    </div>
-    <div class="grid-3">
-      <div class="tile"><div class="v">58.4<small>%</small></div><div class="l">best Top-1 success (all-tests)</div></div>
-      <div class="tile"><div class="v">74.5<small>%</small></div><div class="l">best Top-3 success (with thinking)</div></div>
-      <div class="tile"><div class="v">~23<small>%</small></div><div class="l">of patients flip when thinking is turned on</div></div>
-    </div>
-  </div>
-</header>
-<main class="home">
-  <div class="home-group">
-    <h2>Main study <em>Qwen3.5-9B</em></h2>
-    <p>Read in order: from the goal and the model set-up, through results and failures, to what happens inside the model and what comes next.</p>
-    <div class="section-grid" id="grid-main"></div>
-  </div>
-  <div class="home-group">
-    <h2>Earlier experiments <em>Qwen3.5-4B</em></h2>
-    <p>The work that led here: the first models, probes and a Matryoshka SAE on the smaller model.</p>
-    <div class="section-grid" id="grid-early"></div>
-  </div>
-  <div class="home-group">
-    <h2>Reference</h2>
-    <div class="section-grid" id="grid-ref"></div>
-  </div>
-  <p class="privacy-note home-note">No patient-level data on this site. All numbers are aggregates; every example is synthetic.</p>
-</main>
-<footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/data.js?v=20261128e"></script><script src="assets/main.js?v=20261128e"></script><script src="assets/widgets.js?v=20261128e"></script>
+<body>
+<p>Opening <a href="goal.html">Goal of the project</a>…</p>
 </body>
 </html>

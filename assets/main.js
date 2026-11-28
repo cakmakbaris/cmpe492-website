@@ -29,7 +29,7 @@ function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
 (function () {
   const toc = document.getElementById("toc");
   if (!toc) return;
-  let html = `<a class="toc-home" href="index.html">← Overview</a>`;
+  let html = "";
   for (const g of Object.keys(GROUPS)) {
     // Plain names, no numbers. Pages sharing a parent are listed, indented, under a non-clickable parent label.
     const link = s => `<li><a href="${s.file}"${s.file === current ? ' class="active" aria-current="page"' : ""}>${esc(s.short)}</a></li>`;
@@ -65,21 +65,8 @@ function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
   if (!pager) return;
   const prev = SECTIONS[idx - 1], next = SECTIONS[idx + 1];
   pager.innerHTML =
-    (prev ? `<a class="pg prev" href="${prev.file}"><small>← Previous</small><b>${esc(prev.title)}</b></a>`
-          : `<a class="pg prev" href="index.html"><small>← Back</small><b>Overview</b></a>`) +
-    (next ? `<a class="pg next" href="${next.file}"><small>Next →</small><b>${esc(next.title)}</b></a>`
-          : `<a class="pg next" href="index.html"><small>Back to →</small><b>Overview</b></a>`);
-})();
-
-// Overview cards
-(function () {
-  for (const g of Object.keys(GROUPS)) {
-    const grid = document.getElementById("grid-" + g);
-    if (!grid) continue;
-    grid.innerHTML = SECTIONS.filter(s => s.group === g).map(s =>
-      `<a class="sec-card" href="${s.file}" style="--c:${s.color}">` +
-      `<h3>${esc(s.title)}</h3><p>${esc(s.blurb)}</p><span class="sc-go">Open →</span></a>`).join("");
-  }
+    (prev ? `<a class="pg prev" href="${prev.file}"><small>← Previous</small><b>${esc(prev.title)}</b></a>` : `<span></span>`) +
+    (next ? `<a class="pg next" href="${next.file}"><small>Next →</small><b>${esc(next.title)}</b></a>` : `<span></span>`);
 })();
 
 // Cross-references: tooltip with the target page title
