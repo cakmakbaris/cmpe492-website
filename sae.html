@@ -6,7 +6,7 @@
 <title>SAE · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261128g">
+<link rel="stylesheet" href="assets/style.css?v=20261128h">
 </head>
 <body data-page="sae.html">
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
@@ -74,7 +74,7 @@
     <li>When the model is about to write its first hypothesis, the cancer feature is zero, while the <a class="xref" href="lens.html">lens</a> clearly sees cancer at that same position.</li>
   </ul>
   <h3>Cross-check: a supervised probe on the same activations</h3>
-  <p>Instead of relying on SAE features, we also trained a linear probe on layer-15 activations of 676 all-tests patients to predict whether the model's first hypothesis would be cancer-related, using each part of the input separately (held-out test set, 15 positives).</p>
+  <p>Instead of relying on SAE features, we also trained a linear probe on the same block-15 activations of 676 all-tests patients to predict whether the model's first hypothesis would be cancer-related, using each part of the input separately (held-out test set, 15 positives).</p>
   <table class="data">
     <tr><th>Part of the input the probe reads</th><th class="num">Test AUROC</th><th style="width:45%"></th></tr>
     <tr><td>Patient history</td><td class="num">0.91</td><td><span class="bar-in" style="width:91%"></span></td></tr>
@@ -93,10 +93,9 @@
     <li>The interventions change the input, not the model's internals, and the noise floor of removing a test is high.</li>
   </ul></details>
 </section>
-<nav class="pager" id="pager" aria-label="Previous and next"></nav>
 </main>
 </div>
 <footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/data.js?v=20261128g"></script><script src="assets/main.js?v=20261128g"></script><script src="assets/widgets.js?v=20261128g"></script>
+<script src="assets/data.js?v=20261128h"></script><script src="assets/main.js?v=20261128h"></script><script src="assets/widgets.js?v=20261128h"></script>
 </body>
 </html>

@@ -6,7 +6,7 @@
 <title>Goal of the project · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261128g">
+<link rel="stylesheet" href="assets/style.css?v=20261128h">
 </head>
 <body data-page="goal.html">
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
@@ -26,7 +26,7 @@
     <div class="tile"><div class="who">Hardware</div><div class="v">12 GB</div><div class="l">one NVIDIA RTX 3060; one shared model for every call</div></div>
     <div class="tile"><div class="who">Patients</div><div class="v">679</div><div class="l">DiagBench admissions from MIMIC-IV whose first information does not give the diagnosis away</div></div>
   </div>
-  <p style="margin-top:16px">The model reads the patient's presentation and the test results it is given, and answers with a ranked list of diagnoses in a fixed JSON format. We score the answer against the reference diagnosis with one four-category rubric. During long runs we also record the model's internal activations at layer 15 for later analysis.</p>
+  <p style="margin-top:16px">The model reads the patient's presentation and the test results it is given, and answers with a ranked list of diagnoses in a fixed JSON format. We score the answer against the reference diagnosis with one four-category rubric. During long runs we also record the model's internal activations at the output of block 15 (the point the SAE reads) for later analysis.</p>
 
   <h3>Research questions</h3>
   <div class="roadmap rq-list">
@@ -78,10 +78,9 @@
     <li>No patient-level information appears on this site. All numbers are aggregates and all examples are synthetic.</li>
   </ul></details>
 </section>
-<nav class="pager" id="pager" aria-label="Previous and next"></nav>
 </main>
 </div>
 <footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/data.js?v=20261128g"></script><script src="assets/main.js?v=20261128g"></script><script src="assets/widgets.js?v=20261128g"></script>
+<script src="assets/data.js?v=20261128h"></script><script src="assets/main.js?v=20261128h"></script><script src="assets/widgets.js?v=20261128h"></script>
 </body>
 </html>

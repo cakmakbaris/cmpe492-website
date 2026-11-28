@@ -6,7 +6,7 @@
 <title>Probe results · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261128g">
+<link rel="stylesheet" href="assets/style.css?v=20261128h">
 </head>
 <body data-page="probe-results.html">
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
@@ -17,14 +17,14 @@
 <main>
 <section class="section">
   <div class="sec-head"><h2>Probes: results</h2></div>
-  <div class="tags"><span class="tag rung l1">L1 · association</span><span class="tag">Qwen3.5-9B · layer 15</span><span class="tag">18 + 12 probes</span></div>
+  <div class="tags"><span class="tag rung l1">L1 · association</span><span class="tag">Qwen3.5-9B · block 15 output</span><span class="tag">18 + 12 probes</span></div>
   <p class="lead-p">A <b>probe</b> is a simple linear classifier trained on the model's internal activations. If a probe can tell, for example, cancer patients from the others, then that information is readable inside the model at that point. This shows that the information is <i>there</i>. It does not show that the model <i>uses</i> it; that needs an intervention, which is planned next.</p>
   <div class="question"><span class="q">Question</span><p>While reading a patient, does the model hold information about the disease group, or about whether its own answer will be right, that we can read with a straight line?</p></div>
 
   <h3>What you can choose</h3>
   <div class="grid-3">
     <div class="card edge" style="--c:var(--m-at)"><div class="kicker">Target</div><h4>What the probe predicts</h4><p><b>Cancer</b>: the reference diagnosis is a cancer. <b>Infection</b>: the reference is an infection. <b>Answer correct</b>: the model's first diagnosis is a full or partial match (rubric F or P).</p></div>
-    <div class="card edge" style="--c:var(--m-sw)"><div class="kicker">Setup and token</div><h4>Where we read</h4><p>Activations come from the <b>Baseline</b>, <b>Baseline + thinking</b> or <b>Stepwise</b> run, at the input of layer 15. <b>Input average</b> averages the patient's tokens; <b>last input token</b> is the single token just before the answer.</p></div>
+    <div class="card edge" style="--c:var(--m-sw)"><div class="kicker">Setup and token</div><h4>Where we read</h4><p>Activations come from the <b>Baseline</b>, <b>Baseline + thinking</b> or <b>Stepwise</b> run, at the output of block 15 (the residual stream after the sixteenth block, the same point the SAE reads). <b>Input average</b> averages the patient's tokens; <b>last input token</b> is the single token just before the answer.</p></div>
     <div class="card edge" style="--c:var(--m-th)"><div class="kicker">Design</div><h4>How we test</h4><p><b>Balanced</b>: equal numbers of positive and negative patients, scored with 5 repeats of 5-fold cross-validation. <b>Full data</b>: all patients, one 70/30 split, tested once.</p></div>
   </div>
 
@@ -54,15 +54,14 @@
 
   <details class="limits"><summary>Limitations</summary><ul>
     <li>Decodable is not the same as used. These are association results (L1); only an intervention on the activations can show the model relies on them.</li>
-    <li>One layer (the input of layer 15) and two pooling choices. Other layers may differ.</li>
+    <li>One layer (the output of block 15) and two pooling choices. Other layers may differ.</li>
     <li>Cancer has few patients (57 including masses and treatment-related cases), so its numbers are less stable than infection's.</li>
-    <li>Baseline and Baseline + thinking give identical probes for cancer and infection: the patient text is the same, and at layer 15 nothing the model generated is included yet.</li>
+    <li>Baseline and Baseline + thinking give identical probes for cancer and infection: the patient text is the same, and up to the end of the input nothing the model generated is included yet.</li>
   </ul></details>
 </section>
-<nav class="pager" id="pager" aria-label="Previous and next"></nav>
 </main>
 </div>
 <footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/main.js?v=20261128g"></script><script src="assets/probe-data.js?v=20261128g"></script><script src="assets/probes.js?v=20261128g"></script>
+<script src="assets/main.js?v=20261128h"></script><script src="assets/probe-data.js?v=20261128h"></script><script src="assets/probes.js?v=20261128h"></script>
 </body>
 </html>

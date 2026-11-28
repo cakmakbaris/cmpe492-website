@@ -6,7 +6,7 @@
 <title>RQ2 · Inside the model · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261128g">
+<link rel="stylesheet" href="assets/style.css?v=20261128h">
 </head>
 <body data-page="rq2.html">
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
@@ -25,7 +25,7 @@
   <h3>Step 1: correlation</h3>
   <p>Three tools read the same hidden states in different ways.</p>
   <div class="grid-3">
-    <div class="card edge" style="--c:var(--m-at)"><div class="kicker">Linear probes</div><h4>Disease group and correctness</h4><p>On balanced sets, a probe on layer-15 activations tells cancer patients from others with about <b>78%</b> accuracy (keywords alone: 64–68%; shuffled labels: 50%). Infection reaches about <b>75%</b>, but keywords alone are close. Whether the answer will be right is only weakly readable (AUROC 0.59–0.71).</p></div>
+    <div class="card edge" style="--c:var(--m-at)"><div class="kicker">Linear probes</div><h4>Disease group and correctness</h4><p>On balanced sets, a probe on block-15 activations tells cancer patients from others with about <b>78%</b> accuracy (keywords alone: 64–68%; shuffled labels: 50%). Infection reaches about <b>75%</b>, but keywords alone are close. Whether the answer will be right is only weakly readable (AUROC 0.59–0.71).</p></div>
     <div class="card edge" style="--c:var(--m-th)"><div class="kicker">Sparse autoencoder</div><h4>Single disease features</h4><p>Many diseases have one SAE feature that separates their patients well: fractures, seizures and pregnancy reach AUROC 0.95–0.98. Cancer is only moderate (0.80), and some common diagnoses have no good feature at all.</p></div>
     <div class="card edge" style="--c:var(--m-sw)"><div class="kicker">Lens</div><h4>When a concept appears</h4><p>Just before the first hypothesis, cancer words rank high in 77–98% of rounds for cancer patients and in 2–9% for controls. In some rounds the lens shows cancer before the model writes it.</p></div>
   </div>
@@ -45,13 +45,12 @@
   <details class="limits"><summary>Limitations</summary><ul>
     <li>Step 1 shows association only (L1). A claim that the model <i>uses</i> a concept needs step 2 (L2).</li>
     <li>A successful intervention shows a control handle, not that the model represents the concept exactly along that direction.</li>
-    <li>Most results come from one layer (layer 15); other layers may differ.</li>
+    <li>Most results come from one layer (the output of block 15, where the SAE also reads); other layers may differ.</li>
   </ul></details>
 </section>
-<nav class="pager" id="pager" aria-label="Previous and next"></nav>
 </main>
 </div>
 <footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/main.js?v=20261128g"></script>
+<script src="assets/main.js?v=20261128h"></script>
 </body>
 </html>

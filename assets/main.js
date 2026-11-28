@@ -53,7 +53,7 @@ function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
   toc.innerHTML = html;
 })();
 
-// Group label above the title + previous / next
+// Group label above the title
 (function () {
   if (idx < 0) return;
   const s = SECTIONS[idx];
@@ -64,12 +64,6 @@ function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
     pos.textContent = GROUPS[s.group].title + (GROUPS[s.group].sub ? " · " + GROUPS[s.group].sub : "") + (s.parent ? " · " + s.parent.split(" · ").slice(1).join(" · ") : "");
     head.parentNode.insertBefore(pos, head);
   }
-  const pager = document.getElementById("pager");
-  if (!pager) return;
-  const prev = SECTIONS[idx - 1], next = SECTIONS[idx + 1];
-  pager.innerHTML =
-    (prev ? `<a class="pg prev" href="${prev.file}"><small>← Previous</small><b>${esc(prev.title)}</b></a>` : `<span></span>`) +
-    (next ? `<a class="pg next" href="${next.file}"><small>Next →</small><b>${esc(next.title)}</b></a>` : `<span></span>`);
 })();
 
 // Cross-references: tooltip with the target page title
