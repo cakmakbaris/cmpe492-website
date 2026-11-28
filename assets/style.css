@@ -594,3 +594,18 @@ pre.code mark { background: color-mix(in srgb, var(--m-th) 22%, transparent); co
 .rq-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
 .rq-links a { font-size: 13.5px; font-weight: 600; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); text-decoration: none; }
 .rq-links a:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ---------- Probe explorer v2 ---------- */
+.pr-ctls .controls { margin-bottom: 10px; }
+.pr-gain { display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--accent); background: var(--accent-soft); vertical-align: 1px; }
+.pr-gain.neg { color: var(--ink-2); background: var(--surface-2); }
+.pr-checkbox { margin-top: 10px; border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; background: var(--surface); }
+.pr-checkbox summary { cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
+.pr-mini { min-width: 0; margin-top: 8px; }
+.pr-mini td:last-child { white-space: normal; color: var(--ink-2); font-size: 12.5px; }
+.pr-heatmap { min-width: 640px; }
+.pr-heatmap td.pr-heat { text-align: right; background: color-mix(in srgb, var(--accent) calc(var(--lvl) * 32%), transparent); }
+.pr-heatmap td.pr-heat b { display: block; }
+.pr-heatmap td.pr-heat small { display: block; margin: 0; color: var(--ink-2); }
+.pr-heatmap td.pr-heat small.neg { color: var(--critical); }
+.pr-heatmap td.pr-heat-none { text-align: right; color: var(--muted); }
