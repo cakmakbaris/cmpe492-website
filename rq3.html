@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RQ3 · Improving accuracy · CMPE492</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=20261128g">
+</head>
+<body data-page="rq3.html">
+<div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+<div class="tooltip" id="tooltip" role="tooltip"></div>
+<header class="topbar"><a class="brand" href="goal.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
+<div class="layout">
+<aside class="toc" id="toc" aria-label="Sections"></aside>
+<main>
+<section class="section">
+  <div class="sec-head"><h2>RQ3: Can Internal Signals Improve the Diagnosis?</h2></div>
+  <div class="tags"><span class="tag">Planned · no results yet</span></div>
+  <div class="question"><span class="q">RQ3</span><p>Can the signals we find inside the model in RQ2 be turned into more accurate diagnoses?</p></div>
+
+  <p class="lead-p">RQ2 asks what the model knows and whether it uses it. RQ3 asks whether that is useful. We will try to raise Top-1 and Top-3 success with the activations, either by deciding when the model needs more help or by steering it. Nothing on this page has been run yet.</p>
+
+  <h3>Ideas we will test</h3>
+  <div class="roadmap">
+    <div class="road"><div class="n">1</div><div><h4>Know when to ask for more</h4><p>If a probe predicts that the answer will be wrong, the system asks for another round of tests or calls a verifier agent. This connects RQ2 back to the agent structures of RQ1.</p></div><span class="status">Planned</span></div>
+    <div class="road"><div class="n">2</div><div><h4>Category-guided steering</h4><p>Estimate which disease groups are active in the input, then steer towards the strongest. This can only help when the right group is already active but not chosen, so we first measure how often that happens.</p></div><span class="status stretch">If time allows</span></div>
+    <div class="road"><div class="n">3</div><div><h4>Fixing one failure type</h4><p>Pick one common failure, such as misreading a test result, and test whether an intervention found in RQ2 fixes it on the patients where it occurs.</p></div><span class="status stretch">If time allows</span></div>
+  </div>
+
+  <h3>What would count as an improvement</h3>
+  <p>Every method is compared, on the same patients and with the same rubric, with a simple alternative that does not look inside the model, for example always asking for one more round, or always calling the verifier. A method only counts if it beats that alternative, not just the plain baseline. We report accuracy with the majority baseline and the full confusion counts.</p>
+  <div class="callout warn"><b>A negative result is possible.</b> The correctness signal from RQ2 is weak (AUROC 0.59–0.71), which limits how much it can help. Published comparisons also find that steering often does not beat simple prompting. If nothing beats the simple alternatives, that is an answer to RQ3 too.</div>
+
+  <h3>Read more</h3>
+  <div class="rq-links"><a href="rq2.html">RQ2: Inside the model</a><a href="next.html">What's next</a></div>
+</section>
+<nav class="pager" id="pager" aria-label="Previous and next"></nav>
+</main>
+</div>
+<footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
+<script src="assets/main.js?v=20261128g"></script>
+</body>
+</html>

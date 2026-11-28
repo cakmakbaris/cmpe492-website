@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RQ1 · Agent structure · CMPE492</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=20261128g">
+</head>
+<body data-page="rq1.html">
+<div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+<div class="tooltip" id="tooltip" role="tooltip"></div>
+<header class="topbar"><a class="brand" href="goal.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
+<div class="layout">
+<aside class="toc" id="toc" aria-label="Sections"></aside>
+<main>
+<section class="section">
+  <div class="sec-head"><h2>RQ1: Effects of the Agent Structure</h2></div>
+  <div class="question"><span class="q">RQ1</span><p>How do the agent architecture, the history carried between rounds and the output schema change the model's diagnoses?</p></div>
+
+  <p class="lead-p">The model is the same in every setup; only the way we run it changes. We give it every test result at once or let it ask for tests round by round, change what it sees of its earlier rounds, change the shape of its answer, and, next, split the work between several agents. Every setup is run on the same patients and scored with the same rubric, so the differences come from the structure, not from the cases.</p>
+
+  <h3>How we compare</h3>
+  <p>For each patient we score the first diagnosis (Top-1) and the best of the first three (Top-3) against the reference, using one four-category rubric: full match, partial match, related mismatch, unrelated mismatch. A full or partial match counts as success. Stopping conditions (the model's own final answer, the round limit, invalid output) are kept apart.</p>
+
+  <h3>Setups so far</h3>
+  <div class="grid-3">
+    <div class="tile"><div class="who"><i style="background:var(--m-at)"></i>All-tests</div><div class="v">58.4<small>%</small></div><div class="l">Top-1 success · Top-3 73.8% · one call with every recorded result</div></div>
+    <div class="tile"><div class="who"><i style="background:var(--m-th)"></i>All-tests + thinking</div><div class="v">56.7<small>%</small></div><div class="l">Top-1 success · Top-3 74.5% · the model reasons before answering</div></div>
+    <div class="tile"><div class="who"><i style="background:var(--m-sw)"></i>Stepwise</div><div class="v">52.2<small>%</small></div><div class="l">Top-1 success · Top-3 70.0% · asks for up to three tests per round, at most four rounds</div></div>
+  </div>
+  <ul class="takeaways">
+    <li><strong>Seeing everything at once is still the best Top-1 setup.</strong> Choosing tests step by step costs about 6 points at Top-1: test selection is not yet an advantage.</li>
+    <li><strong>Averages hide large changes.</strong> Thinking barely moves the averages, yet about 23% of patients change between success and failure at Top-1.</li>
+  </ul>
+
+  <h3>What we try next</h3>
+  <div class="roadmap">
+    <div class="road"><div class="n">1</div><div><h4>Full history in the stepwise prompt</h4><p>Each round sees every earlier hypothesis, its reasoning, the requested tests and the revealed results, as one structured case state.</p></div><span class="status doing">Running</span></div>
+    <div class="road"><div class="n">2</div><div><h4>History as a conversation</h4><p>The same history given as alternating user and assistant turns instead of one block, first on a fixed pilot set of patients.</p></div><span class="status">Planned</span></div>
+    <div class="road"><div class="n">3</div><div><h4>Multi-agent structures</h4><p>Splitting the work between roles, such as a diagnosis agent checked by a verifier, or diagnosis, reasoning and verifier agents, all on the one shared model.</p></div><span class="status">Planned</span></div>
+    <div class="road"><div class="n">4</div><div><h4>Output schema</h4><p>Answers that list supporting and contradicting findings for each hypothesis. On the 4B model this did not help (48.9% vs 50.4% Top-1); we will test it again on 9B, changing one thing at a time.</p></div><span class="status">Planned</span></div>
+  </div>
+
+  <h3>Read more</h3>
+  <div class="rq-links"><a href="structure-baseline.html">LLM structure: Baseline</a><a href="structure-stepwise.html">LLM structure: Stepwise</a><a href="results.html">Rubric &amp; accuracy</a></div>
+
+  <details class="limits"><summary>Limitations</summary><ul>
+    <li>Rubric labels are provisional and AI-assisted, by diagnosis name only, with no independent clinical review.</li>
+    <li>Each setup is one run; we have not yet measured how much a repeated run would vary.</li>
+  </ul></details>
+</section>
+<nav class="pager" id="pager" aria-label="Previous and next"></nav>
+</main>
+</div>
+<footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
+<script src="assets/main.js?v=20261128g"></script>
+</body>
+</html>

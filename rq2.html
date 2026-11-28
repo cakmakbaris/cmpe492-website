@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RQ2 · Inside the model · CMPE492</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=20261128g">
+</head>
+<body data-page="rq2.html">
+<div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+<div class="tooltip" id="tooltip" role="tooltip"></div>
+<header class="topbar"><a class="brand" href="goal.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
+<div class="layout">
+<aside class="toc" id="toc" aria-label="Sections"></aside>
+<main>
+<section class="section">
+  <div class="sec-head"><h2>RQ2: What the Model Represents: From Correlation to Causation</h2></div>
+  <div class="tags"><span class="tag rung l1">L1 · association</span><span class="tag rung l2">L2 · intervention</span></div>
+  <div class="question"><span class="q">RQ2</span><p>Before the model writes its answer, what do its activations encode about the patient and about its own answer, and does the model actually use that information?</p></div>
+
+  <p class="lead-p">We answer this in two steps. First we look for <b>correlations</b>: can we read a disease group, or whether the answer will be right, from the activations? Reading something is not the same as the model using it. So the second step is <b>causal</b>: we change the activations along the direction we found and check whether the diagnosis changes.</p>
+
+  <h3>Step 1: correlation</h3>
+  <p>Three tools read the same hidden states in different ways.</p>
+  <div class="grid-3">
+    <div class="card edge" style="--c:var(--m-at)"><div class="kicker">Linear probes</div><h4>Disease group and correctness</h4><p>On balanced sets, a probe on layer-15 activations tells cancer patients from others with about <b>78%</b> accuracy (keywords alone: 64–68%; shuffled labels: 50%). Infection reaches about <b>75%</b>, but keywords alone are close. Whether the answer will be right is only weakly readable (AUROC 0.59–0.71).</p></div>
+    <div class="card edge" style="--c:var(--m-th)"><div class="kicker">Sparse autoencoder</div><h4>Single disease features</h4><p>Many diseases have one SAE feature that separates their patients well: fractures, seizures and pregnancy reach AUROC 0.95–0.98. Cancer is only moderate (0.80), and some common diagnoses have no good feature at all.</p></div>
+    <div class="card edge" style="--c:var(--m-sw)"><div class="kicker">Lens</div><h4>When a concept appears</h4><p>Just before the first hypothesis, cancer words rank high in 77–98% of rounds for cancer patients and in 2–9% for controls. In some rounds the lens shows cancer before the model writes it.</p></div>
+  </div>
+
+  <h3>Step 2: causation</h3>
+  <p>We take a direction found in step 1 and intervene on it while the model reads the patient, with everything else held fixed.</p>
+  <div class="roadmap">
+    <div class="road"><div class="n">1</div><div><h4>Remove the probe's cancer direction</h4><p>On cancer patients whose answer is cancer: does removing the direction stop the model from naming cancer?</p></div><span class="status doing">Next up</span></div>
+    <div class="road"><div class="n">2</div><div><h4>Add the probe's cancer direction</h4><p>On non-cancer patients, at three strengths: does cancer move up the list, and does the effect grow with the strength?</p></div><span class="status doing">Next up</span></div>
+    <div class="road"><div class="n">3</div><div><h4>The same with SAE feature directions</h4><p>Repeat both tests with the SAE feature's direction and compare it with the probe's direction on the same patients.</p></div><span class="status">Planned</span></div>
+  </div>
+  <div class="callout key"><b>Controls.</b> Each intervention is compared with random directions of the same size and with an unrelated concept's direction (infection), and we check that the answer stays valid JSON and that unrelated parts of the answer do not change. All settings are fixed before the run.</div>
+
+  <h3>Read more</h3>
+  <div class="rq-links"><a href="probe-results.html">Probes: results</a><a href="probe-summary.html">Probes: summary</a><a href="sae.html">SAE</a><a href="lens.html">Lens</a><a href="causal.html">Causal framework</a></div>
+
+  <details class="limits"><summary>Limitations</summary><ul>
+    <li>Step 1 shows association only (L1). A claim that the model <i>uses</i> a concept needs step 2 (L2).</li>
+    <li>A successful intervention shows a control handle, not that the model represents the concept exactly along that direction.</li>
+    <li>Most results come from one layer (layer 15); other layers may differ.</li>
+  </ul></details>
+</section>
+<nav class="pager" id="pager" aria-label="Previous and next"></nav>
+</main>
+</div>
+<footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
+<script src="assets/main.js?v=20261128g"></script>
+</body>
+</html>

@@ -6,7 +6,7 @@
 <title>Goal of the project · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261128f">
+<link rel="stylesheet" href="assets/style.css?v=20261128g">
 </head>
 <body data-page="goal.html">
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
@@ -18,15 +18,21 @@
 <section class="section">
   <div class="sec-head"><h2>Goal of the project</h2></div>
   <div class="tags"><span class="tag"><span class="dot" style="background:var(--m-at)"></span>Qwen3.5-9B · 4-bit NF4</span><span class="tag">DiagBench · MIMIC-IV</span><span class="tag">679 eligible patients</span></div>
-  <div class="question"><span class="q">Question</span><p>Can an open language model diagnose real hospital admissions from the record, and can we see, and eventually change, what happens inside it while it decides?</p></div>
+  <p class="lead-p">We study an open-source language model, <b>Qwen3.5-9B</b>, as it diagnoses real hospital admissions. Our aim is twofold: to measure how the way we run the model changes its diagnoses, and to look inside it to see what it knows about a patient, whether it uses that knowledge, and whether we can use it to make the diagnosis better.</p>
 
-  <p class="lead-p">Large language models are increasingly tested as diagnostic assistants, but a single accuracy number hides two things we care about: <em>why</em> a model gets a patient wrong, and <em>whether</em> the clinical knowledge it seems to have actually drives its answer. This project studies both, on one model, with the same patients throughout.</p>
-
-  <h3>Three questions</h3>
+  <h3>Setup in brief</h3>
   <div class="grid-3">
-    <div class="card edge" style="--c:var(--m-at)"><div class="kicker">Behaviour</div><h4>How well does it diagnose?</h4><p>We compare three ways of running the model on the same patients and score them with one rubric. <a class="xref" href="results.html">Results</a></p></div>
-    <div class="card edge" style="--c:var(--m-sw)"><div class="kicker">Failures</div><h4>Why does it get patients wrong?</h4><p>We sort failures into types and test which pieces of evidence actually move its decision. <a class="xref" href="sae.html">Failures</a></p></div>
-    <div class="card edge" style="--c:var(--m-th)"><div class="kicker">Inside</div><h4>Where do clinical concepts live?</h4><p>We read the hidden states with SAEs and lenses, and plan interventions to test whether the model uses them. <a class="xref" href="lens.html">Lens</a></p></div>
+    <div class="tile"><div class="who">Model</div><div class="v">9B</div><div class="l">open-weight Qwen3.5-9B, weights quantized to 4 bits (NF4)</div></div>
+    <div class="tile"><div class="who">Hardware</div><div class="v">12 GB</div><div class="l">one NVIDIA RTX 3060; one shared model for every call</div></div>
+    <div class="tile"><div class="who">Patients</div><div class="v">679</div><div class="l">DiagBench admissions from MIMIC-IV whose first information does not give the diagnosis away</div></div>
+  </div>
+  <p style="margin-top:16px">The model reads the patient's presentation and the test results it is given, and answers with a ranked list of diagnoses in a fixed JSON format. We score the answer against the reference diagnosis with one four-category rubric. During long runs we also record the model's internal activations at layer 15 for later analysis.</p>
+
+  <h3>Research questions</h3>
+  <div class="roadmap rq-list">
+    <div class="road"><div class="n">RQ1</div><div><h4><a href="rq1.html">Effects of the Agent Structure</a></h4><p>How do the agent architecture, the history carried between rounds and the output schema change the diagnoses?</p></div></div>
+    <div class="road"><div class="n">RQ2</div><div><h4><a href="rq2.html">What the Model Represents: From Correlation to Causation</a></h4><p>What do the activations encode about the patient and about the model's own answer, and does the model actually use it?</p></div></div>
+    <div class="road"><div class="n">RQ3</div><div><h4><a href="rq3.html">Can Internal Signals Improve the Diagnosis?</a></h4><p>Can what we find in RQ2 be turned into more accurate diagnoses?</p></div></div>
   </div>
 
   <h3>What the model sees</h3>
@@ -65,15 +71,7 @@
     <p class="figcap"><b>Information boundary.</b> The model sees only the presentation and the results it is given or asks for. Unrequested values, reference ranges it was not shown and the reference diagnosis never enter the prompt. Missing results are never treated as normal.</p>
   </div>
 
-  <h3>Why Qwen3.5-9B</h3>
-  <p>The project began on smaller models (see <a class="xref" href="early-4b.html">MedGemma and Qwen3.5-4B</a>). Once a 9B model became available on our server, we moved the main study to it:</p>
-  <div class="grid-3">
-    <div class="tile"><div class="who"><i style="background:var(--m-at)"></i>All-tests, Top-1</div><div class="v">+8.0<small> pts</small></div><div class="l">9B over 4B on the same setup (58.4% vs 50.4%)</div></div>
-    <div class="tile"><div class="who">Fits one GPU</div><div class="v">4-bit</div><div class="l">NF4 weights on a single shared 12 GB GPU</div></div>
-    <div class="tile"><div class="who">Activations kept</div><div class="v">Layer 15</div><div class="l">captured on every long run for later analysis</div></div>
-  </div>
-
-  <div class="callout key"><b>How to read this site.</b> The LLM structure and Rubric &amp; accuracy pages describe how the model is run and how well it does. Failures &amp; SAE and Lens look at failures and inside the model. Causal framework checks how strong each claim is, and What's next is the plan. Dashed, underlined words like <a class="xref" href="causal.html">causal framework</a> jump to the page that explains them.</div>
+  <div class="callout key"><b>Why 9B.</b> The project began on smaller models (see <a class="xref" href="early-4b.html">MedGemma and Qwen3.5-4B</a>). On the same all-tests setup, Qwen3.5-9B reaches 58.4% Top-1 success against 50.4% for the 4B model, so the main study moved to it.</div>
 
   <details class="limits"><summary>Scope and caveats</summary><ul>
     <li>Correctness is judged against one reference diagnosis per admission, by name only, with provisional labels. There is no independent clinical adjudication.</li>
@@ -84,6 +82,6 @@
 </main>
 </div>
 <footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/data.js?v=20261128f"></script><script src="assets/main.js?v=20261128f"></script><script src="assets/widgets.js?v=20261128f"></script>
+<script src="assets/data.js?v=20261128g"></script><script src="assets/main.js?v=20261128g"></script><script src="assets/widgets.js?v=20261128g"></script>
 </body>
 </html>

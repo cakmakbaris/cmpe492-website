@@ -6,7 +6,7 @@
 <title>What's next · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261128f">
+<link rel="stylesheet" href="assets/style.css?v=20261128g">
 </head>
 <body data-page="next.html">
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
@@ -21,7 +21,7 @@
   <div class="question"><span class="q">Question</span><p>What is the smallest set of experiments that shows interpretability can explain, and change, a diagnosis?</p></div>
 
   <div class="roadmap">
-    <div class="road"><div class="n">1</div><div><h4>Failure audit</h4><p>Even in the best runs, sort every failure into "the model could have known" and "not knowable from the record" (missing tests, ambiguous reference). This gives a realistic ceiling for accuracy and the pool of patients for the next steps. Builds on the error types in <a class="xref" href="sae.html">Failures &amp; SAE</a>.</p></div><span class="status doing">Next up</span></div>
+    <div class="road"><div class="n">1</div><div><h4>Failure audit</h4><p>Even in the best runs, sort every failure into "the model could have known" and "not knowable from the record" (missing tests, ambiguous reference). This gives a realistic ceiling for accuracy and the pool of patients for the next steps. Builds on the error types in <a class="xref" href="sae.html">SAE</a>.</p></div><span class="status doing">Next up</span></div>
     <div class="road"><div class="n">2</div><div><h4>Steering proof of concept</h4><p>A few patient-specific demonstrations that a direction inside the model changes its answer: add a cancer direction (from an <a class="xref" href="sae.html">SAE feature</a>, a probe or the <a class="xref" href="lens.html">lens</a>) to a non-cancer case; make a normal test value read as abnormal; push an "uncertainty" direction into a confident answer. Each with dose–response and random-direction controls.</p></div><span class="status">Planned</span></div>
     <div class="road"><div class="n">3</div><div><h4>One failure type, studied causally</h4><p>Pick a single failure type (misreading a test, anchoring, or reasoning the model does not actually follow) and run the matching intervention from the <a class="xref" href="causal.html">causal framework</a> on the patients where it occurs.</p></div><span class="status">Planned</span></div>
     <div class="road"><div class="n">4</div><div><h4>Category-guided steering</h4><p>Estimate a disease-category distribution from SAE features on the input, then steer towards the strongest categories. This can only help where the right category is already active in the input but not chosen, so we first measure how often that happens.</p></div><span class="status stretch">If time allows</span></div>
@@ -32,6 +32,6 @@
 </main>
 </div>
 <footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/data.js?v=20261128f"></script><script src="assets/main.js?v=20261128f"></script><script src="assets/widgets.js?v=20261128f"></script>
+<script src="assets/data.js?v=20261128g"></script><script src="assets/main.js?v=20261128g"></script><script src="assets/widgets.js?v=20261128g"></script>
 </body>
 </html>
