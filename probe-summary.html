@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Probe summary · CMPE492</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=20261128e">
+</head>
+<body data-page="probe-summary.html">
+<div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+<div class="tooltip" id="tooltip" role="tooltip"></div>
+<header class="topbar"><a class="brand" href="index.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
+<div class="layout">
+<aside class="toc" id="toc" aria-label="Sections"></aside>
+<main>
+<section class="section">
+  <div class="sec-head"><h2>Probes: summary</h2></div>
+  <div class="tags"><span class="tag rung l1">L1 · association</span><span class="tag">Qwen3.5-9B · layer 15</span></div>
+  <p class="lead-p">Every probe in one place. The balanced design is the main result: equal classes make accuracy meaningful (chance = 50%). The full-data design came first and is kept for completeness. Each setting can be explored in <a class="xref" href="probe-results.html">Results</a>.</p>
+
+  <h3>Balanced design: the main result</h3>
+  <p>Cancer: 57 patients whose reference is a cancer, a mass or a cancer-treatment complication, and 57 drawn at random from the rest. Infection: 147 and 147. Every patient is scored by a probe that never saw it, five times with new random negatives (5 repeats × 5 folds). Accuracy is the mean over repeats ± its spread. The last three columns give the accuracy of the checks.</p>
+  <div class="pr-table-wrap" id="probe-table-balanced"></div>
+
+  <ul class="takeaways">
+    <li><strong>Cancer is readable beyond the words.</strong> The probe reaches about 78% accuracy, 9–14 points above the keyword baseline and about 26 points above the random-label control.</li>
+    <li><strong>Infection is readable, but mostly through words.</strong> About 75% accuracy, only 1–2 points above the keyword baseline.</li>
+    <li><strong>Averaging the input tokens works better than the last token</strong> in every comparison, by 4–16 points.</li>
+  </ul>
+
+  <h3>Full data: the first design</h3>
+  <p>All patients, one 70/30 split, tested once on the held-out 30%. With unequal classes, compare accuracy with the "majority guess" column and look at recall. Cancer shows why the balanced design was needed: about 95% accuracy, but almost all of it comes from answering "no cancer", and recall is only 0–20%.</p>
+  <div class="pr-table-wrap" id="probe-table-split"></div>
+
+  <ul class="takeaways">
+    <li><strong>Whether the model's answer will be right is only weakly readable.</strong> AUROC is 0.59–0.71, accuracy is at most about 13 points above the majority guess, and the keyword baseline comes close.</li>
+    <li><strong>The random-label controls stay near 0.50 everywhere</strong>, so no probe is simply memorising.</li>
+  </ul>
+  <details class="limits"><summary>Limitations</summary><ul>
+    <li>Association only (L1). The next step removes the cancer direction from the activations, and adds it to other patients, to see whether the model's diagnosis changes.</li>
+    <li>The full-data design uses one split, so its spread is not measured; the balanced design uses five repeats.</li>
+    <li>Reference labels for cancer and infection were checked by hand, but borderline cases (masses, inflammatory conditions) required judgement calls.</li>
+  </ul></details>
+</section>
+<nav class="pager" id="pager" aria-label="Previous and next"></nav>
+</main>
+</div>
+<footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
+<script src="assets/main.js?v=20261128e"></script><script src="assets/probe-data.js?v=20261128e"></script><script src="assets/probes.js?v=20261128e"></script>
+</body>
+</html>

@@ -4,6 +4,8 @@ const SECTIONS = [
   { group: "main",  file: "structure-baseline.html", num: "01", parent: "01 · LLM structure", short: "Baseline", title: "LLM structure: Baseline", blurb: "Every result at once: the agent diagram, the real prompt, and a synthetic case from input to output.", color: "var(--m-at)" },
   { group: "main",  file: "structure-stepwise.html", num: "01", parent: "01 · LLM structure", short: "Stepwise", title: "LLM structure: Stepwise", blurb: "Ask, see, update: the agent loop, the real prompt, and a synthetic case round by round.", color: "var(--m-sw)" },
   { group: "main",  file: "results.html",     num: "02", short: "Rubric & accuracy",     title: "Rubric, accuracy and comparisons", blurb: "The four-category rubric, Top-1 / Top-3 success, and a tool to compare any two methods.", color: "var(--m-sw)" },
+  { group: "main",  file: "probe-results.html", num: "03", parent: "03 · Probes", short: "Results", title: "Probes: results", blurb: "Choose a target, setup and token, and see what a linear probe reads from the activations, next to its checks.", color: "var(--m-at)" },
+  { group: "main",  file: "probe-summary.html", num: "03", parent: "03 · Probes", short: "Summary", title: "Probes: summary", blurb: "Every probe in two tables, with what the numbers do and do not show.", color: "var(--m-at)" },
   { group: "main",  file: "sae.html",         num: "03", short: "Failures & SAE",        title: "Studying the failures, then the SAE", blurb: "Why the model fails, what moves its decisions, and which SAE features track diseases.", color: "var(--m-th)" },
   { group: "main",  file: "lens.html",        num: "04", short: "Lens",                  title: "Reading the layers with a lens",   blurb: "When and where a diagnosis concept appears inside the model.", color: "var(--m-at)" },
   { group: "main",  file: "causal.html",      num: "05", short: "Causal framework",      title: "A causal framework for our claims", blurb: "Placing every finding on Pearl's ladder, and what it takes to climb.", color: "var(--l3)" },
@@ -56,7 +58,7 @@ function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
   if (head) {
     const pos = document.createElement("div");
     pos.className = "sec-pos";
-    pos.textContent = GROUPS[s.group].title + (GROUPS[s.group].sub ? " · " + GROUPS[s.group].sub : "") + (s.parent ? " · " + s.parent : "");
+    pos.textContent = GROUPS[s.group].title + (GROUPS[s.group].sub ? " · " + GROUPS[s.group].sub : "") + (s.parent ? " · " + s.parent.split(" · ").slice(1).join(" · ") : "");
     head.parentNode.insertBefore(pos, head);
   }
   const pager = document.getElementById("pager");
