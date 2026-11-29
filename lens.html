@@ -6,7 +6,7 @@
 <title>Lens · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261129a">
+<link rel="stylesheet" href="assets/style.css?v=20261129c">
 </head>
 <body data-page="lens.html">
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
@@ -17,7 +17,6 @@
 <main>
 <section class="section">
   <div class="sec-head"><h2>Reading the layers with a lens</h2></div>
-  <div class="tags"><span class="tag"><span class="dot" style="background:var(--m-at)"></span>Qwen3.5-9B</span><span class="tag">J++ lens · layers 22–28</span><span class="tag rung l1">L1 · Association</span></div>
   <div class="question"><span class="q">Question</span><p>While the model is working on a patient, at which layer and at which moment does a diagnosis such as cancer become visible inside it?</p></div>
 
   <p class="lead-p">A <em>lens</em> translates an intermediate hidden state straight into the vocabulary, as if the model had to name the next word at that layer. If cancer-related words rank high in that translation, the concept is present in the hidden state at that point. We used the public J++ lens for Qwen3.5-9B and tracked six single-token cancer words (cancer, Cancer, carcinoma, malignant, tumor, leukemia).</p>
@@ -66,6 +65,6 @@
 </main>
 </div>
 <footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/data.js?v=20261129a"></script><script src="assets/main.js?v=20261129a"></script><script src="assets/widgets.js?v=20261129a"></script>
+<script src="assets/data.js?v=20261129c"></script><script src="assets/main.js?v=20261129c"></script><script src="assets/widgets.js?v=20261129c"></script>
 </body>
 </html>

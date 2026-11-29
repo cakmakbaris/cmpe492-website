@@ -6,7 +6,7 @@
 <title>Rubric and accuracy · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261129a">
+<link rel="stylesheet" href="assets/style.css?v=20261129c">
 </head>
 <body data-page="results.html">
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
@@ -17,7 +17,6 @@
 <main>
 <section class="section">
   <div class="sec-head"><h2>Rubric, accuracy and comparisons</h2></div>
-  <div class="tags"><span class="tag"><span class="dot" style="background:var(--m-at)"></span>All-tests · 671</span><span class="tag"><span class="dot" style="background:var(--m-sw)"></span>Stepwise · 674</span><span class="tag"><span class="dot" style="background:var(--m-th)"></span>Thinking · 670</span><span class="tag">patients labelled</span></div>
   <div class="question"><span class="q">Question</span><p>How often does each setup reach the right diagnosis, and when we switch setups, which patients change?</p></div>
 
   <h3>The four-category rubric</h3>
@@ -33,9 +32,10 @@
 
   <h3>Accuracy</h3>
   <div class="figure">
-    <div class="legend"><span><i style="background:var(--m-at)"></i>All-tests</span><span><i style="background:var(--m-sw)"></i>Stepwise</span><span><i style="background:var(--m-th)"></i>All-tests + thinking</span></div>
+    <div class="legend"><span><i style="background:var(--m-at)"></i>All-tests</span><span><i style="background:var(--m-th)"></i>All-tests + thinking</span><span><i style="background:var(--m-sw)"></i>Stepwise · results only</span><span><i style="background:var(--m-sn)"></i>Stepwise · results + notes</span><span><i style="background:var(--m-sc)"></i>Stepwise · results + conversation</span></div>
     <div id="acc-chart"></div>
-    <p class="figcap">Hover a bar for counts. Each run has 670–674 labelled patients.</p>
+    <p class="figcap">Hover a bar for counts. Accuracy is on the patients with an output (670–675 per setup). The setups are explained in <a class="xref" href="structure-baseline.html">All tests at once</a> and <a class="xref" href="structure-stepwise.html">Stepwise</a>.</p>
+    <p class="figcap fig-note" id="acc-note"></p>
   </div>
 
   <h3>What the failures look like</h3>
@@ -43,11 +43,11 @@
     <div class="controls"><div class="opt"><span>Hypothesis</span><div id="dist-ctl"></div></div></div>
     <div class="legend"><span><i class="cat-F"></i>F · full</span><span><i class="cat-P"></i>P · partial</span><span><i class="cat-R"></i>R · related</span><span><i class="cat-U"></i>U · unrelated</span></div>
     <div id="dist-chart"></div>
-    <p class="figcap">Share of patients in each category (%). With the best of three, completely unrelated answers become rare (4–5%); most remaining failures are related but different diagnoses.</p>
+    <p class="figcap">Share of patients in each category (%). With the best of three, completely unrelated answers become rare (2–5%); most remaining failures are related but different diagnoses.</p>
   </div>
 
   <h3>Compare any two setups</h3>
-  <p>Accuracy can stay the same while many individual patients change. Choose two setups to see, on the patients both runs share, how many move from wrong to correct and back.</p>
+  <p>Accuracy can stay the same while many individual patients change. Choose two of the five setups to see, on the patients both runs share, how many move from wrong to correct and back.</p>
   <div class="figure" id="compare">
     <div class="controls">
       <div class="opt"><label>From</label><select class="sel" data-sel="a" aria-label="First setup"></select></div>
@@ -59,18 +59,22 @@
   </div>
 
   <ul class="takeaways">
-    <li><strong>All-tests is the best Top-1 setup</strong> (58.4%). Stepwise is about 6 points lower at Top-1 and 4 points lower at Top-3: choosing tests is not yet an advantage.</li>
+    <li><strong>All-tests is still the best Top-1 setup</strong> (58.4%), but stepwise with notes is close (57.0%) and has the best Top-3 of all five (77.9% against 73.8%).</li>
+    <li><strong>Seeing its own earlier answers helps the stepwise model.</strong> From results only to results + notes, Top-1 rises from 52.2% to 57.0% and Top-3 from 70.0% to 77.9%.</li>
+    <li><strong>How those answers are passed back matters.</strong> As a conversation, Top-1 stays close to the notes version (56.0%), but Top-3 falls back to 71.9%.</li>
     <li><strong>Thinking leaves the averages almost unchanged</strong> (Top-1 −1.7, Top-3 +0.7 points), yet 152 patients (23%) change status at Top-1.</li>
-    <li><strong>Every pair reshuffles 18–27% of patients.</strong> Large flips with small net changes are why we study individual failures next, in <a class="xref" href="sae.html">SAE</a>.</li>
+    <li><strong>Every pair reshuffles 21–29% of patients at Top-1.</strong> Large flips with small net changes are why we study individual failures next, in <a class="xref" href="sae.html">SAE</a>.</li>
   </ul>
   <details class="limits"><summary>Limitations</summary><ul>
     <li>Labels come from one AI-assisted labeller looking at names only; borderline calls exist and were not adjudicated.</li>
-    <li>All-tests is greedy, stepwise and thinking are sampled, and each patient ran once. Part of every flip is sampling noise, not a real effect of the setup.</li>
+    <li>All-tests is greedy, the stepwise variants and thinking are sampled, and each patient ran once. Part of every flip is sampling noise, not a real effect of the setup.</li>
+    <li>The setups were labelled in different sessions. Identical (reference, diagnosis) pairs agree on success in over 99% of cases, but small labelling drift between runs is possible.</li>
+    <li>Results-only stepwise lists up to five diagnoses per round, the other two variants up to three; Top-3 always uses the first three.</li>
   </ul></details>
 </section>
 </main>
 </div>
 <footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/data.js?v=20261129a"></script><script src="assets/main.js?v=20261129a"></script><script src="assets/widgets.js?v=20261129a"></script>
+<script src="assets/data.js?v=20261129c"></script><script src="assets/main.js?v=20261129c"></script><script src="assets/widgets.js?v=20261129c"></script>
 </body>
 </html>

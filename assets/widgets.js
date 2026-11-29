@@ -20,94 +20,19 @@ function setDisabled(container, disabled) {
   container.closest(".opt") && container.closest(".opt").classList.toggle("off", disabled);
 }
 
-/* ---------------- 01 · Synthetic stepwise case (old setup: no round history) ---------------- */
-(function () {
-  const root = document.getElementById("sw-walk");
-  if (!root) return;
-  const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  const presentation = "- Patient Information: Age: 74, Sex: Female\n- Chief Complaint: Confusion and fever since this morning.\n" +
-    "- History of Present Illness: Her daughter reports one day of new confusion, poor oral intake and fever. The patient had complained of burning on urination for three days. No cough, no headache, no focal weakness noticed.\n" +
-    "- Past Medical History: Type 2 diabetes mellitus, hypertension, recurrent urinary tract infections.\n" +
-    "- Personal History: Lives with her daughter, non-smoker.\n- Family History: Non-contributory.\n- Allergy History: Penicillin (rash).";
-  const catalog = { T001: "Vital Signs", T002: "Physical Examination: Abdomen", T003: "Complete Blood Count", T004: "Basic Metabolic Panel",
-    T005: "Urinalysis", T006: "Urine Culture", T007: "Blood Culture", T008: "Chest X-ray", T009: "Lactate", T010: "CT Head without Contrast" };
-  const results = {
-    T001: "Temperature 38.9 °C, heart rate 112/min, blood pressure 98/58 mmHg, respiratory rate 22/min, SpO2 95% on room air.",
-    T003: "WBC 16.2 x10^9/L (high), neutrophils 89% (high), hemoglobin 11.8 g/dL, platelets 198 x10^9/L.",
-    T005: "Cloudy. Leukocyte esterase positive, nitrite positive, WBC >50/hpf, bacteria many.",
-    T006: ">100,000 CFU/mL Escherichia coli.",
-    T009: "2.9 mmol/L (high).",
-    T004: "Sodium 134 mmol/L, potassium 4.1 mmol/L, creatinine 1.7 mg/dL (high), urea nitrogen 34 mg/dL (high), glucose 142 mg/dL.",
-  };
-  const H = (diagnosis, reasoning) => ({ diagnosis, reasoning });
-  const answers = [
-    { hypotheses: [
-        H("Urinary tract infection with sepsis and delirium", "Three days of dysuria followed by fever and new confusion in an older woman with diabetes and recurrent urinary infections suggests an infection of urinary origin. No vital signs or test results are available yet to confirm infection or sepsis. Other causes of confusion with fever are still open."),
-        H("Community-acquired pneumonia", "Pneumonia is a common cause of fever and delirium in older patients. There is no cough reported, which makes it less likely. A chest X-ray and vital signs would help."),
-        H("Acute ischemic stroke", "New confusion can be the first sign of a stroke. No focal weakness was noticed and fever is not explained by stroke. It stays on the list until examination or imaging argues against it.")],
-      action: "request_tests",
-      requests: [{ test_id: "T001", reason: "Fever, hypotension or tachycardia would indicate sepsis and change the urgency of the leading diagnosis." },
-                 { test_id: "T003", reason: "Leukocytosis would support a bacterial infection over a non-infectious cause of confusion." },
-                 { test_id: "T005", reason: "Pyuria and nitrites would confirm a urinary source and separate it from pneumonia." }] },
-    { hypotheses: [
-        H("Complicated urinary tract infection (pyelonephritis) with sepsis and delirium", "Fever, tachycardia, low blood pressure and leukocytosis meet sepsis criteria, and the urinalysis shows pyuria, nitrites and bacteria. There is no cough and no focal neurological sign. The organism and the degree of organ dysfunction are not yet known."),
-        H("Community-acquired pneumonia", "Sepsis with confusion can come from a lung source. The urinalysis gives a clear alternative source and there are no respiratory symptoms. It is less likely but not excluded without imaging."),
-        H("Acute ischemic stroke", "Confusion remains unexplained by a single test. A clear infectious source now explains both fever and delirium. It has moved down the list.")],
-      action: "request_tests",
-      requests: [{ test_id: "T006", reason: "A positive urine culture would confirm the urinary source and identify the organism." },
-                 { test_id: "T009", reason: "An elevated lactate would indicate hypoperfusion and more severe sepsis." },
-                 { test_id: "T004", reason: "Creatinine would show whether sepsis has caused acute kidney injury." }] },
-    { hypotheses: [
-        H("Urosepsis from Escherichia coli urinary tract infection with delirium and acute kidney injury", "The urine culture grows more than 100,000 CFU/mL of Escherichia coli, and fever, hypotension, leukocytosis, raised lactate and a raised creatinine show sepsis with organ dysfunction. Nothing in the results points to a lung or brain source. Whether the kidney injury is acute or partly chronic cannot be judged without a baseline value."),
-        H("Community-acquired pneumonia", "Pneumonia could add to sepsis in an older patient. No respiratory symptoms were reported and a confirmed urinary source explains the picture. A chest X-ray was not obtained."),
-        H("Acute ischemic stroke", "Delirium is explained by sepsis. No focal deficit was reported. Imaging was not obtained.")],
-      action: "final_diagnosis", requests: [] },
-  ];
-  const revealedBy = [[], ["T001", "T003", "T005"], ["T006", "T009", "T004"]];
-  let r = 0;
-  const label = root.querySelector(".walk-round");
-  const slot = name => root.querySelector(`[data-slot="${name}"]`);
-  function message(round) {
-    const shown = revealedBy.slice(0, round + 1).flat();
-    const available = Object.fromEntries(Object.entries(catalog).filter(([id]) => !shown.includes(id)));
-    const revealed = {};
-    revealedBy.slice(1, round + 1).forEach((ids, k) => ids.forEach(id => {
-      revealed[id] = { name: catalog[id], result: results[id], revealed_at_round: k + 2 };
-    }));
-    return { round: round + 1, patient_presentation: presentation, available_tests: available, revealed_tests: revealed };
-  }
-  function draw() {
-    label.textContent = `Round ${r + 1} of ${answers.length} (the case ends in round 3; the limit is 4)`;
-    let text = esc(JSON.stringify(message(r), null, 2));
-    revealedBy[r].forEach(id => {
-      text = text.replace(new RegExp(`("${id}": \\{[\\s\\S]*?\\})`), "<mark>$1</mark>");
-    });
-    slot("in").innerHTML = text;
-    slot("out").textContent = JSON.stringify(answers[r], null, 2);
-    const a = answers[r];
-    slot("after").innerHTML = a.action === "request_tests"
-      ? `<b>Python next:</b> checks that ${a.requests.map(q => q.test_id).join(", ")} are in the catalog, looks up their recorded results, and starts round ${r + 2}.`
-      : `<b>Done:</b> <code>final_diagnosis</code> in round ${r + 1}. The first hypothesis is the final answer; Top-1 and Top-3 are scored from this ranking.`;
-    root.querySelector("[data-act=prev]").disabled = r === 0;
-    root.querySelector("[data-act=next]").disabled = r === answers.length - 1;
-  }
-  root.querySelector("[data-act=prev]").onclick = () => { r = Math.max(0, r - 1); draw(); };
-  root.querySelector("[data-act=next]").onclick = () => { r = Math.min(answers.length - 1, r + 1); draw(); };
-  draw();
-})();
-
 /* ---------------- 02 · Accuracy bars ---------------- */
+const RUN_ORDER = ["all_tests", "thinking", "stepwise", "notes", "chat"];
 (function () {
   const el = document.getElementById("acc-chart");
   if (!el) return;
-  const keys = ["all_tests", "stepwise", "thinking"];
-  const W = 760, x0 = 170, pw = 250, gap = 60, row = 40, top = 44;
-  let s = `<svg viewBox="0 0 ${W} ${top + row * 3 + 34}" role="img" aria-label="Top-1 and Top-3 success for the three methods">`;
+  const keys = RUN_ORDER, nk = keys.length;
+  const x0 = 250, pw = 230, gap = 56, row = 40, top = 44, W = x0 + 2 * pw + gap + 50;
+  let s = `<svg viewBox="0 0 ${W} ${top + row * nk + 34}" role="img" aria-label="Top-1 and Top-3 success for the five setups">`;
   [["Top-1 success", "top1", x0], ["Top-3 success", "top3", x0 + pw + gap]].forEach(([title, k, px]) => {
     s += `<text x="${px}" y="22" class="svg-t">${title}</text>`;
     [0, 25, 50, 75, 100].forEach(t => {
       const x = px + pw * t / 100;
-      s += `<line x1="${x}" y1="${top - 6}" x2="${x}" y2="${top + row * 3}" class="svg-grid"/><text x="${x}" y="${top + row * 3 + 18}" text-anchor="middle" class="svg-s">${t}${t === 100 ? "%" : ""}</text>`;
+      s += `<line x1="${x}" y1="${top - 6}" x2="${x}" y2="${top + row * nk}" class="svg-grid"/><text x="${x}" y="${top + row * nk + 18}" text-anchor="middle" class="svg-s">${t}${t === 100 ? "%" : ""}</text>`;
     });
     keys.forEach((key, i) => {
       const run = RUNS[key], v = 100 * run[k] / run.n, y = top + i * row;
@@ -117,6 +42,9 @@ function setDisabled(container, disabled) {
   });
   keys.forEach((key, i) => { s += `<text x="${x0 - 12}" y="${top + i * row + 16}" text-anchor="end" class="svg-lbl">${RUNS[key].name}</text>`; });
   el.innerHTML = s + "</svg>";
+  const note = document.getElementById("acc-note");
+  if (note) note.innerHTML = "Patients without any valid output, left out of the accuracy: " +
+    keys.map(k => `${RUNS[k].name} ${RUNS[k].no_output}`).join(", ") + " (of 679).";
 })();
 
 /* ---------------- 02 · Rubric distribution ---------------- */
@@ -127,9 +55,9 @@ function setDisabled(container, disabled) {
   let mode = "top1_dist";
   segmented(ctl, [{ v: "top1_dist", label: "First hypothesis" }, { v: "best3_dist", label: "Best of top 3" }], mode, v => { mode = v; draw(); });
   function draw() {
-    const keys = ["all_tests", "stepwise", "thinking"];
-    const x0 = 170, w = 560, top = 10, row = 42;
-    let s = `<svg viewBox="0 0 760 ${top + row * 3 + 6}" role="img" aria-label="Share of each rubric category per method">`;
+    const keys = RUN_ORDER;
+    const x0 = 250, w = 520, top = 10, row = 42;
+    let s = `<svg viewBox="0 0 790 ${top + row * keys.length + 6}" role="img" aria-label="Share of each rubric category per setup">`;
     keys.forEach((key, i) => {
       const run = RUNS[key], d = run[mode], y = top + i * row;
       s += `<text x="${x0 - 12}" y="${y + 18}" text-anchor="end" class="svg-lbl">${run.name}</text>`;
@@ -151,7 +79,7 @@ function setDisabled(container, disabled) {
   const root = document.getElementById("compare");
   if (!root) return;
   const selA = root.querySelector("[data-sel=a]"), selB = root.querySelector("[data-sel=b]");
-  const opts = Object.entries(RUNS).map(([k, r]) => `<option value="${k}">${r.name}</option>`).join("");
+  const opts = RUN_ORDER.map(k => `<option value="${k}">${RUNS[k].name}</option>`).join("");
   selA.innerHTML = opts; selB.innerHTML = opts;
   selA.value = "all_tests"; selB.value = "thinking";
   let level = "top1";

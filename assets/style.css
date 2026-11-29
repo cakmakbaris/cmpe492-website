@@ -155,13 +155,6 @@ main { min-width: 0; }
 .sec-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 14px; margin-bottom: 6px; }
 .sec-num { font-size: 13px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
 .section h2 { font-size: clamp(26px, 3vw, 34px); letter-spacing: -.02em; line-height: 1.15; margin: 0; font-weight: 720; }
-.tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 18px; }
-.tag { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); color: var(--ink-2); background: var(--surface); display: inline-flex; align-items: center; gap: 6px; }
-.tag .dot { width: 8px; height: 8px; border-radius: 50%; }
-.rung { color: #fff; border: 0; }
-.rung.l1 { background: var(--l1); }
-.rung.l2 { background: var(--l2); }
-.rung.l3 { background: var(--l3); }
 
 .question { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; border-radius: var(--radius); background: var(--accent-soft); margin: 0 0 22px; }
 .question .q { font-weight: 700; color: var(--accent); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; padding-top: 3px; white-space: nowrap; }
@@ -354,9 +347,9 @@ footer { max-width: 1120px; margin: 0 auto; padding: 24px; font-size: 13px; colo
 .home-note { max-width: 520px; margin-top: 28px; }
 
 /* ---------- v3: methods, rubric, widgets ---------- */
-:root { --m-at: #2a78d6; --m-sw: #eb6834; --m-th: #1baf7a; --cF: #1c5cab; --cP: #86b6ef; --cR: #f2a6a0; --cU: #c43c3b; }
-@media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) { --m-at: #3987e5; --m-sw: #d95926; --m-th: #199e70; --cF: #3987e5; --cP: #9ec5f4; --cR: #f2a6a0; --cU: #e66767; } }
-:root[data-theme="dark"] { --m-at: #3987e5; --m-sw: #d95926; --m-th: #199e70; --cF: #3987e5; --cP: #9ec5f4; --cR: #f2a6a0; --cU: #e66767; }
+:root { --m-at: #2a78d6; --m-sw: #eb6834; --m-th: #1baf7a; --m-sn: #7b61d1; --m-sc: #c75f9e; --cF: #1c5cab; --cP: #86b6ef; --cR: #f2a6a0; --cU: #c43c3b; }
+@media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) { --m-at: #3987e5; --m-sw: #d95926; --m-th: #199e70; --m-sn: #9085e9; --m-sc: #e08cbf; --cF: #3987e5; --cP: #9ec5f4; --cR: #f2a6a0; --cU: #e66767; } }
+:root[data-theme="dark"] { --m-at: #3987e5; --m-sw: #d95926; --m-th: #199e70; --m-sn: #9085e9; --m-sc: #e08cbf; --cF: #3987e5; --cP: #9ec5f4; --cR: #f2a6a0; --cU: #e66767; }
 
 .cat-F { fill: var(--cF); background: var(--cF); }
 .cat-P { fill: var(--cP); background: var(--cP); }
@@ -760,3 +753,40 @@ pre.code mark { background: color-mix(in srgb, var(--m-th) 22%, transparent); co
 .st-m-ahead-ink { fill: var(--ink-2); }
 .st-m-memarrow { stroke: var(--accent); stroke-width: 1.6; stroke-dasharray: 3 3; }
 .st-res thead th:first-child { text-align: left; }
+
+/* ---------- small figure note ---------- */
+.figcap.fig-note { font-size: 12.5px; margin-top: 4px; }
+
+/* ---------- Stepwise variants ---------- */
+.sw-shared { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 10px 0 6px; }
+.sw-shared > div { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+.sw-shared b { display: block; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+.sw-shared span { font-size: 14px; color: var(--ink); }
+.sw-pick { margin: 16px 0 12px; }
+.sw-card { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--m-sw); border-radius: var(--radius); padding: 16px 18px; }
+.sw-card h4 { margin: 0 0 6px; font-size: 17px; }
+.sw-card p { margin: 0; color: var(--ink-2); }
+.sw-blocks-h { margin: 14px 0 8px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.sw-blocks { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+.sw-blk { flex: 1 1 150px; border-radius: 10px; padding: 9px 12px; border: 1px solid var(--border); background: var(--surface-2); font-size: 13.5px; color: var(--ink-2); }
+.sw-blk b { display: block; color: var(--ink); font-size: 13px; margin-bottom: 2px; }
+.sw-blk.sys { flex: 0 1 120px; }
+.sw-blk.user { background: color-mix(in srgb, var(--accent) 9%, var(--surface)); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+.sw-blk.asst { background: color-mix(in srgb, var(--m-sw) 12%, var(--surface)); border-color: color-mix(in srgb, var(--m-sw) 45%, transparent); }
+.sw-blk span b { display: inline; font-size: inherit; color: var(--ink); margin: 0; }
+.sw-why { margin-top: 12px !important; font-size: 14.5px; }
+.sw-diff { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; min-width: 560px; font-size: 14.5px; }
+.sw-diff th, .sw-diff td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+.sw-diff thead th { font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); background: var(--surface-2); }
+.sw-diff tbody th { font-weight: 600; color: var(--ink); width: 26%; }
+.sw-diff tbody tr:last-child th, .sw-diff tbody tr:last-child td { border-bottom: 0; }
+.sw-diff td { color: var(--ink-2); }
+.sw-diff .on { background: color-mix(in srgb, var(--m-sw) 10%, transparent); color: var(--ink); }
+.sw-diff thead th.on { color: var(--ink); }
+.sw-diff tr.sw-acc td { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+.sw-msgs.tall { max-height: 520px; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+.sw-msg { border-radius: 10px; border: 1px solid var(--border); overflow: hidden; }
+.sw-msg-h { font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; padding: 5px 10px; color: var(--ink-2); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.sw-msg.assistant .sw-msg-h { background: color-mix(in srgb, var(--m-sw) 14%, var(--surface)); }
+.sw-msg pre.code { border-radius: 0; }
+@media (max-width: 760px) { .sw-shared { grid-template-columns: 1fr 1fr; } }

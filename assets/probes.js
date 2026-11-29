@@ -1,10 +1,10 @@
 // Probe pages: the explorer on probe-results.html and the tables on probe-summary.html.
 // Data: assets/probe-data.js (PROBE_SPLIT, PROBE_BALANCED) and assets/probe-coarse.js (PROBE_COARSE). Aggregates only.
 (function () {
-  const RUN_NAME = { all_tests: "Baseline", thinking: "Baseline + thinking", stepwise: "Stepwise" };
+  const RUN_NAME = { all_tests: "All-tests", thinking: "All-tests + thinking", stepwise: "Stepwise (results only)" };
   const TARGET_NAME = { ref_cancer: "Cancer", ref_infection: "Infection", success: "Answer correct" };
   const POS_NAME = { input_mean: "Input average", last_input: "Last input token" };
-  const SET_NAME = { baseline: "Baseline", thinking: "Baseline + thinking", stepwise_all: "Stepwise · all calls", stepwise_final: "Stepwise · final calls" };
+  const SET_NAME = { baseline: "All-tests", thinking: "All-tests + thinking", stepwise_all: "Stepwise · all calls", stepwise_final: "Stepwise · final calls" };
   const CAT_NAME = {
     cause: { CAN: "Cancer / mass", INF: "Infection", TRA: "Trauma / fracture", VAS: "Vascular", INFL: "Inflammatory", MET: "Metabolic / toxic",
              STR: "Structural / organ failure", FUN: "Functional / psychiatric", OTH: "Other" },

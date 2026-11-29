@@ -6,7 +6,7 @@
 <title>Probing on 4B · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261129a">
+<link rel="stylesheet" href="assets/style.css?v=20261129c">
 </head>
 <body data-page="probing-4b.html">
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
@@ -17,7 +17,6 @@
 <main>
 <section class="section">
   <div class="sec-head"><h2>Linear probes on Qwen3.5-4B</h2></div>
-  <div class="tags"><span class="tag">Qwen3.5-4B</span><span class="tag rung l1">L1 · Association</span></div>
   <div class="question"><span class="q">Question</span><p>Before the model writes its answer, can we read from its hidden states whether that answer will be right?</p></div>
 
   <p class="lead-p">A transformer passes a <em>residual stream</em> through a stack of decoder blocks. We record the stream at a chosen block and token position and train a small linear classifier, a <em>probe</em>, on top of it. The model itself is never changed.</p>
@@ -88,6 +87,6 @@
 </main>
 </div>
 <footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/data.js?v=20261129a"></script><script src="assets/main.js?v=20261129a"></script><script src="assets/widgets.js?v=20261129a"></script>
+<script src="assets/data.js?v=20261129c"></script><script src="assets/main.js?v=20261129c"></script><script src="assets/widgets.js?v=20261129c"></script>
 </body>
 </html>

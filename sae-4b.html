@@ -6,7 +6,7 @@
 <title>Matryoshka SAE on 4B · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261129a">
+<link rel="stylesheet" href="assets/style.css?v=20261129c">
 </head>
 <body data-page="sae-4b.html">
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
@@ -17,7 +17,6 @@
 <main>
 <section class="section">
   <div class="sec-head"><h2>Matryoshka SAE on Qwen3.5-4B</h2></div>
-  <div class="tags"><span class="tag">Qwen3.5-4B · layer 15</span><span class="tag">65,536 features</span><span class="tag rung l1">L1 · cancer feature</span><span class="tag rung l2">L2 · steering</span></div>
   <div class="question"><span class="q">Question</span><p>Can we find a cancer concept in the activations without supervision, and does pushing on it change what the model says?</p></div>
 
   <p class="lead-p">A sparse autoencoder rewrites each hidden state as a few active <em>features</em> from a large dictionary. In a <b>Matryoshka</b> SAE the dictionary is nested: the first features must reconstruct the activation on their own, so broad concepts settle early and finer ones later. We used a public Matryoshka SAE trained on Qwen3.5-4B, layer 15.</p>
@@ -90,6 +89,6 @@
 </main>
 </div>
 <footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/data.js?v=20261129a"></script><script src="assets/main.js?v=20261129a"></script><script src="assets/widgets.js?v=20261129a"></script>
+<script src="assets/data.js?v=20261129c"></script><script src="assets/main.js?v=20261129c"></script><script src="assets/widgets.js?v=20261129c"></script>
 </body>
 </html>
