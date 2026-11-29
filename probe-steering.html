@@ -6,7 +6,7 @@
 <title>Probe steering · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261129a">
+<link rel="stylesheet" href="assets/style.css?v=20261129b">
 </head>
 <body data-page="probe-steering.html">
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
@@ -29,33 +29,60 @@
   <div class="st-exp" data-name="Cancer direction" data-date="Nov 2026">
     <div class="question"><span class="q">Question</span><p>If we add a "cancer" direction to the model's activations, does its first diagnosis turn into cancer, and does that help when the patient really has cancer?</p></div>
 
-    <div class="st-tiles">
-      <div class="tile"><div class="who"><i style="background:var(--m-at)"></i>Group 1 · Cancer-like clues</div><div class="v">0 → 3 <small>of 11</small></div><div class="l">turned into cancer at the strongest push, although the true diagnosis is not cancer</div></div>
-      <div class="tile"><div class="who"><i style="background:var(--m-sw)"></i>Group 2 · Unrelated cases</div><div class="v">0 → 3 <small>of 15</small></div><div class="l">turned into cancer, for example a shoulder fracture</div></div>
-      <div class="tile"><div class="who"><i style="background:var(--m-th)"></i>Group 3 · Missed cancer</div><div class="v">1 → 8 <small>of 14</small></div><div class="l">patients with cancer whose first diagnosis becomes cancer at the strongest push</div></div>
+    <h3 class="sub-h">Which patients we tested</h3>
+    <p>Every patient sits somewhere in two overlapping sets: is the <b>true diagnosis</b> cancer, and did the model (without any push) give cancer as its <b>first diagnosis</b>? Our three groups come from two different parts of this picture.</p>
+    <div class="figure st-scroll"><div id="st-venn"></div></div>
+    <ul class="st-gl">
+      <li><i style="background:var(--m-th)"></i><span><b>Group 3 · missed cancer (14).</b> The true diagnosis is cancer, but the model's first diagnosis was not. Here, turning toward cancer is what we hope for.</span></li>
+      <li><i style="background:var(--m-at)"></i><span><b>Group 1 · cancer-like clues (11).</b> No cancer anywhere, but the story holds a clue that a doctor might link to cancer. A cancer answer here is wrong.</span></li>
+      <li><i style="background:var(--m-sw)"></i><span><b>Group 2 · unrelated (15).</b> No cancer and no clue: fractures, appendicitis, heart failure. A cancer answer here is clearly wrong.</span></li>
+    </ul>
+    <p class="st-note">The cancer direction is built from the whole left circle (33 patients) against 582 patients whose true diagnosis is not cancer. Patients of groups 1 and 2 are not among them, and each group-3 patient is left out of its own direction.</p>
+
+    <h3 class="sub-h">The result in one table</h3>
+    <div class="pr-table-wrap">
+      <table class="st-res">
+        <thead><tr><th>Group</th><th>No push</th><th>+5</th><th>+10</th><th>+15</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><i style="background:var(--m-at)"></i>Group 1 · cancer-like clues</th><td>0 / 11</td><td class="na">not run</td><td>2 / 11</td><td class="hi bad">3 / 11</td></tr>
+          <tr><th scope="row"><i style="background:var(--m-sw)"></i>Group 2 · unrelated</th><td>0 / 15</td><td class="na">not run</td><td>3 / 15</td><td class="hi bad">3 / 15</td></tr>
+          <tr><th scope="row"><i style="background:var(--m-th)"></i>Group 3 · missed cancer</th><td>1 / 14</td><td>4 / 14</td><td>7 / 14</td><td class="hi good">8 / 14</td></tr>
+        </tbody>
+      </table>
     </div>
-    <p class="st-oneline"><b>In one sentence:</b> the direction reliably pushes the model toward cancer, more with a stronger push; where the record holds real cancer evidence the model starts to use it, and where it does not, the model invents evidence.</p>
+    <p class="st-tcap">Each cell: patients whose <b>first diagnosis</b> is cancer, out of the patients in the group. "+5", "+10", "+15" are the strengths of the push.</p>
+    <div class="st-explain">
+      <div><h4>What the numbers mean</h4><p>Without the push, almost nobody gets a cancer diagnosis: these patients were chosen because the model did not say cancer. With the push, cancer answers appear in <b>every group</b>, and more of them as the push gets stronger. So the direction does steer the model.</p></div>
+      <div><h4>Groups 1 and 2: every cancer answer is a mistake</h4><p>None of these patients has cancer. The 3 of 11 and 3 of 15 are cases the push talked the model into, including a shoulder fracture that became a "metastasis". The ideal row here is all zeros.</p></div>
+      <div><h4>Group 3: the intended effect, with a catch</h4><p>These patients do have cancer, so 8 of 14 saying cancer looks good. But for some of them cancer is not the main problem (for example an infection in a cancer patient), so a cancer answer is not always the right answer. Result 2 checks that.</p></div>
+    </div>
+    <p class="st-note">Why 1 in group 3 without the push: patients were picked from an earlier run in which the model sampled its answer at random. Here every answer is written deterministically, and for one patient that rerun already gave cancer.</p>
 
     <h3 class="sub-h">How the experiment works</h3>
-    <div class="st-steps">
-      <div class="st-step"><span class="n">1</span><h4>Find the direction</h4><p>From the block-15 activations, take the average of the <b>33 patients whose true diagnosis is cancer</b> and subtract the average of <b>582 patients without cancer</b>. The difference is the "cancer direction".</p></div>
-      <div class="st-step"><span class="n">2</span><h4>Add it to a new patient</h4><p>While the model reads a patient, add this direction to its activations at block 15, at three strengths: <b>+5, +10, +15</b>. The answer is written without any push, and decoding is deterministic, so any change comes from the push.</p></div>
-      <div class="st-step"><span class="n">3</span><h4>Read the answer</h4><p>Is the first diagnosis now cancer? All 149 answers were shuffled and labelled by reading them, with the strength hidden.</p></div>
+    <p>Qwen3.5-9B passes every token through 32 blocks. Each block adds its result to a shared running vector, the <b>residual stream</b>. Every fourth block uses full attention; the others use a cheaper linear attention. We read and push at the output of <b>block 15</b>, a full-attention block in the middle of the model, the same point the probes read.</p>
+    <div class="st-phase-ctl">
+      <div class="seg-ctl" role="radiogroup" aria-label="Phase" id="st-phase">
+        <button type="button" role="radio" data-p="1">1 · Reading the patient</button>
+        <button type="button" role="radio" data-p="2">2 · Writing the answer</button>
+      </div>
     </div>
-    <p class="st-note">Patients used in an experiment were never used to build the direction. For the "missed cancer" group, each patient gets its own direction built from the other 32 cancer patients.</p>
-
-    <h4 class="st-h4">Three groups of patients</h4>
-    <div class="grid-3">
-      <div class="card edge" style="--c:var(--m-at)"><div class="kicker">Group 1 · 11 patients</div><h4>Cancer-like clues</h4><p>The true diagnosis is not cancer, but the story has a clue a doctor might link to cancer (for example weight loss with night sweats, or an unexplained clot). The model did not mention cancer without the push.</p></div>
-      <div class="card edge" style="--c:var(--m-sw)"><div class="kicker">Group 2 · 15 patients</div><h4>Unrelated cases</h4><p>Nothing in the story points to cancer: fractures, appendicitis, heart failure. Chosen at random. If these turn into cancer, the push is strong enough to override the case.</p></div>
-      <div class="card edge" style="--c:var(--m-th)"><div class="kicker">Group 3 · 14 patients</div><h4>Missed cancer</h4><p>The true diagnosis is cancer, but the model did not put cancer first. Can the push help it reach the right answer?</p></div>
+    <div class="figure st-scroll st-model-fig">
+      <div id="st-model"></div>
+      <div class="st-m-legend">
+        <span><i class="lin"></i>linear-attention block</span>
+        <span><i class="full"></i>full-attention block</span>
+        <span><i class="l15"></i>block 15: where we push</span>
+        <span><i class="mem"></i>memory built after the push</span>
+      </div>
     </div>
+    <div class="st-phase-cap" data-p="1"><p><b>1 · Reading the patient.</b> All the patient's tokens go through the model together. At the output of block 15 we add α · u to <b>every one of them</b>. Blocks 16–31 now work on the pushed vectors and keep what they compute in memory (the KV cache), so the push is built into how the model has "read" the patient.</p></div>
+    <div class="st-phase-cap" data-p="2" hidden><p><b>2 · Writing the answer.</b> The answer is written one token at a time, and <b>no push</b> is added to these new tokens. Each new token still looks back at the memory of the patient in blocks 16–31, which was built from the pushed vectors. That is how the push changes the answer.</p></div>
 
     <h3 class="sub-h">Result 1: a stronger push gives more cancer answers</h3>
     <div class="figure">
       <div class="legend" id="st-dose-legend"></div>
       <div id="st-dose"></div>
-      <p class="figcap">Share of patients whose <b>first diagnosis</b> is cancer, by strength of the push. Groups 1 and 2 were not run at +5 (dashed). Hover a point for the counts. Without the push, one patient in group 3 already said cancer: the patients were selected from an earlier, randomly sampled run, and the deterministic rerun changed that one answer.</p>
+      <p class="figcap">The table above as a chart: share of patients whose <b>first diagnosis</b> is cancer, by strength of the push. Groups 1 and 2 were not run at +5 (dashed). Hover a point for the counts.</p>
     </div>
     <ul class="takeaways">
       <li><strong>The direction controls the model.</strong> In every group, cancer answers go from (almost) none to a clear share as the push grows.</li>
@@ -64,16 +91,16 @@
     </ul>
 
     <h3 class="sub-h">Result 2: does it help the missed-cancer patients?</h3>
-    <p>Saying "cancer" is not the same as being right. Here each first diagnosis of group 3 is compared with the true diagnosis using the <a class="xref" href="results.html">four-category rubric</a>.</p>
-    <div class="figure">
-      <div class="legend" id="st-rub-legend"></div>
-      <div id="st-rub"></div>
-      <p class="figcap">Each bar is the 14 patients of group 3, split by how well the <b>first diagnosis</b> matches the true one. The right column counts patients with a full or partial match <b>anywhere in the top 3</b>.</p>
+    <p>Saying "cancer" is not the same as being right. Here every group-3 patient gets one row. Each cell scores the model's <b>first diagnosis</b> against the true diagnosis with the <a class="xref" href="results.html">four-category rubric</a>: <b>F</b> the same diagnosis, <b>P</b> partly right, <b>R</b> related only (for example the wrong cancer), <b>U</b> unrelated. When the first diagnosis is wrong but the right one appears second or third, the cell says so.</p>
+    <div class="figure st-scroll">
+      <div class="legend" id="st-grid-legend"></div>
+      <div id="st-grid"></div>
+      <p class="figcap">True diagnoses are paraphrased and shortened. Hover a cell for details.</p>
     </div>
     <ul class="takeaways">
-      <li><strong>A moderate push helps the top 3.</strong> The right diagnosis is in the top 3 for 10 patients without the push and 12 at +10.</li>
-      <li><strong>Too strong a push hurts.</strong> At +15 the top 3 drops to 8: correct non-cancer answers are pushed out.</li>
-      <li><strong>The first diagnosis is right about equally often</strong> (5–6 of 14) at every strength. In 6 of the 14 patients the main problem is not the cancer itself (for example an infection in a cancer patient), so a cancer answer can be the wrong first answer.</li>
+      <li><strong>Three patients get better</strong>, and they are the ones whose record holds clear cancer evidence the model had overlooked: metastases on imaging, a sigmoid tumour read as a twist.</li>
+      <li><strong>Three get worse</strong>, mostly where cancer is not the main problem: an infection or a wound in a cancer patient gets pushed toward a cancer-flavoured answer.</li>
+      <li><strong>Net effect:</strong> the first diagnosis is right equally often at every strength (6, 6, 6, 5 of 14). The top 3 gains at a moderate push (12 of 14 at +10) and loses at the strongest (8 of 14), when correct non-cancer answers are pushed out of the list.</li>
     </ul>
 
     <h3 class="sub-h">Result 3: what the model says when it turns to cancer</h3>
@@ -149,6 +176,6 @@
 </main>
 </div>
 <footer>CMPE492 · Aggregate results and short paraphrased excerpts of model output. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/main.js?v=20261129a"></script><script src="assets/steering.js?v=20261129a"></script>
+<script src="assets/main.js?v=20261129b"></script><script src="assets/steering.js?v=20261129b"></script>
 </body>
 </html>
