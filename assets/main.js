@@ -9,6 +9,7 @@ const SECTIONS = [
   { group: "main",  file: "results.html",     num: "02", short: "Rubric & accuracy",     title: "Rubric, accuracy and comparisons", blurb: "The four-category rubric, Top-1 / Top-3 success, and a tool to compare any two methods.", color: "var(--m-sw)" },
   { group: "main",  file: "probe-results.html", num: "03", parent: "03 · Probes", short: "Results", title: "Probes: results", blurb: "Choose a target, setup and token, and see what a linear probe reads from the activations, next to its checks.", color: "var(--m-at)" },
   { group: "main",  file: "probe-summary.html", num: "03", parent: "03 · Probes", short: "Summary", title: "Probes: summary", blurb: "Every probe in two tables, with what the numbers do and do not show.", color: "var(--m-at)" },
+  { group: "main",  file: "probe-steering.html", num: "03", parent: "03 · Probes", short: "Steering", title: "Probes: steering", blurb: "Push the model along the probe's cancer direction and see whether its diagnosis changes.", color: "var(--m-at)" },
   { group: "main",  file: "sae.html",         num: "03", short: "SAE",                   title: "SAE", blurb: "Why the model fails, what moves its decisions, and which SAE features track diseases.", color: "var(--m-th)" },
   { group: "main",  file: "lens.html",        num: "04", short: "Lens",                  title: "Reading the layers with a lens",   blurb: "When and where a diagnosis concept appears inside the model.", color: "var(--m-at)" },
   { group: "main",  file: "causal.html",      num: "05", short: "Causal framework",      title: "A causal framework for our claims", blurb: "Placing every finding on Pearl's ladder, and what it takes to climb.", color: "var(--l3)" },
@@ -49,7 +50,7 @@ function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
     }
     html += `<div class="toc-title">${GROUPS[g].title}${GROUPS[g].sub ? ` <em>${GROUPS[g].sub}</em>` : ""}</div><ol>${items}</ol>`;
   }
-  html += `<div class="privacy-note">No patient-level data on this site. Numbers are aggregates; every example is synthetic.</div>`;
+  html += `<div class="privacy-note">No patient identifiers on this site. Numbers are aggregates; examples are synthetic, except short paraphrased excerpts of model reasoning on the Steering page.</div>`;
   toc.innerHTML = html;
 })();
 
