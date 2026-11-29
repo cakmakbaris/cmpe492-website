@@ -6,7 +6,7 @@
 <title>Stepwise · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261129c">
+<link rel="stylesheet" href="assets/style.css?v=20261129d">
 </head>
 <body data-page="structure-stepwise.html">
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
@@ -55,16 +55,6 @@
     </ol>
   </div>
 
-  <h3>Settings shared by all three variants</h3>
-  <div class="sw-shared">
-    <div><b>Model</b><span>Qwen3.5-9B, 4-bit (NF4)</span></div>
-    <div><b>Thinking</b><span>off</span></div>
-    <div><b>Decoding</b><span>sampled: temperature 1.0, top-p 0.95, top-k 20, presence penalty 1.5</span></div>
-    <div><b>Output</b><span>JSON forced by a schema; only catalog test IDs allowed</span></div>
-    <div><b>Limits</b><span>at most 4 rounds and 3 tests per round</span></div>
-    <div><b>Patients</b><span>679 eligible, each run once</span></div>
-  </div>
-
   <h3>Three ways to remember earlier rounds</h3>
   <p>When round 2 starts, what does the model know about round 1? It always gets the new results. The variants differ in whether, and how, it also sees <b>its own earlier answer</b>: the diagnoses it ranked, why, and which tests it asked for.</p>
   <div id="sw-page">
@@ -107,6 +97,17 @@
       <p class="figcap">Messages are shown with line breaks for reading; the model receives the JSON on one line. Results that are new in this round are highlighted.</p>
     </div>
   </div>
+  <details class="prompt sw-settings" style="margin-top:22px"><summary>Setting details</summary>
+    <p class="sw-settings-h">Shared by all three variants</p>
+    <ul class="sw-kv">
+      <li><b>Model:</b> Qwen3.5-9B, 4-bit (NF4)</li>
+      <li><b>Thinking:</b> off</li>
+      <li><b>Decoding:</b> sampled: temperature 1.0, top-p 0.95, top-k 20, presence penalty 1.5</li>
+      <li><b>Output:</b> JSON forced by a schema; only catalog test IDs allowed</li>
+      <li><b>Limits:</b> at most 4 rounds and 3 tests per round</li>
+      <li><b>Patients:</b> 679 eligible, each run once</li>
+    </ul>
+  </details>
   <p class="figcap" style="margin-top:22px">Part of LLM structure. The other setup: <a class="xref" href="structure-baseline.html">All tests at once</a>.</p>
 </section>
 </main>

@@ -758,10 +758,10 @@ pre.code mark { background: color-mix(in srgb, var(--m-th) 22%, transparent); co
 .figcap.fig-note { font-size: 12.5px; margin-top: 4px; }
 
 /* ---------- Stepwise variants ---------- */
-.sw-shared { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 10px 0 6px; }
-.sw-shared > div { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
-.sw-shared b { display: block; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
-.sw-shared span { font-size: 14px; color: var(--ink); }
+.sw-settings-h { margin: 12px 14px 4px; font-size: 13px; color: var(--muted); }
+.sw-kv { list-style: none; margin: 0; padding: 0 14px 12px; font-size: 14px; color: var(--ink-2); }
+.sw-kv li { padding: 3px 0; }
+.sw-kv b { color: var(--ink); font-weight: 600; }
 .sw-pick { margin: 16px 0 12px; }
 .sw-card { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--m-sw); border-radius: var(--radius); padding: 16px 18px; }
 .sw-card h4 { margin: 0 0 6px; font-size: 17px; }
@@ -789,4 +789,3 @@ pre.code mark { background: color-mix(in srgb, var(--m-th) 22%, transparent); co
 .sw-msg-h { font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; padding: 5px 10px; color: var(--ink-2); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
 .sw-msg.assistant .sw-msg-h { background: color-mix(in srgb, var(--m-sw) 14%, var(--surface)); }
 .sw-msg pre.code { border-radius: 0; }
-@media (max-width: 760px) { .sw-shared { grid-template-columns: 1fr 1fr; } }
