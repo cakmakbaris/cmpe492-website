@@ -1,10 +1,13 @@
-// Probe pages: the explorer on probe-results.html and the tables on probe-summary.html.
+// Probe page (probe-results.html): one table per experiment, a detail panel for the chosen cell, and the first-design table.
 // Data: assets/probe-data.js (PROBE_SPLIT, PROBE_BALANCED) and assets/probe-coarse.js (PROBE_COARSE). Aggregates only.
+// Shown: the balanced 5 repeats × 5 folds design with the input-average token. Last-token and thinking-run reference
+// results stay in the data files but are not shown (input average wins 53 of 54 comparisons; thinking = All-tests for reference).
 (function () {
   const RUN_NAME = { all_tests: "All-tests", thinking: "All-tests + thinking", stepwise: "Stepwise (results only)" };
   const TARGET_NAME = { ref_cancer: "Cancer", ref_infection: "Infection", success: "Answer correct" };
   const POS_NAME = { input_mean: "Input average", last_input: "Last input token" };
-  const SET_NAME = { baseline: "All-tests", thinking: "All-tests + thinking", stepwise_all: "Stepwise · all calls", stepwise_final: "Stepwise · final calls" };
+  const SET_NAME = { baseline: "All-tests", thinking: "All-tests + thinking", stepwise_all: "Stepwise · all rounds", stepwise_final: "Stepwise · final rounds" };
+  const REF_RUNS = { all_tests: "All-tests", stepwise: "Stepwise (results only)" };
   const CAT_NAME = {
     cause: { CAN: "Cancer / mass", INF: "Infection", TRA: "Trauma / fracture", VAS: "Vascular", INFL: "Inflammatory", MET: "Metabolic / toxic",
              STR: "Structural / organ failure", FUN: "Functional / psychiatric", OTH: "Other" },
@@ -14,202 +17,151 @@
   const CAT_ORDER = { cause: ["INF", "VAS", "STR", "TRA", "MET", "FUN", "CAN", "INFL", "OTH"], system: ["GI", "NEU", "CV", "MSK", "REN", "RES", "SKN", "END", "HEM", "OBG", "PSY", "SYS", "OTH"] };
   const f3 = v => (v === null || v === undefined || Number.isNaN(v)) ? "–" : v.toFixed(3).replace(/^0\./, ".").replace(/^-0\./, "−.");
   const pct = v => (v === null || v === undefined) ? "–" : (v * 100).toFixed(1) + "%";
-  const sd = v => (v === null || v === undefined) ? "" : ` ± ${(v * 100).toFixed(1)}`;
   const pts = v => `${v >= 0 ? "+" : "−"}${Math.abs(v * 100).toFixed(1)}`;
-  const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
   const coarse = typeof PROBE_COARSE !== "undefined" ? PROBE_COARSE : [];
 
   function seg(options, value) {
     return `<div class="seg-ctl" role="radiogroup">` + options.map(o =>
-      `<button type="button" role="radio" data-v="${o.v}" aria-checked="${o.v === value}"${o.off ? ` disabled data-tip="${esc(o.tip || "Not measured for this setup")}"` : ""}>${esc(o.label)}</button>`).join("") + `</div>`;
+      `<button type="button" role="radio" data-v="${o.v}" aria-checked="${o.v === value}">${esc(o.label)}</button>`).join("") + `</div>`;
   }
 
-  // ---------- Explorer ----------
-  const root = document.getElementById("probe-explorer");
+  // One cell record: { label, meta, unit, probe, control, keywords, length, clean? }
+  function refCell(run, target) {
+    const d = PROBE_BALANCED.find(r => r.run === run && r.target === target && r.position === "input_mean");
+    const n = d.probe.n[0], pos = d.probe.positives[0];
+    let clean = "";
+    if (d.clean) {
+      const cp = d.clean.positives.reduce((a, b) => a + b, 0) / d.clean.positives.length;
+      const cn = d.clean.n.reduce((a, b) => a + b, 0) / d.clean.n.length;
+      clean = `Clean subset (no giveaway word; about ${Math.round(cn)} patients and ${Math.round(cp)} positives per repeat): AUROC ${f3(d.clean.auroc)}, recall ${pct(d.clean.recall)}${cp < 8 ? ", too few positives to interpret" : ""}.`;
+    }
+    return { label: `True diagnosis is ${TARGET_NAME[target].toLowerCase()} · ${REF_RUNS[run]}`,
+             meta: `${n} patients per repeat: all ${pos} whose true diagnosis is ${TARGET_NAME[target].toLowerCase()}, and ${n - pos} others drawn at random.`,
+             unit: "Counts summed over the 5 repeats (each patient appears once per repeat).",
+             probe: d.probe, control: d.control, keywords: d.keywords, length: d.length, clean };
+  }
+
+  function modelCell(set, axis, cat) {
+    const d = coarse.find(r => r.set === set && r.axis === axis && r.category === cat);
+    if (!d) return null;
+    const half = d.n_per_repeat / 2;
+    return { label: `Model's diagnosis is ${CAT_NAME[axis][cat].toLowerCase()} · ${SET_NAME[set]}`,
+             meta: `${d.n_per_repeat} answers per repeat: all ${half} where the model's first diagnosis is ${esc(CAT_NAME[axis][cat].toLowerCase())} (from ${d.positive_patients} patients), and ${half} others drawn at random.` +
+                   (set.startsWith("stepwise") ? " Each round is one answer; all rounds of a patient stay in the same fold." : ""),
+             unit: "Counts summed over the 5 repeats.",
+             probe: d.input_mean, control: d.input_mean.control, keywords: d.keywords, length: d.length, clean: "" };
+  }
+
+  // ---------- Main view ----------
+  const root = document.getElementById("probe-view");
   if (root) {
-    const st = { kind: "reference", target: "ref_cancer", design: "balanced", run: "all_tests", axis: "cause", category: "CAN", set: "baseline",
-                 position: "input_mean", threshold: "05" };
-    const ctlBox = root.querySelector(".pr-ctls");
+    const st = { kind: "reference", axis: "cause", pick: "ref|all_tests|ref_cancer" };
+    const ctl = root.querySelector(".pr-ctls"), tableBox = root.querySelector(".pr-tablebox"), detail = root.querySelector(".pr-out");
 
-    function available(set, axis) { return coarse.filter(r => r.set === set && r.axis === axis).map(r => r.category); }
-
-    function fix() {
-      if (st.kind === "correct") st.design = "split";
-      if (st.kind === "model") {
-        const cats = available(st.set, st.axis);
-        if (!cats.includes(st.category)) st.category = CAT_ORDER[st.axis].find(c => cats.includes(c));
-      }
-      if (st.design !== "split") st.threshold = "05";
+    function heatTd(key, c, extraTip) {
+      if (!c) return `<td class="pr-heat-none" data-tip="${esc(extraTip || "Fewer than 40 patients in this setup, so no probe was trained")}">–</td>`;
+      const a = c.probe.accuracy, g = a - c.keywords.accuracy, level = Math.max(0, Math.min(1, (a - 0.5) / 0.45));
+      return `<td class="pr-heat pr-pick${key === st.pick ? " on" : ""}" style="--lvl:${level.toFixed(2)}" data-key="${key}" tabindex="0" role="button" aria-pressed="${key === st.pick}"` +
+        ` data-tip="${esc(`Accuracy ${pct(a)} · keywords ${pct(c.keywords.accuracy)} · random labels ${pct(c.control.accuracy)} · click for details`)}">` +
+        `<b>${pct(a)}</b><small class="${g < 0 ? "neg" : ""}">${pts(g)} vs words</small></td>`;
     }
 
-    function controls() {
-      fix();
-      const row = (label, name, opts, value) => `<div class="opt"><span>${label}</span><div data-ctl="${name}">${seg(opts, value)}</div></div>`;
-      let html = `<div class="controls">` + row("What is predicted", "kind", [
-        { v: "reference", label: "Reference diagnosis" }, { v: "model", label: "Model's diagnosis" }, { v: "correct", label: "Answer correct" }], st.kind) + `</div>`;
-      html += `<div class="controls">`;
+    function cellOf(key) {
+      const [k, a, b, c] = key.split("|");
+      return k === "ref" ? refCell(a, b) : modelCell(a, b, c);
+    }
+
+    function render() {
+      let html = `<div class="controls"><div class="opt"><span>Probe predicts</span><div data-ctl="kind">` +
+        seg([{ v: "reference", label: "A · True diagnosis" }, { v: "model", label: "B · Model's own diagnosis" }], st.kind) + `</div></div>`;
+      if (st.kind === "model") html += `<div class="opt"><span>Grouped by</span><div data-ctl="axis">` +
+        seg([{ v: "cause", label: "Cause" }, { v: "system", label: "Organ system" }], st.axis) + `</div></div>`;
+      ctl.innerHTML = html + `</div>`;
+
+      let t;
       if (st.kind === "reference") {
-        html += row("Target", "target", [{ v: "ref_cancer", label: "Cancer" }, { v: "ref_infection", label: "Infection" }], st.target);
-        html += row("Design", "design", [{ v: "balanced", label: "Balanced · 5×5 CV" }, { v: "split", label: "Full data · 70/30" }], st.design);
-        html += row("Setup", "run", Object.keys(RUN_NAME).map(v => ({ v, label: RUN_NAME[v] })), st.run);
-      } else if (st.kind === "model") {
-        html += row("Axis", "axis", [{ v: "cause", label: "Cause" }, { v: "system", label: "Organ system" }], st.axis);
-        html += row("Setup", "set", Object.keys(SET_NAME).map(v => ({ v, label: SET_NAME[v] })), st.set);
-        html += `</div><div class="controls">`;
-        const cats = available(st.set, st.axis);
-        html += row("Category", "category", CAT_ORDER[st.axis].filter(c => coarse.some(r => r.axis === st.axis && r.category === c)).map(c => ({
-          v: c, label: CAT_NAME[st.axis][c], off: !cats.includes(c), tip: "Fewer than 40 patients in this setup, so no probe was trained" })), st.category);
+        const runs = Object.keys(REF_RUNS);
+        t = `<table class="data pr-table pr-heatmap pr-heat-ref"><thead><tr><th>True diagnosis</th>${runs.map(r => `<th class="num">${REF_RUNS[r]}</th>`).join("")}</tr></thead><tbody>` +
+          ["ref_cancer", "ref_infection"].map(tg => `<tr><td>${TARGET_NAME[tg]}</td>${runs.map(r => heatTd(`ref|${r}|${tg}`, refCell(r, tg))).join("")}</tr>`).join("") +
+          `</tbody></table><p class="pr-tnote">Only cancer and infection have hand-checked labels for the true diagnosis, so these are the only two rows. All-tests + thinking gives the same numbers as All-tests here: the patient text is identical, and the probe reads before anything is generated.</p>`;
       } else {
-        html += row("Setup", "run", Object.keys(RUN_NAME).map(v => ({ v, label: RUN_NAME[v] })), st.run);
+        const sets = Object.keys(SET_NAME), axis = st.axis;
+        const cats = CAT_ORDER[axis].filter(c => coarse.some(r => r.axis === axis && r.category === c));
+        t = `<table class="data pr-table pr-heatmap"><thead><tr><th>${axis === "cause" ? "Cause" : "Organ system"}</th>${sets.map(s => `<th class="num">${SET_NAME[s]}</th>`).join("")}</tr></thead><tbody>` +
+          cats.map(c => `<tr><td>${CAT_NAME[axis][c]}</td>${sets.map(s => heatTd(`model|${s}|${axis}|${c}`, modelCell(s, axis, c))).join("")}</tr>`).join("") +
+          `</tbody></table><p class="pr-tnote">Every answer of the model got one cause and one organ-system label, so any category can be probed. A dash means fewer than 40 patients had that category in that setup, too few to train on.</p>`;
       }
-      html += `</div><div class="controls">` + row("Token", "position", Object.keys(POS_NAME).map(v => ({ v, label: POS_NAME[v] })), st.position);
-      if (st.design === "split" && st.kind !== "model")
-        html += row("Threshold", "threshold", [{ v: "05", label: "0.5" }, { v: "train", label: "Chosen on train" }], st.threshold);
-      ctlBox.innerHTML = html + `</div>`;
+      tableBox.innerHTML = t;
+      drawDetail();
     }
 
-    ctlBox.addEventListener("click", e => {
-      const b = e.target.closest("button");
-      if (!b || b.disabled) return;
-      const name = b.closest("[data-ctl]").dataset.ctl;
-      st[name] = b.dataset.v;
-      controls(); draw();
-    });
-
-    function tile(label, value, note, tip) {
-      return `<div class="tile pr-tile"${tip ? ` data-tip="${esc(tip)}"` : ""}><div class="v">${value}</div><div class="l">${label}</div>${note ? `<div class="pr-note">${note}</div>` : ""}</div>`;
-    }
-
-    function matrix(c, unit) {
-      const [tp, fp, fn, tn] = c;
-      return `<table class="pr-conf" aria-label="Confusion counts">
-        <tr><th></th><th>Probe says yes</th><th>Probe says no</th></tr>
-        <tr><th>Truly yes</th><td class="ok" data-tip="True positives">${tp}</td><td class="bad" data-tip="False negatives (missed)">${fn}</td></tr>
-        <tr><th>Truly no</th><td class="bad" data-tip="False positives (false alarms)">${fp}</td><td class="ok" data-tip="True negatives">${tn}</td></tr>
-      </table><p class="pr-unit">${unit}</p>`;
-    }
-
-    // Horizontal bars on one 0–1 scale with a reference line; an optional badge above the chart.
-    function bars(title, rows, ref, refLabel, badge) {
-      const W = 560, rowH = 34, left = 170, right = 60, top = 8, h = top + rows.length * rowH + 22;
-      const x = v => left + v * (W - left - right);
-      let s = `<svg viewBox="0 0 ${W} ${h}" role="img" aria-label="${esc(title)}">`;
-      for (const t of [0, .25, .5, .75, 1]) s += `<line x1="${x(t)}" x2="${x(t)}" y1="${top}" y2="${h - 18}" class="pr-grid"/><text x="${x(t)}" y="${h - 4}" text-anchor="middle" class="pr-axis">${t}</text>`;
+    function drawDetail() {
+      const c = cellOf(st.pick);
+      if (!c) { detail.innerHTML = ""; return; }
+      const p = c.probe, gain = p.accuracy - c.keywords.accuracy;
+      const [tp, fp, fn, tn] = p.confusion;
+      const tile = (label, value, note, tip) => `<div class="tile pr-tile" data-tip="${esc(tip)}"><div class="v">${value}</div><div class="l">${label}</div><div class="pr-note">${note}</div></div>`;
+      const W = 560, rowH = 32, left = 170, right = 60, top = 8;
+      const rows = [{ label: "Probe (activations)", v: p.accuracy, sd: p.accuracy_sd, main: true },
+                    { label: "Keyword baseline", v: c.keywords.accuracy, sd: c.keywords.accuracy_sd },
+                    { label: "Length baseline", v: c.length.accuracy, sd: c.length.accuracy_sd },
+                    { label: "Random-label control", v: c.control.accuracy, sd: c.control.accuracy_sd }];
+      const h = top + rows.length * rowH + 22, x = v => left + v * (W - left - right);
+      let s = `<svg viewBox="0 0 ${W} ${h}" role="img" aria-label="Accuracy of the probe and its checks">`;
+      for (const v of [0, .25, .5, .75, 1]) s += `<line x1="${x(v)}" x2="${x(v)}" y1="${top}" y2="${h - 18}" class="pr-grid"/><text x="${x(v)}" y="${h - 4}" text-anchor="middle" class="pr-axis">${v * 100}%</text>`;
       rows.forEach((r, i) => {
         const y = top + i * rowH + 6;
-        s += `<text x="${left - 10}" y="${y + 14}" text-anchor="end" class="pr-lab${r.main ? " main" : ""}">${esc(r.label)}</text>`;
-        if (r.v === null || r.v === undefined) { s += `<text x="${left + 6}" y="${y + 14}" class="pr-axis">not measured</text>`; return; }
-        s += `<rect x="${left}" y="${y}" width="${Math.max(2, x(r.v) - left)}" height="20" rx="4" class="${r.main ? "pr-bar-main" : "pr-bar"}" data-tip="${esc(r.label)}: ${f3(r.v)}${r.sd !== undefined && r.sd !== null ? " ± " + f3(r.sd) : ""}"/>`;
-        s += `<text x="${x(r.v) + 6}" y="${y + 14}" class="pr-val">${f3(r.v)}</text>`;
+        s += `<text x="${left - 10}" y="${y + 14}" text-anchor="end" class="pr-lab${r.main ? " main" : ""}">${r.label}</text>` +
+             `<rect x="${left}" y="${y}" width="${Math.max(2, x(r.v) - left)}" height="20" rx="4" class="${r.main ? "pr-bar-main" : "pr-bar"}" data-tip="${esc(`${r.label}: ${pct(r.v)}${r.sd != null ? " ± " + (r.sd * 100).toFixed(1) : ""}`)}"/>` +
+             `<text x="${x(r.v) + 6}" y="${y + 14}" class="pr-val">${pct(r.v)}</text>`;
       });
-      if (ref !== null && ref !== undefined) s += `<line x1="${x(ref)}" x2="${x(ref)}" y1="${top}" y2="${h - 18}" class="pr-ref"/><text x="${x(ref) + 4}" y="${top + 8}" class="pr-reflab">${esc(refLabel)}</text>`;
-      return `<div class="pr-chart"><h4>${esc(title)}${badge ? ` <span class="pr-gain${badge.v < 0 ? " neg" : ""}">${esc(badge.text)}</span>` : ""}</h4>${s}</svg></div>`;
-    }
+      s += `<line x1="${x(.5)}" x2="${x(.5)}" y1="${top}" y2="${h - 18}" class="pr-ref"/><text x="${x(.5) + 4}" y="${top + 8}" class="pr-reflab">chance</text></svg>`;
 
-    function checksBox(rows, metric) {
-      return `<details class="pr-checkbox"><summary>Checks: keyword and length baselines</summary><table class="data pr-table pr-mini"><thead><tr><th>Check</th><th class="num">${metric === "auroc" ? "AUROC" : "Accuracy"}</th><th>What it tells</th></tr></thead><tbody>` +
-        rows.map(r => `<tr><td>${r.label}</td><td class="num">${f3(r.v)}${r.sd !== undefined && r.sd !== null ? `<small> ± ${f3(r.sd)}</small>` : ""}</td><td>${r.what}</td></tr>`).join("") + `</tbody></table></details>`;
-    }
-
-    const KW_WHAT = "A classifier on which words appear in the input text (numbers are not seen), no activations";
-    const LEN_WHAT = "A classifier on input length (and round number for stepwise) only";
-
-    function balancedView(p, control, keywords, length, meta, unit) {
-      const gain = p.accuracy - keywords.accuracy;
-      let html = `<p class="pr-meta">${meta}</p><div class="pr-tiles">` +
+      detail.innerHTML = `<h4 class="pr-dhead">${c.label}</h4><p class="pr-meta">${c.meta} 5 repeats × 5 folds; every case is scored by a probe that never saw it. Threshold 0.5, so guessing scores 50%.</p>` +
+        `<div class="pr-tiles">` +
         tile("Accuracy", pct(p.accuracy), `chance 50% · ±${(p.accuracy_sd * 100).toFixed(1)} over repeats`, "Share of cases the probe labels correctly. With balanced classes, guessing gives 50%.") +
         tile("Precision", pct(p.precision), "of its 'yes' calls, correct", "When the probe says yes, how often it is right.") +
         tile("Recall", pct(p.recall), "of true cases, found", "Of the cases that truly are positive, how many the probe finds.") +
-        tile("AUROC", f3(p.auroc), "ranking quality · 0.5 = chance", "Chance that a random positive case scores higher than a random negative one.") + `</div>`;
-      html += `<div class="pr-grid2"><div>${matrix(p.confusion, unit)}</div><div>` +
-        bars("Accuracy: probe vs random labels", [
-          { label: "Probe (activations)", v: p.accuracy, sd: p.accuracy_sd, main: true },
-          { label: "Random-label control", v: control.accuracy, sd: control.accuracy_sd }], 0.5, "chance",
-          { v: gain, text: `${pts(gain)} pts over keywords` }) +
-        checksBox([{ label: "Keyword baseline", v: keywords.accuracy, sd: keywords.accuracy_sd, what: KW_WHAT },
-                   { label: "Length baseline", v: length.accuracy, sd: length.accuracy_sd, what: LEN_WHAT }], "accuracy") + `</div></div>`;
-      const note = `The probe is <b>${Math.abs(gain * 100).toFixed(1)} points ${gain >= 0 ? "above" : "below"}</b> the keyword baseline and <b>${((p.accuracy - control.accuracy) * 100).toFixed(1)} points</b> above the random-label control. ` +
-        (gain >= 0.05 ? "The activations carry something the input words alone do not give a simple classifier." : "Most of what the probe reads is also in the input words.");
-      return [html, note];
+        tile("AUROC", f3(p.auroc), "ranking quality · 0.5 = chance", "Chance that a random positive case scores higher than a random negative one.") + `</div>` +
+        `<div class="pr-grid2"><div><table class="pr-conf" aria-label="Confusion counts"><tr><th></th><th>Probe says yes</th><th>Probe says no</th></tr>` +
+        `<tr><th>Truly yes</th><td class="ok" data-tip="True positives">${tp}</td><td class="bad" data-tip="False negatives (missed)">${fn}</td></tr>` +
+        `<tr><th>Truly no</th><td class="bad" data-tip="False positives (false alarms)">${fp}</td><td class="ok" data-tip="True negatives">${tn}</td></tr></table><p class="pr-unit">${c.unit}</p></div>` +
+        `<div class="pr-chart"><h4>Accuracy: probe vs its checks <span class="pr-gain${gain < 0 ? " neg" : ""}">${pts(gain)} pts over keywords</span></h4>${s}</div></div>` +
+        `<p class="pr-read">The probe is <b>${Math.abs(gain * 100).toFixed(1)} points ${gain >= 0 ? "above" : "below"}</b> the keyword baseline and <b>${((p.accuracy - c.control.accuracy) * 100).toFixed(1)} points</b> above the random-label control. ` +
+        (gain >= 0.05 ? "The activations carry something the input words alone do not give a simple classifier." : "Most of what the probe reads is also in the input words.") +
+        (c.clean ? ` <span class="pr-clean">${c.clean}</span>` : "") + `</p>`;
     }
 
-    function draw() {
-      const out = root.querySelector(".pr-out");
-      let html = "", note = "";
-      if (st.kind === "model") {
-        const d = coarse.find(r => r.set === st.set && r.axis === st.axis && r.category === st.category);
-        const p = d[st.position], half = d.n_per_repeat / 2, cat = CAT_NAME[st.axis][st.category];
-        const meta = `${d.n_per_repeat} calls per repeat: ${half} where the model's first diagnosis is <b>${esc(cat.toLowerCase())}</b> (from ${d.positive_patients} patients) and ${half} others drawn at random · ` +
-          `${st.set.startsWith("stepwise") ? "each round is a call; all calls of a patient stay in one fold · " : ""}5 repeats × 5 folds · threshold 0.5`;
-        [html, note] = balancedView(p, p.control, d.keywords, d.length, meta, "Counts summed over the 5 repeats.");
-        note += ` <span class="pr-clean">Target: the category of the model's own first diagnosis, read from the activations before the answer is written.</span>`;
-      } else if (st.design === "balanced" && st.kind === "reference") {
-        const d = PROBE_BALANCED.find(r => r.run === st.run && r.target === st.target && r.position === st.position);
-        const n = d.probe.n[0], pos = d.probe.positives[0];
-        const meta = `${n} patients per repeat (${pos} with ${TARGET_NAME[st.target].toLowerCase()}, ${n - pos} without, drawn at random) · 5 repeats × 5 folds · every patient scored by a probe that never saw it · threshold 0.5`;
-        [html, note] = balancedView(d.probe, d.control, d.keywords, d.length, meta, "Counts summed over the 5 repeats (each patient appears once per repeat).");
-        if (d.clean) {
-          const cp = d.clean.positives.reduce((a, b) => a + b, 0) / d.clean.positives.length, cn = d.clean.n.reduce((a, b) => a + b, 0) / d.clean.n.length;
-          note += ` <span class="pr-clean">Clean subset (no giveaway word, about ${Math.round(cn)} patients and ${Math.round(cp)} positives per repeat): AUROC ${f3(d.clean.auroc)}, recall ${pct(d.clean.recall)}${cp < 8 ? " — too few positives to interpret" : ""}.</span>`;
-        }
-      } else {
-        const target = st.kind === "correct" ? "success" : st.target;
-        const d = PROBE_SPLIT.find(r => r.run === st.run && r.target === target && r.position === st.position);
-        const t = d.test, k = st.threshold === "train" ? "train" : "05";
-        const acc = t["accuracy_" + k], conf = t["confusion_" + k], gain = t.auroc - d.keywords.auroc;
-        html += `<p class="pr-meta">Trained on ${d.train_n} patients (${d.train_positives} positive), tested once on ${t.n} held-out patients (${t.positives} positive) · threshold ${k === "05" ? "0.5" : f3(t.threshold_train) + " (chosen on train)"}</p>`;
-        html += `<div class="pr-tiles">` +
-          tile("Accuracy", pct(acc), `always-majority guess: ${pct(t.majority_accuracy)}`, "Share of test patients labelled correctly. Compare with always guessing the larger class.") +
-          tile("Balanced accuracy", pct(t["balanced_accuracy_" + k]), "mean of recall on each class", "Average of the hit rate on positives and on negatives; 50% = chance even when classes are unequal.") +
-          tile("Precision", pct(t["precision_" + k]), "of its 'yes' calls, correct", "When the probe says yes, how often it is right.") +
-          tile("Recall", pct(t["recall_" + k]), "of true cases, found", "Of the patients who truly have it, how many the probe finds.") +
-          tile("AUROC", f3(t.auroc), `95% CI ${f3(t.auroc_low)}–${f3(t.auroc_high)}`, "Chance that a random positive patient scores higher than a random negative one.") + `</div>`;
-        html += `<div class="pr-grid2"><div>${matrix(conf, "Held-out test patients.")}</div><div>` +
-          bars("AUROC: probe vs random labels", [
-            { label: "Probe (activations)", v: t.auroc, main: true },
-            { label: "Random-label control", v: d.control_auroc, sd: d.control_auroc_sd }], 0.5, "chance",
-            { v: gain, text: `${gain >= 0 ? "+" : "−"}${Math.abs(gain).toFixed(3)} AUROC over keywords` }) +
-          checksBox([{ label: "Keyword baseline", v: d.keywords.auroc, what: KW_WHAT },
-                     { label: "Length baseline", v: d.length.auroc, what: LEN_WHAT },
-                     { label: "Keyword baseline (accuracy)", v: d.keywords["accuracy_" + k], what: "Same classifier, accuracy at this threshold" }], "auroc") + `</div></div>`;
-        const lift = (acc - t.majority_accuracy) * 100;
-        note = `Accuracy is <b>${lift >= 0 ? "+" : "−"}${Math.abs(lift).toFixed(1)} points</b> against always guessing the larger class. ` +
-          (t.positives / t.n < 0.15 ? "With so few positive patients, accuracy says little: a probe that never says yes already scores high. That is why we re-ran this target on balanced sets." : "");
-        if (d.clean.n) note += ` <span class="pr-clean">Clean subset: ${d.clean.n} test patients, ${d.clean.positives} positive${d.clean.positives === 1 ? "" : "s"}${d.clean.auroc !== null && d.clean.positives >= 5 ? `; AUROC ${f3(d.clean.auroc)} (keywords ${f3(d.clean.keywords_auroc)})` : " — not enough positives to measure"}.</span>`;
-      }
-      out.innerHTML = html + `<p class="pr-read">${note}</p>`;
-    }
-    controls();
-    draw();
+    ctl.addEventListener("click", e => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      st[b.closest("[data-ctl]").dataset.ctl] = b.dataset.v;
+      if (st.kind === "reference" && !st.pick.startsWith("ref")) st.pick = "ref|all_tests|ref_cancer";
+      if (st.kind === "model" && !st.pick.startsWith(`model|`) || (st.kind === "model" && st.pick.split("|")[2] !== st.axis))
+        st.pick = st.axis === "cause" ? "model|baseline|cause|CAN" : "model|baseline|system|GI";
+      render();
+    });
+    const choose = e => {
+      const td = e.target.closest("td.pr-pick");
+      if (!td) return;
+      st.pick = td.dataset.key;
+      render();
+      detail.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    };
+    tableBox.addEventListener("click", choose);
+    tableBox.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(e); } });
+    render();
   }
 
-  // ---------- Summary tables ----------
-  const balEl = document.getElementById("probe-table-balanced");
-  if (balEl) {
-    balEl.innerHTML = `<table class="data pr-table"><thead><tr><th>Target</th><th>Setup</th><th>Token</th><th class="num">Accuracy</th><th class="num">Over keywords</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">AUROC</th><th class="num">Random-label</th></tr></thead><tbody>` +
-      PROBE_BALANCED.map(r => `<tr${r.position === "input_mean" ? ' class="pr-best"' : ""}><td>${TARGET_NAME[r.target]}</td><td>${RUN_NAME[r.run]}</td><td>${POS_NAME[r.position]}</td>` +
-        `<td class="num"><b>${pct(r.probe.accuracy)}</b><small>${sd(r.probe.accuracy_sd)}</small></td><td class="num">${pts(r.probe.accuracy - r.keywords.accuracy)}</td><td class="num">${pct(r.probe.precision)}</td><td class="num">${pct(r.probe.recall)}</td><td class="num">${f3(r.probe.auroc)}</td>` +
-        `<td class="num">${pct(r.control.accuracy)}</td></tr>`).join("") + `</tbody></table>`;
-  }
+  // ---------- First design: full data, one 70/30 split (input average) ----------
   const splitEl = document.getElementById("probe-table-split");
   if (splitEl) {
-    splitEl.innerHTML = `<table class="data pr-table"><thead><tr><th>Target</th><th>Setup</th><th>Token</th><th class="num">Accuracy</th><th class="num">Majority guess</th><th class="num">Balanced acc.</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">AUROC [95% CI]</th><th class="num">Random-label AUROC</th><th class="num">Keyword AUROC</th></tr></thead><tbody>` +
-      PROBE_SPLIT.map(r => { const t = r.test; return `<tr${r.position === "input_mean" ? ' class="pr-best"' : ""}><td>${TARGET_NAME[r.target]}</td><td>${RUN_NAME[r.run]}</td><td>${POS_NAME[r.position]}</td>` +
-        `<td class="num"><b>${pct(t.accuracy_05)}</b></td><td class="num">${pct(t.majority_accuracy)}</td><td class="num">${pct(t.balanced_accuracy_05)}</td><td class="num">${pct(t.precision_05)}</td><td class="num">${pct(t.recall_05)}</td>` +
-        `<td class="num">${f3(t.auroc)} <small>[${f3(t.auroc_low)}, ${f3(t.auroc_high)}]</small></td><td class="num">${f3(r.control_auroc)}</td><td class="num">${f3(r.keywords.auroc)}</td></tr>`; }).join("") + `</tbody></table>`;
-  }
-  // Coarse heatmap: category × setup, input average; cell = accuracy and gain over keywords.
-  for (const axis of ["cause", "system"]) {
-    const el = document.getElementById("probe-heat-" + axis);
-    if (!el) continue;
-    const sets = Object.keys(SET_NAME);
-    const cats = CAT_ORDER[axis].filter(c => coarse.some(r => r.axis === axis && r.category === c));
-    const cell = r => {
-      if (!r) return `<td class="pr-heat-none" data-tip="Fewer than 40 patients: no probe">–</td>`;
-      const a = r.input_mean.accuracy, g = a - r.keywords.accuracy, level = Math.max(0, Math.min(1, (a - 0.5) / 0.45));
-      return `<td class="pr-heat" style="--lvl:${level.toFixed(2)}" data-tip="Accuracy ${pct(a)} · keywords ${pct(r.keywords.accuracy)} · random labels ${pct(r.input_mean.control.accuracy)} · ${r.positive_patients} patients"><b>${pct(a)}</b><small class="${g < 0 ? "neg" : ""}">${pts(g)}</small></td>`;
-    };
-    el.innerHTML = `<table class="data pr-table pr-heatmap"><thead><tr><th>${axis === "cause" ? "Cause" : "Organ system"}</th>${sets.map(s => `<th class="num">${SET_NAME[s]}</th>`).join("")}</tr></thead><tbody>` +
-      cats.map(c => `<tr><td>${CAT_NAME[axis][c]}</td>${sets.map(s => cell(coarse.find(r => r.set === s && r.axis === axis && r.category === c))).join("")}</tr>`).join("") + `</tbody></table>`;
+    const order = ["success", "ref_cancer", "ref_infection"];
+    const rows = PROBE_SPLIT.filter(r => r.position === "input_mean").sort((a, b) => order.indexOf(a.target) - order.indexOf(b.target));
+    splitEl.innerHTML = `<table class="data pr-table"><thead><tr><th>Target</th><th>Setup</th><th class="num">Accuracy</th><th class="num">Majority guess</th><th class="num">Recall</th><th class="num">Confusion (TP / FP / FN / TN)</th><th class="num">AUROC [95% CI]</th><th class="num">Keyword AUROC</th><th class="num">Random-label AUROC</th></tr></thead><tbody>` +
+      rows.map(r => { const t = r.test, c = t.confusion_05; return `<tr><td>${TARGET_NAME[r.target]}</td><td>${RUN_NAME[r.run]}</td>` +
+        `<td class="num"><b>${pct(t.accuracy_05)}</b></td><td class="num">${pct(t.majority_accuracy)}</td><td class="num">${pct(t.recall_05)}</td><td class="num">${c.join(" / ")}</td>` +
+        `<td class="num">${f3(t.auroc)} <small>[${f3(t.auroc_low)}, ${f3(t.auroc_high)}]</small></td><td class="num">${f3(r.keywords.auroc)}</td><td class="num">${f3(r.control_auroc)}</td></tr>`; }).join("") + `</tbody></table>`;
   }
 })();

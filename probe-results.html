@@ -6,7 +6,7 @@
 <title>Probe results · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261129d">
+<link rel="stylesheet" href="assets/style.css?v=20261130a">
 </head>
 <body data-page="probe-results.html">
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
@@ -17,42 +17,57 @@
 <main>
 <section class="section">
   <div class="sec-head"><h2>Probes: results</h2></div>
-  <p class="lead-p">A <b>probe</b> is a simple linear classifier trained on the model's internal activations. If a probe can tell, for example, cancer patients from the others, then that information is readable inside the model at that point. This shows that the information is <i>there</i>. It does not show that the model <i>uses</i> it; that needs an intervention, which is planned next.</p>
-  <div class="question"><span class="q">Question</span><p>While reading a patient, does the model hold information about the disease group, or about whether its own answer will be right, that we can read with a straight line?</p></div>
+  <p class="lead-p">A <b>probe</b> is a simple linear classifier trained on the model's internal activations. If a probe can tell, for example, cancer patients from the others, that information is readable inside the model at that point. This shows the information is <i>there</i>, not that the model <i>uses</i> it; <a class="xref" href="probe-steering.html">Steering</a> tests that.</p>
+  <div class="question"><span class="q">Question</span><p>While reading a patient, and before writing anything, does the model already hold the disease group in a form we can read with a straight line?</p></div>
 
-  <h3>What you can choose</h3>
-  <div class="grid-3">
-    <div class="card edge" style="--c:var(--m-at)"><div class="kicker">What is predicted</div><h4>Three kinds of target</h4><p><b>Reference diagnosis</b>: is the patient's true diagnosis a cancer, or an infection? <b>Model's diagnosis</b>: which coarse category (a cause such as infection or trauma, or an organ system) will the model's own first diagnosis fall in? <b>Answer correct</b>: will the first diagnosis be a full or partial match?</p></div>
-    <div class="card edge" style="--c:var(--m-sw)"><div class="kicker">Setup and token</div><h4>Where we read</h4><p>Activations come from the <b>All-tests</b>, <b>All-tests + thinking</b> or <b>Stepwise (results only)</b> run (for the model's diagnosis, stepwise is split into all rounds or only the rounds with a final answer), at the output of block 15 (the residual stream after the sixteenth block, the same point the SAE reads). <b>Input average</b> averages the patient's tokens; <b>last input token</b> is the single token just before the answer.</p></div>
-    <div class="card edge" style="--c:var(--m-th)"><div class="kicker">Design</div><h4>How we test</h4><p><b>Balanced</b>: equal numbers of positive and negative cases, scored with 5 repeats of 5-fold cross-validation (the model's-diagnosis probes all use this; in stepwise all rounds of a patient stay in one fold). <b>Full data</b>: all patients, one 70/30 split, tested once.</p></div>
+  <h3>Two experiments</h3>
+  <div class="grid-2">
+    <div class="card edge" style="--c:var(--m-at)"><div class="kicker">A · True diagnosis</div><h4>Is the patient's real diagnosis a cancer? An infection?</h4><p>The label is the patient's reference diagnosis, checked by hand. Only <b>cancer</b> (57 patients) and <b>infection</b> (147) were labelled this way, so these are the only two targets.</p></div>
+    <div class="card edge" style="--c:var(--m-sw)"><div class="kicker">B · Model's own diagnosis</div><h4>Which category will the model's first diagnosis fall in?</h4><p>Every answer the model gave got one <b>cause</b> label (infection, trauma, cancer…) and one <b>organ-system</b> label. Any category with at least 40 patients gets its own probe, in each setup.</p></div>
   </div>
+  <p class="pr-how"><b>Same recipe for every number below.</b> Activations at the output of block 15, averaged over the patient's input tokens, read before the answer is written. Equal numbers of positive and negative cases, so guessing scores 50%. Scored with 5 repeats of 5-fold cross-validation: every case is scored by a probe that never saw it.</p>
 
-  <div class="figure" id="probe-explorer">
+  <div class="figure" id="probe-view">
     <div class="pr-ctls"></div>
+    <div class="pr-table-wrap pr-tablebox"></div>
     <div class="pr-out" aria-live="polite"></div>
-    <p class="figcap">Hover a bar or a cell for its value. All numbers are aggregates over patients; no patient-level data is shown.</p>
+    <p class="figcap">Each cell: probe accuracy, and below it the gain in points over the keyword baseline. Click a cell for its confusion counts and checks. Aggregates over patients only.</p>
   </div>
 
-  <h3>The checks, and why each one matters</h3>
-  <p>A high score alone can mislead. Each probe is compared with the checks below; the probe only tells us something new where it clearly beats them.</p>
+  <ul class="takeaways">
+    <li><strong>Cancer is readable beyond the words.</strong> About 77–78% accuracy for the true diagnosis, 9–14 points above the keyword baseline.</li>
+    <li><strong>Infection is readable, but mostly through words.</strong> About 74–76%, only 1–2 points above keywords.</li>
+    <li><strong>The model's own choice is largely readable before it answers:</strong> 67–92% depending on category, about 6 points above keywords on average. The gain is largest for metabolic (10–17) and cancer (10–15), small for trauma, gastrointestinal, musculoskeletal and neurological (0–5). Metabolic diagnoses rest on lab values, which the keyword baseline cannot see, so part of that gain may come from numbers.</li>
+    <li><strong>Every random-label control sits at 46–55%</strong>, so no probe is simply memorising.</li>
+  </ul>
+
+  <h3>The three checks</h3>
+  <p>A probe tells us something new only where it clearly beats these.</p>
   <div class="pr-checks">
-    <div class="card"><div class="kicker">Random-label control</div><h4>Is the probe just memorising?</h4><p>The same probe is trained on shuffled labels. It should land at chance (0.5). If it scored well here, the probe would be fitting noise, not reading the model. All our controls sit at about 0.50.</p></div>
-    <div class="card"><div class="kicker">Keyword baseline</div><h4>Are the words enough?</h4><p>A classifier that only sees which words appear in the patient's text, with no model activations (numbers such as lab values are not counted). If the probe barely beats it, the probe may just be detecting words like "chemotherapy" or "antibiotic". The explorer shows the probe's gain over it in points; the exact values are under "Checks".</p></div>
-    <div class="card"><div class="kicker">Length baseline</div><h4>Is it just text length?</h4><p>A classifier on the length of the input (and the round number for stepwise). Some patient groups have longer records, and a probe could pick that up instead of the disease.</p></div>
-    <div class="card"><div class="kicker">Clean subset</div><h4>Without the giveaway words</h4><p>Scores on the patients whose text contains none of a fixed list of obvious words for the target (for cancer, words such as "carcinoma" or "chemo"). Often there are too few such positives to measure; the explorer says so.</p></div>
-    <div class="card"><div class="kicker">Majority guess</div><h4>The trivial score</h4><p>Always answering the larger class. On the full data only about 5% of patients have cancer, so "never cancer" already scores about 95%. Balanced sets fix this: there the trivial score is 50%.</p></div>
+    <div class="card"><div class="kicker">Random-label control</div><h4>Is it just memorising?</h4><p>The same probe trained on shuffled labels. It should land at 50%.</p></div>
+    <div class="card"><div class="kicker">Keyword baseline</div><h4>Are the words enough?</h4><p>A classifier on which words appear in the patient's text, no activations (numbers such as lab values are not counted). If the probe barely beats it, it may just be spotting words like "chemotherapy".</p></div>
+    <div class="card"><div class="kicker">Length baseline</div><h4>Is it just text length?</h4><p>A classifier on input length (and round number for stepwise). Some groups simply have longer records.</p></div>
   </div>
+
+  <details class="limits pr-first"><summary>First design: full data, and "will the answer be right?"</summary>
+    <p>Before the balanced design we trained on all patients with one 70/30 split, tested once (input average shown). Two lessons came out of it, which is why it is no longer the main result:</p>
+    <ul>
+      <li><strong>Unbalanced accuracy misleads.</strong> Only about 5% of patients have cancer, so "never cancer" already scores about 95%. The probe's high accuracy here is mostly that, with recall of only 10–20%.</li>
+      <li><strong>Whether the model's answer will be right is only weakly readable</strong> (this is RQ2's first question). AUROC 0.61–0.71, accuracy 3.5–11.5 points above always guessing the larger class, and a keyword baseline at 0.57–0.65 comes close. We found no probe that measures correctness reliably, so we turned to the disease-group probes above. The <a class="xref" href="probing-4b.html">4B pilot</a> reported 0.76 AUROC, but on a 73-patient validation set with exploratory layer choices.</li>
+    </ul>
+    <div class="pr-table-wrap" id="probe-table-split"></div>
+  </details>
 
   <details class="limits"><summary>Limitations</summary><ul>
-    <li>Decodable is not the same as used. These are association results (L1); only an intervention on the activations can show the model relies on them.</li>
-    <li>One layer (the output of block 15) and two pooling choices. Other layers may differ.</li>
+    <li>Decodable is not the same as used. These are association results; only an intervention on the activations can show the model relies on them.</li>
+    <li>One layer (block 15). We also tried the last input token instead of the average; the average won in 53 of 54 comparisons, so only it is shown.</li>
     <li>Cancer has few patients (57 including masses and treatment-related cases), so its numbers are less stable than infection's.</li>
-    <li>All-tests and All-tests + thinking give identical probes for cancer and infection: the patient text is the same, and up to the end of the input nothing the model generated is included yet.</li>
+    <li>Reference labels were checked by hand, but borderline cases (masses, inflammatory conditions) needed judgement calls.</li>
   </ul></details>
 </section>
 </main>
 </div>
 <footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/main.js?v=20261129c"></script><script src="assets/probe-data.js?v=20261129c"></script><script src="assets/probe-coarse.js?v=20261129c"></script><script src="assets/probes.js?v=20261129c"></script>
+<script src="assets/main.js?v=20261130a"></script><script src="assets/probe-data.js?v=20261130a"></script><script src="assets/probe-coarse.js?v=20261130a"></script><script src="assets/probes.js?v=20261130a"></script>
 </body>
 </html>

@@ -789,3 +789,15 @@ pre.code mark { background: color-mix(in srgb, var(--m-th) 22%, transparent); co
 .sw-msg-h { font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; padding: 5px 10px; color: var(--ink-2); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
 .sw-msg.assistant .sw-msg-h { background: color-mix(in srgb, var(--m-sw) 14%, var(--surface)); }
 .sw-msg pre.code { border-radius: 0; }
+/* Probe page, simplified layout (30 Nov) */
+.pr-how { margin: 14px 0 4px; padding: 12px 14px; border-left: 3px solid var(--accent); background: var(--surface); border-radius: 0 10px 10px 0; font-size: 14.5px; color: var(--ink-2); }
+.pr-tnote { font-size: 13px; color: var(--muted); margin: 8px 2px 0; white-space: normal; }
+.pr-heat-ref { min-width: 420px; max-width: 620px; }
+.pr-heatmap td.pr-pick { cursor: pointer; outline-offset: -2px; }
+.pr-heatmap td.pr-pick:hover { outline: 1.5px solid var(--accent); }
+.pr-heatmap td.pr-pick.on { outline: 2.5px solid var(--accent); }
+.pr-heatmap td.pr-heat small { font-size: 11.5px; }
+.pr-out { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); }
+.pr-out:empty { display: none; }
+.pr-dhead { margin: 0 0 4px; font-size: 16px; }
+.pr-first > p, .pr-first > ul { margin-top: 10px; }
