@@ -785,7 +785,7 @@ pre.code mark { background: color-mix(in srgb, var(--m-th) 22%, transparent); co
 .sw-diff thead th.on { color: var(--ink); }
 .sw-diff tr.sw-acc td { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
 .sw-msgs.tall { max-height: 520px; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
-.sw-msg { border-radius: 10px; border: 1px solid var(--border); overflow: hidden; }
+.sw-msg { flex-shrink: 0; border-radius: 10px; border: 1px solid var(--border); overflow: hidden; }
 .sw-msg-h { font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; padding: 5px 10px; color: var(--ink-2); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
 .sw-msg.assistant .sw-msg-h { background: color-mix(in srgb, var(--m-sw) 14%, var(--surface)); }
 .sw-msg pre.code { border-radius: 0; }
