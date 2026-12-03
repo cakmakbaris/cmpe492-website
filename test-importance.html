@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which tests matter · CMPE492</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=20261202c">
+</head>
+<body data-page="test-importance.html">
+<div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+<div class="tooltip" id="tooltip" role="tooltip"></div>
+<header class="topbar"><a class="brand" href="goal.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
+<div class="layout">
+<aside class="toc" id="toc" aria-label="Sections"></aside>
+<main>
+<section class="section ti-page">
+  <div class="sec-head"><h2>Which tests matter</h2></div>
+  <p class="lead-p">Every patient in the dataset comes with about 28 test results. For each patient the dataset also names about 5 of them as <b>recommended tests</b>: the ones a clinician would look at for this case. We wanted to know whether the model relies on these recommended tests, or treats all results about the same.</p>
+  <p>The short answer is that it relies on them. Below is how we found this out, in the order we did it.</p>
+
+  <h3 class="ti-h">How we measure it</h3>
+  <p>We do not let the model write an answer. Instead we give it the diagnosis and read how likely the model finds it. Then we delete one test result from the prompt and read it again. Nothing else in the prompt changes, so if the diagnosis becomes less likely, that one test is the reason.</p>
+  <p>We call a test <b>important for a patient</b> when deleting it makes the diagnosis <b>at most half as likely</b> as before. Most numbers on this page are simply how often that happens.</p>
+  <p><button type="button" class="pop-btn" data-pop="pop-units">See an example and how to read the numbers</button></p>
+
+  <h3 class="ti-h">What we did, step by step</h3>
+  <ol class="ti-steps">
+    <li class="ti-step">
+      <div class="ti-kicker">Step 1 · What we noticed</div>
+      <h4 class="ti-q">The model is right less often when recommended results are missing</h4>
+      <p>For some patients the dataset does not include their recommended results at all (often imaging, EEG or ECG). We grouped the patients by how many of their recommended results the prompt had, and compared how often the model's first answer was correct.</p>
+      <div class="figure ti-fig">
+        <div class="ti-fighead"><h4>How often the first answer is correct (Top-1)</h4></div>
+        <div class="ti-bars" id="ti-acc"></div>
+      </div>
+      <p>With all recommended results the model is right <b>65%</b> of the time; with none of them, only <b>44%</b>. But these patients could simply be harder cases, so this alone does not prove the tests are the reason. That is why we ran the next experiments.</p>
+      <p><button type="button" class="pop-btn" data-pop="pop-acc">Details</button></p>
+    </li>
+
+    <li class="ti-step">
+      <div class="ti-kicker">Step 2 · First experiment</div>
+      <h4 class="ti-q">Delete one test at a time</h4>
+      <p>We deleted each recommended test on its own. For comparison we also deleted a few random tests that were not recommended.</p>
+      <div class="figure ti-fig">
+        <div class="ti-fighead"><h4>How often the diagnosis becomes at most half as likely</h4></div>
+        <div class="ti-bars" id="ti-r1"></div>
+      </div>
+      <p>Deleting a recommended test matters <b>more than twice as often</b> as deleting a random test (21% against 9%). Still, one missing test is usually not enough on its own. When we deleted all recommended tests together, the diagnosis became at most half as likely for about <b>half of the patients</b>.</p>
+      <p><button type="button" class="pop-btn" data-pop="pop-r1">Details</button></p>
+    </li>
+
+    <li class="ti-step">
+      <div class="ti-kicker">Step 3 · Second experiment</div>
+      <h4 class="ti-q">Delete them all, then put them back one by one</h4>
+      <p>Since the tests seemed to matter more together, we deleted all recommended tests and then added them back one at a time, in random order.</p>
+      <div class="figure ti-fig">
+        <div class="ti-fighead"><h4>Patients whose diagnosis is at most half as likely</h4></div>
+        <div class="ti-stairs" id="ti-r2"></div>
+        <div class="ti-stairs-x">How many recommended tests are back in the prompt →</div>
+      </div>
+      <p>Each test we put back helps a little, and the problem disappears only when all of them are back. <b>No single test does the job alone</b>; they work together.</p>
+      <p><button type="button" class="pop-btn" data-pop="pop-r2">Details</button></p>
+    </li>
+
+    <li class="ti-step">
+      <div class="ti-kicker">Step 4 · Third experiment</div>
+      <h4 class="ti-q">Does it also hold when the model asks for tests itself?</h4>
+      <p>In the <a class="xref" href="structure-stepwise.html">Stepwise</a> setup the model asks for tests round by round. We deleted a recommended test in the round it arrived, and compared it with a non-recommended test from the same round.</p>
+      <div class="figure ti-fig">
+        <div class="ti-fighead"><h4>How often the diagnosis becomes at most half as likely</h4><div class="ti-legend"><span><i class="ti-sw" style="background:var(--m-sw)"></i>Recommended test</span><span><i class="ti-sw" style="background:var(--muted)"></i>Other test</span></div></div>
+        <div class="ti-bars" id="ti-r3"></div>
+      </div>
+      <p>Here the gap is even clearer: <b>43% against 23%</b>, and it grows in later rounds. The model sees fewer results at a time in this setup, so each one carries more weight.</p>
+      <p><button type="button" class="pop-btn" data-pop="pop-r3">Details</button></p>
+    </li>
+  </ol>
+
+  <h3 class="ti-h">What this tells us</h3>
+  <p>The model leans on the tests a clinician would order, not on every result equally. These tests work as a team: losing one rarely breaks the diagnosis, but losing all of them often does. Because steps 2 to 4 change only the prompt and nothing else, this is a cause, not just a correlation (rung 2 on the <a class="xref" href="causal.html">causal ladder</a>). The same pattern holds for the model's own answer, not only for the correct diagnosis.</p>
+
+  <div class="pop-row">
+    <button type="button" class="pop-btn" data-pop="pop-all">All numbers</button>
+    <button type="button" class="pop-btn" data-pop="pop-limits">Limitations</button>
+    <button type="button" class="pop-btn" data-pop="pop-setup">Setting details</button>
+  </div>
+</section>
+</main>
+</div>
+
+<!-- Pop-up contents -->
+<div hidden>
+  <div id="pop-units">
+    <h4>An example (invented case)</h4>
+    <p>How likely the model finds "acute pancreatitis", compared with the full prompt:</p>
+    <div class="ti-bars" id="ti-idea"></div>
+    <p>Deleting lipase, a recommended test here, drops the diagnosis to about a fifth. Deleting an unrelated test barely changes it.</p>
+    <h4>How to read the numbers</h4>
+    <p>In the detail tables a change is given on a log scale. You only need three points:</p>
+    <ul class="plain-list"><li><b>0</b>: no change</li><li><b>−0.69</b>: half as likely</li><li><b>−2.3</b>: ten times less likely</li></ul>
+  </div>
+  <div id="pop-acc">
+    <h4>Step 1 in detail</h4>
+    <p>All tests at once setup, 671 patients with an answer.</p>
+    <div class="pr-table-wrap"><table class="data" id="ti-acc-table"></table></div>
+    <p>Patients with none of their recommended results compared with all other patients: Fisher test p = 0.034 for Top-1 and p = 0.003 for Top-3. This is a correlation, not a cause.</p>
+  </div>
+  <div id="pop-r1">
+    <h4>Step 2 in detail</h4>
+    <p>All tests at once setup, 628 patients. Correct diagnosis.</p>
+    <ul class="plain-list">
+      <li>One recommended test: average change <b>−0.51</b> (about 40% less likely), at most half as likely in 21% of 2,854 removals.</li>
+      <li>One random test: average change <b>−0.05</b> (almost no change), 9% of 1,787 removals.</li>
+      <li>All recommended tests together: average change <b>−2.88</b> (about 18 times less likely), 49% of 589 patients.</li>
+      <li>Within the same patient, the recommended test hurts more than the random one for <b>358 of 606</b> patients (sign test p = 9 × 10⁻⁶).</li>
+    </ul>
+  </div>
+  <div id="pop-r2">
+    <h4>Step 3 in detail</h4>
+    <p>186 patients with two or more recommended tests (from 200 random patients). Share whose correct diagnosis is at most half as likely, compared with the full prompt:</p>
+    <div class="pr-table-wrap"><table class="data" id="ti-r2-table"></table></div>
+  </div>
+  <div id="pop-r3">
+    <h4>Step 4 in detail</h4>
+    <p>Stepwise, results + notes run, 200 random patients. Correct diagnosis.</p>
+    <ul class="plain-list">
+      <li>Recommended test removed in its round: average change <b>−1.01</b> (about a third as likely), 43% at most half as likely.</li>
+      <li>Other test from the same round: average change <b>−0.18</b>, 23%.</li>
+      <li>Within the same patient the recommended test hurts more for <b>127 of 183</b> patients (p = 2 × 10⁻⁷).</li>
+    </ul>
+    <div class="pr-table-wrap"><table class="data" id="ti-rounds"></table></div>
+  </div>
+  <div id="pop-all">
+    <h4>All numbers</h4>
+    <p>Change = log-probability without the test minus with it. −0.69 means half as likely.</p>
+    <div class="pr-table-wrap"><table class="data" id="ti-numbers"></table></div>
+  </div>
+  <div id="pop-limits">
+    <h4>Limitations</h4>
+    <ul class="plain-list">
+      <li>We do not know exactly how the dataset made its recommended lists. Only tests whose name matches a result exactly were used (2,874 of 3,349).</li>
+      <li>A change in likelihood is not the same as a changed written answer; it measures how strongly the model supports a diagnosis.</li>
+      <li>Averages on the log scale are pulled by a few very large drops; medians are smaller.</li>
+      <li>The scores carry a small numerical noise (up to about 0.09); the random comparison tests carry the same noise.</li>
+      <li>Stepwise numbers come from one of the three stepwise runs (results + notes), on 200 random patients.</li>
+    </ul>
+  </div>
+  <div id="pop-setup">
+    <h4>Setting details</h4>
+    <ul class="plain-list">
+      <li><b>Model:</b> Qwen3.5-9B, 4-bit (NF4), thinking off</li>
+      <li><b>Scoring:</b> teacher forcing, no sampling; the model's own answer opening is kept up to the first diagnosis, then the candidate is scored</li>
+      <li><b>Scored answers:</b> correct (reference) diagnosis; the model's own first diagnosis from the original run (stepwise: that round's first hypothesis)</li>
+      <li><b>Step 1:</b> All tests at once, 671 patients with an answer</li>
+      <li><b>Step 2:</b> 628 patients with an answer and at least one recommended result; each recommended test, 2–3 random other tests, and all recommended together</li>
+      <li><b>Step 3:</b> 200 random patients (seed 492), 186 with two or more recommended tests</li>
+      <li><b>Step 4:</b> 200 random patients (seed 492) of the results + notes run; a removed test goes back to the list of available tests</li>
+      <li><b>Run date:</b> 30 November 2026</li>
+    </ul>
+  </div>
+</div>
+
+<footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
+<script src="assets/main.js?v=20261202c"></script><script src="assets/tests.js?v=20261202c"></script>
+</body>
+</html>
