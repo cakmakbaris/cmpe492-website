@@ -7,6 +7,7 @@ const SECTIONS = [
   { group: "main",  file: "structure-baseline.html", num: "01", parent: "01 · LLM structure", short: "All tests at once", title: "LLM structure: All tests at once", blurb: "Every result at once: the agent diagram, the real prompt, and a synthetic case from input to output.", color: "var(--m-at)" },
   { group: "main",  file: "structure-stepwise.html", num: "01", parent: "01 · LLM structure", short: "Stepwise", title: "LLM structure: Stepwise", blurb: "Ask, see, update: the agent loop, the real prompt, and a synthetic case round by round.", color: "var(--m-sw)" },
   { group: "main",  file: "results.html",     num: "02", short: "Rubric & accuracy",     title: "Rubric, accuracy and comparisons", blurb: "The four-category rubric, Top-1 / Top-3 success, and a tool to compare any two methods.", color: "var(--m-sw)" },
+  { group: "main",  file: "test-importance.html", num: "02", short: "Which tests matter", title: "Which tests matter", blurb: "Remove one test from the prompt and see how much less likely the diagnosis becomes; recommended tests against random controls.", color: "var(--m-at)" },
   { group: "main",  file: "probe-results.html", num: "03", parent: "03 · Probes", short: "Results", title: "Probes: results", blurb: "Two experiments in one table: can a linear probe read the true diagnosis, or the model's own diagnosis, from the activations?", color: "var(--m-at)" },
   { group: "main",  file: "probe-steering.html", num: "03", parent: "03 · Probes", short: "Steering", title: "Probes: steering", blurb: "Push the model along the probe's cancer direction and see whether its diagnosis changes.", color: "var(--m-at)" },
   { group: "main",  file: "sae.html",         num: "03", short: "SAE",                   title: "SAE", blurb: "Why the model fails, what moves its decisions, and which SAE features track diseases.", color: "var(--m-th)" },
@@ -113,5 +114,33 @@ function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
     tip.style.left = x + "px";
     tip.style.top = (e.clientY + 14) + "px";
     tip.style.opacity = "1";
+  });
+})();
+
+// Pop-ups: a button with data-pop="id" shows the hidden element #id in a small dialog
+(function () {
+  let dlg = null, body = null, src = null;
+  const close = () => { if (src) { while (body.firstChild) src.appendChild(body.firstChild); src = null; } dlg.close(); };
+  const make = () => {
+    dlg = document.createElement("dialog");
+    dlg.className = "pop-dialog";
+    dlg.innerHTML = '<div class="pop-dialog-in"><button type="button" class="pop-close" aria-label="Close">×</button><div class="pop-body"></div></div>';
+    document.body.appendChild(dlg);
+    body = dlg.querySelector(".pop-body");
+    dlg.addEventListener("cancel", e => { e.preventDefault(); close(); });
+  };
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-pop]");
+    if (b) {
+      const s = document.getElementById(b.dataset.pop);
+      if (!s) return;
+      if (!dlg) make();
+      if (src) close();
+      src = s;
+      while (s.firstChild) body.appendChild(s.firstChild);
+      dlg.showModal(); dlg.scrollTop = 0;
+      return;
+    }
+    if (dlg && (e.target === dlg || (e.target.closest && e.target.closest(".pop-close")))) close();
   });
 })();
