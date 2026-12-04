@@ -6,7 +6,7 @@
 <title>Probe results · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261202c">
+<link rel="stylesheet" href="assets/style.css?v=20261204b">
 </head>
 <body data-page="probe-results.html">
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
@@ -24,8 +24,8 @@
   <ol class="ti-steps">
     <li class="ti-step" data-m="A">
       <div class="ti-kicker">A · True diagnosis</div>
-      <h4 class="ti-q">Is the patient's real diagnosis a cancer? An infection?</h4>
-      <p>The label is the patient's reference diagnosis, checked by hand. Only <b>cancer</b> (57 patients) and <b>infection</b> (147) were labelled this way, so these are the only two targets.</p>
+      <h4 class="ti-q">Which category does the patient's real diagnosis fall in?</h4>
+      <p>The label is the patient's reference diagnosis. Every reference was labelled by hand with one <b>cause</b> and one <b>organ system</b>, with the same codes used for the model's answers, so A and B can be compared category by category. Any category with at least 40 patients gets its own probe.</p>
     </li>
     <li class="ti-step" data-m="B">
       <div class="ti-kicker">B · Model's own diagnosis</div>
@@ -39,15 +39,17 @@
   <div class="figure" id="probe-view">
     <div class="pr-ctls"></div>
     <div class="pr-table-wrap pr-tablebox"></div>
+    <div class="pr-layers" aria-live="polite"></div>
     <div class="pr-out" aria-live="polite"></div>
-    <p class="figcap">Each cell: probe accuracy, and below it the gain in points over the keyword baseline. Click a cell for its confusion counts and checks. Aggregates over patients only.</p>
+    <p class="figcap">Each cell: probe accuracy at the chosen block, and below it the gain in points over the keyword baseline. Click a cell to see that probe at every block from 15 to 31; click a point on the curve for its confusion counts, precision, recall, AUROC and baselines. Aggregates over patients only.</p>
   </div>
 
   <ul class="takeaways">
-    <li><strong>Cancer is readable beyond the words.</strong> About 77–78% accuracy for the true diagnosis, 9–14 points above the keyword baseline.</li>
-    <li><strong>Infection is readable, but mostly through words.</strong> About 74–76%, only 1–2 points above keywords.</li>
-    <li><strong>The model's own choice is largely readable before it answers:</strong> 67–92% depending on category, about 6 points above keywords on average. The gain is largest for metabolic (10–17) and cancer (10–15), small for trauma, gastrointestinal, musculoskeletal and neurological (0–5). Metabolic diagnoses rest on lab values, which the keyword baseline cannot see, so part of that gain may come from numbers.</li>
-    <li><strong>Every random-label control sits at 46–55%</strong>, so no probe is simply memorising.</li>
+    <li><strong>The true diagnosis is readable, mostly a little beyond the words.</strong> In All-tests the 13 true-diagnosis probes average 77% at block 15 and about 80% from block 22 on, against 74% for the keyword baseline. Trauma, gastrointestinal and neurological are easiest (88–94%); inflammatory and "other" stay close to the keyword baseline (63–69%).</li>
+    <li><strong>Cancer stands out against the words:</strong> about 78% at block 15 and 79% at block 22 in All-tests, 14–15 points above the keyword baseline.</li>
+    <li><strong>The model's own choice is a bit easier to read than the true diagnosis.</strong> The 11 All-tests categories average 81% at block 15 and 84% from block 22 on. For the same category the two probes are usually within a few points of each other, so part of what both read is simply the topic of the patient's text.</li>
+    <li><strong>Deeper blocks help, most of all at the last input token.</strong> The input average gains about 3 points from block 15 to block 22 and then stays flat. The last token starts lower (72–73%) and climbs to 79–83% by blocks 28–31, where it catches up with the average.</li>
+    <li><strong>Every random-label control sits at 43–56%</strong> at every block, so no probe is simply memorising.</li>
   </ul>
 
   <details class="fold pr-first"><summary>First design: full data, and "will the answer be right?"</summary><div class="fold-in">
@@ -66,7 +68,7 @@
   <div hidden>
     <div id="pop-recipe">
       <h4>Same recipe for every number</h4>
-      <p>Activations at the output of block 15, averaged over the patient's input tokens, read before the answer is written. Equal numbers of positive and negative cases, so guessing scores 50%. Scored with 5 repeats of 5-fold cross-validation: every case is scored by a probe that never saw it.</p>
+      <p>Activations at the output of each block from 15 to 31, read before the answer is written: either averaged over the patient's input tokens (input average) or taken at the last input token. Blocks 16–31 were recomputed from the recorded block-15 outputs; the recomputation matches a full forward pass. Equal numbers of positive and negative cases, so guessing scores 50%. Scored with 5 repeats of 5-fold cross-validation: every case is scored by a probe that never saw it.</p>
     </div>
     <div id="pop-checks">
       <h4>The three checks</h4>
@@ -81,8 +83,8 @@
       <h4>Limitations</h4>
       <ul class="plain-list">
         <li>Decodable is not the same as used. These are association results; only an intervention on the activations can show the model relies on them.</li>
-        <li>One layer (block 15). We also tried the last input token instead of the average; the average won in 53 of 54 comparisons, so only it is shown.</li>
-        <li>Cancer has few patients (57 including masses and treatment-related cases), so its numbers are less stable than infection's.</li>
+        <li>Only blocks 15–31 are covered: earlier blocks were not recorded. Choosing the best block after seeing the curve flatters it slightly; block 15 was the block fixed in advance.</li>
+        <li>Small categories (cancer 57 patients, inflammatory 42, renal 43) give less stable numbers than the large ones.</li>
         <li>Reference labels were checked by hand, but borderline cases (masses, inflammatory conditions) needed judgement calls.</li>
       </ul>
     </div>
@@ -91,6 +93,6 @@
 </main>
 </div>
 <footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/main.js?v=20261202c"></script><script src="assets/probe-data.js?v=20261130a"></script><script src="assets/probe-coarse.js?v=20261130a"></script><script src="assets/probes.js?v=20261130a"></script>
+<script src="assets/main.js?v=20261202c"></script><script src="assets/probe-data.js?v=20261130a"></script><script src="assets/probe-layers.js?v=20261204a"></script><script src="assets/probes.js?v=20261204c"></script>
 </body>
 </html>
