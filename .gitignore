@@ -1,2 +1,8 @@
 .DS_Store
 Thumbs.db
+
+# Haftalık mind map (yalnızca lokal)
+weekly.html
+assets/weekly.js
+assets/weekly.css
+assets/weekly-data.js

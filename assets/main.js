@@ -52,6 +52,20 @@ function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
   }
   html += `<div class="privacy-note">No patient identifiers on this site. Numbers are aggregates; examples are synthetic, except short paraphrased excerpts of model reasoning on the Steering page.</div>`;
   toc.innerHTML = html;
+  // Local-only link to the weekly page (weekly.html is gitignored, so it never exists on the live site):
+  // added as the first item of "Main study" only when weekly.html is actually there.
+  const addWeekly = () => {
+    if (toc.querySelector(".toc-weekly")) return;
+    const ol = toc.querySelector("ol");
+    if (!ol) return;
+    const li = document.createElement("li");
+    li.className = "toc-weekly";
+    li.innerHTML = `<a href="weekly.html"${current === "weekly.html" ? ' class="active" aria-current="page"' : ""}>Weekly (local)</a>`;
+    ol.insertBefore(li, ol.firstChild);
+  };
+  if (current === "weekly.html") { /* weekly.js adds its own entry */ }
+  else if (location.protocol === "file:") addWeekly();
+  else fetch("weekly.html", { method: "HEAD", cache: "no-store" }).then(r => { if (r.ok) addWeekly(); }).catch(() => {});
 })();
 
 // Group label above the title

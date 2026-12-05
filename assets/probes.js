@@ -5,7 +5,7 @@
   const RUN_NAME = { all_tests: "All-tests", thinking: "All-tests + thinking", stepwise: "Stepwise (results only)" };
   const TARGET_NAME = { ref_cancer: "Cancer", ref_infection: "Infection", success: "Answer correct" };
   const POS_NAME = { input_mean: "Input average", last_input: "Last input token" };
-  const SET_NAME = { baseline: "All-tests", thinking: "All-tests + thinking", stepwise_all: "Stepwise · all rounds", stepwise_final: "Stepwise · final rounds" };
+  const SET_NAME = { baseline: "All-tests", stepwise_all: "Stepwise · all rounds", stepwise_final: "Stepwise · final rounds" };
   const REF_RUNS = { all_tests: "All-tests", stepwise: "Stepwise (results only)" };
   const CAT_NAME = {
     cause: { CAN: "Cancer / mass", INF: "Infection", TRA: "Trauma / fracture", VAS: "Vascular", INFL: "Inflammatory", MET: "Metabolic / toxic",
@@ -79,7 +79,7 @@
         cats.map(c => { const any = LAYER_DATA.find(r => r.exp === st.kind && r.axis === axis && r.category === c);
           return `<tr><td>${catName(any)}</td>${runs.map(s => { const key = `${st.kind}|${s}|${axis}|${c}`; return heatTd(key, recOf(key)); }).join("")}</tr>`; }).join("") +
         `</tbody></table><p class="pr-tnote">` + (st.kind === "A"
-          ? `Every reference diagnosis was labelled by hand with one cause and one organ system, the same codes used for the model's answers. A category needs at least 40 patients. The strict cause label gives only 37 cancer patients, so the cancer row uses the earlier hand-checked label that also counts masses and treatment-related cases (57). The thinking setup is not shown: its patient text is identical to All-tests, and the probe reads before anything is generated.`
+          ? `Every reference diagnosis was labelled by hand with one cause and one organ system, the same codes used for the model's answers. A category needs at least 40 patients. The strict cause label gives only 37 cancer patients, so the cancer row uses the earlier hand-checked label that also counts masses and treatment-related cases (57).`
           : `Every answer of the model got one cause and one organ-system label, so any category can be probed. A dash means fewer than 40 patients had that category in that setup, too few to train on.`) + `</p>`;
     }
 
@@ -196,7 +196,7 @@
   const splitEl = document.getElementById("probe-table-split");
   if (splitEl) {
     const order = ["success", "ref_cancer", "ref_infection"];
-    const rows = PROBE_SPLIT.filter(r => r.position === "input_mean").sort((a, b) => order.indexOf(a.target) - order.indexOf(b.target));
+    const rows = PROBE_SPLIT.filter(r => r.position === "input_mean" && r.run !== "thinking").sort((a, b) => order.indexOf(a.target) - order.indexOf(b.target));
     splitEl.innerHTML = `<table class="data pr-table"><thead><tr><th>Target</th><th>Setup</th><th class="num">Accuracy</th><th class="num">Majority guess</th><th class="num">Recall</th><th class="num">Confusion (TP / FP / FN / TN)</th><th class="num">AUROC [95% CI]</th><th class="num">Keyword AUROC</th><th class="num">Random-label AUROC</th></tr></thead><tbody>` +
       rows.map(r => { const t = r.test, c = t.confusion_05; return `<tr><td>${TARGET_NAME[r.target]}</td><td>${RUN_NAME[r.run]}</td>` +
         `<td class="num"><b>${pct(t.accuracy_05)}</b></td><td class="num">${pct(t.majority_accuracy)}</td><td class="num">${pct(t.recall_05)}</td><td class="num">${c.join(" / ")}</td>` +
