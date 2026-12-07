@@ -6,7 +6,7 @@
 <title>SAE · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261206b">
+<link rel="stylesheet" href="assets/style.css?v=20261207b">
 </head>
 <body data-page="sae.html">
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
@@ -15,14 +15,18 @@
 <div class="layout">
 <aside class="toc" id="toc" aria-label="Sections"></aside>
 <main>
-<section class="section">
-  <div class="sec-head"><h2>SAE</h2></div>
-  <div class="question"><span class="q">Question</span><p>Where do we lose patients, does the evidence the model sees actually move its decision, and can sparse features inside the model recognise the disease?</p></div>
+<section class="section story">
+  <div class="sec-head"><h2>SAE: why the model fails, and what its features see</h2></div>
+  <p class="lead-p">In the best all-tests run, <b>176 of 671 patients</b> (26%) have no matching diagnosis among the first three. This page follows those losses in the order we studied them: first what kind of error it is, then whether the decisive evidence moves the answer at all, and then whether a <b>sparse autoencoder</b> (SAE) can see the disease inside the model.</p>
 
-  <p class="lead-p">Before looking inside the model we looked at the patients it loses. In the best all-tests run, <b>176 of 671 patients</b> (26%) have no matching hypothesis among the first three. This page follows those losses in three steps: what kind of error it is, whether the decisive evidence changes the answer, and whether a sparse autoencoder can see the disease in the activations.</p>
-
-  <h3>Step 1 · What kind of error?</h3>
-  <p>We read the failing patients of a stepwise run (70 failures among 153 patients of a cancer-and-infection cohort) and assigned each one main cause.</p>
+  <h3 id="errors">Step 1 · What kind of error?</h3>
+  <p>We read the failing patients of a stepwise run, 70 failures among 153 patients of a cancer-and-infection cohort, and gave each one main cause:</p>
+  <ul class="plain-list">
+    <li><b>A</b> · the needed test was never asked for;</li>
+    <li><b>B</b> · the result was shown but misread (for example a contaminant taken as a real infection);</li>
+    <li><b>C</b> · an early cue or an earlier hypothesis outweighed newer evidence (anchoring);</li>
+    <li><b>D</b> · the reference rests on something the test catalogue does not contain, such as imaging or pathology.</li>
+  </ul>
   <div class="figure">
     <div class="legend"><span><i style="background:var(--m-sw)"></i>Cancer cohort (19)</span><span><i style="background:var(--m-at)"></i>Infection cohort (51)</span></div>
     <svg class="svg-hover" viewBox="0 0 760 214" role="img" aria-label="Failure causes split by cohort">
@@ -40,11 +44,12 @@
       <rect x="250" y="154" width="198" height="26" rx="3" class="bar-hi" data-tip="D · cancer cohort: 10"/><rect x="450" y="154" width="178" height="26" rx="3" class="bar-strong" data-tip="D · infection cohort: 9"/>
       <g class="svg-val"><text x="556" y="40">15</text><text x="656" y="84">20</text><text x="576" y="128">16</text><text x="636" y="172">19</text></g>
     </svg>
-    <p class="figcap"><b>Two different stories.</b> In cancer the main cause is D: the reference rests on imaging or pathology that the test catalog does not contain, a limit of the data rather than the model. In infection the main cause is B: a culture or fluid result is shown but misread, for example a contaminant taken as real or a negative culture taken as ruling infection out. C is what we call anchoring: an early cue or an earlier hypothesis outweighs newer evidence.</p>
+    
   </div>
+  <p>Cancer and infection fail for different reasons. In cancer the main cause is <b>D</b>, a limit of the data rather than of the model. In infection it is <b>B</b>: the result is there and the model reads it wrongly.</p>
 
-  <h3>Step 2 · Does the evidence move the decision?</h3>
-  <p>For the misread (B) patients we removed one key test at a time, at the round where it first appeared, and measured how the model's preference between the reference diagnosis and its own first hypothesis changed. Removing an unimportant test sets the noise level.</p>
+  <h3 id="evidence">Step 2 · Does the evidence move the decision?</h3>
+  <p>For the misread (B) patients we removed one key test at a time, at the round where it first appeared, and measured how the model's preference between the reference diagnosis and its own first diagnosis changed. Removing an unimportant test gives the noise level.</p>
   <div class="figure">
     <svg class="svg-hover" viewBox="0 0 760 92" role="img" aria-label="Effect of 45 key tests">
       <rect x="10" y="20" width="498" height="34" rx="4" class="flow-same" data-tip="No measurable effect: 35 tests"/>
@@ -57,59 +62,67 @@
     </svg>
     <p class="figcap"><b>45 key tests</b> in 20 misread patients. Most key results barely change the model's preference; seven push it further towards its wrong answer, and none is enough on its own to make the reference win.</p>
   </div>
-  <p>A second experiment looked the other way: patients whose first diagnosis was not an infection and who later switched to one. Showing every subset of the newly revealed results (11 switches) found that <b>in four switches a single result alone carried the change</b>, and the model's own stated reason pointed to that same result. In three switches, no revealed result explained the change.</p>
+  <p>A second experiment looked the other way: patients who switched to an infection diagnosis during the stepwise run. Showing every subset of the newly revealed results (11 switches) found that in <b>4 switches a single result alone carried the change</b>, and the model's own stated reason pointed to that same result. In 3 switches no revealed result explained it. A broader version of this question, over all patients and all tests, is on the <a class="xref" href="test-importance.html">Which tests matter</a> page.</p>
 
-  <h3>Step 3 · Can an SAE see the disease?</h3>
-  <p>A <em>sparse autoencoder</em> (SAE) rewrites each hidden state as a few active features out of a large dictionary, and many features come with human-readable descriptions. We used the public <b>Qwen-Scope SAE</b> for Qwen3.5-9B (layer 15, 64K features, top-100 active per token), searched the descriptions for diseases common in our patients, and measured how well each feature's average activation over the input separates patients whose reference mentions that disease from the rest.</p>
+  <h3 id="features">Step 3 · Can an SAE see the disease?</h3>
+  <p>An SAE rewrites each activation as a few active <b>features</b> out of a large dictionary, and many features come with a human-readable description. We used the public Qwen-Scope SAE for Qwen3.5-9B (block 15, 65,536 features, the 100 strongest kept per token). We searched the descriptions for diseases common in our patients and measured how well each feature, averaged over the patient's input, separates patients whose reference has that disease from the rest.</p>
+  <p class="read">One bar per disease: the AUROC of its best-matching feature (0.5 = chance, 1 = perfect). Hover a bar for the feature and its description.</p>
   <div class="figure">
     <div class="legend"><span><i style="background:var(--m-at)"></i>AUROC ≥ 0.80</span><span><i style="background:var(--axis)"></i>weaker</span><span><i style="background:var(--m-sw)"></i>cancer</span></div>
     <div id="sae-chart"></div>
-    <p class="figcap"><b>One feature per concept</b>, AUROC on all-tests inputs (0.5 = chance). Hover a bar for the feature index and its description.</p>
   </div>
   <ul class="takeaways">
-    <li><strong>Many diseases have a matching feature</strong> that separates patients well: fractures, seizures, pregnancy and biliary disease reach AUROC 0.95–0.98.</li>
+    <li><strong>Many diseases have a matching feature</strong>: fractures, seizures, pregnancy and biliary disease reach 0.95 to 0.98.</li>
     <li><strong>Cancer is only moderate</strong> (0.80), and some common diagnoses (appendicitis, cirrhosis, sepsis, electrolyte problems, kidney stones) have no good feature at all.</li>
-    <li><strong>Features do not transfer between models.</strong> The cancer feature we found on <a class="xref" href="sae-4b.html">the 4B SAE</a> has a different index and is silent on 9B.</li>
-    <li>When the model is about to write its first hypothesis, the cancer feature is zero, while the <a class="xref" href="lens.html">lens</a> clearly sees cancer at that same position.</li>
+    <li><strong>Features do not transfer between models:</strong> the cancer feature of the <a class="xref" href="sae-4b.html">4B SAE</a> has another index and is silent on 9B.</li>
   </ul>
-  <h3>Cross-check: a supervised probe on the same activations</h3>
-  <p>Instead of relying on SAE features, we also trained a linear probe on the same block-15 activations of 676 all-tests patients to predict whether the model's first hypothesis would be cancer-related, using each part of the input separately (held-out test set, 15 positives).</p>
-  <table class="data">
-    <tr><th>Part of the input the probe reads</th><th class="num">Test AUROC</th><th style="width:45%"></th></tr>
-    <tr><td>Patient history</td><td class="num">0.91</td><td><span class="bar-in" style="width:91%"></span></td></tr>
-    <tr><td>All test results (average)</td><td class="num">0.89</td><td><span class="bar-in" style="width:89%"></span></td></tr>
-    <tr><td>Kidney or liver panels (average)</td><td class="num">0.85–0.89</td><td><span class="bar-in" style="width:87%"></span></td></tr>
-    <tr><td>Blood count (average)</td><td class="num">0.72</td><td><span class="bar-in" style="width:72%"></span></td></tr>
-    <tr><td>Last input token</td><td class="num">0.71</td><td><span class="bar-in" style="width:71%"></span></td></tr>
-    <tr><td>Exam, vitals, lactate</td><td class="num">0.41–0.71</td><td><span class="bar-in" style="width:56%;background:var(--axis)"></span></td></tr>
-    <tr><td><i>Baseline: input length / cancer keywords</i></td><td class="num">0.64 / 0.72</td><td><span class="bar-in" style="width:68%;background:var(--axis)"></span></td></tr>
-  </table>
-  <p class="figcap">Cancer information is spread out: readable from the history and from averages over many lab results, not from any single test. With only 15 positives in the test set, the intervals are wide and the ranking between parts is not reliable.</p>
+  <p>As a cross-check we trained a dense linear probe on the same block-15 activations to predict a cancer-related first diagnosis, reading one part of the input at a time. Cancer information turned out to be <b>spread out</b>: readable from the history (AUROC 0.91) and from averages over many lab results (0.85 to 0.89), not from any single test.</p>
+  <p class="pop-line"><button type="button" class="pop-btn" data-pop="pop-parts">Probe by part of the input</button></p>
 
-  <h3>Step 4 · Looking inside with SAE features</h3>
-  <div class="st-pick">
-    <span class="st-pick-l">Experiment</span>
-    <div class="seg-ctl xp-pick" role="radiogroup" aria-label="Choose an experiment" data-xp="sae4"></div>
+  <h3 id="step4">Step 4 · Looking inside with all features</h3>
+  <p>Step 3 only looked at features whose description named a disease. Two later experiments used all 65,536 features directly.</p>
+  <div class="tabs" data-tabs="sae4"></div>
+
+  <div class="tab" data-tabs="sae4" data-label="Searching all features for cancer">
+    <p class="why"><b>Question.</b> Without relying on descriptions, do a few features separate cancer patients, and do they still do so on patients they were not chosen on?</p>
+    <div class="figure"><div id="dg-saefeat"></div></div>
+    <p>We computed every feature's AUROC for "the true diagnosis is cancer" on two thirds of the patients, repeated that on 200 resamples, and kept the features that were in the top 20 in at least 80% of them. These candidates were then tested on the remaining third.</p>
+    <p class="read">One row per candidate feature. Hollow circle: AUROC on the patients used to choose it; blue circle: on held-out patients; orange tick: held-out, with the tokens that name a cancer left out. Grey area: what the best of all features reaches by chance.</p>
+    <div class="figure"><div id="ch-saefeat"></div></div>
+    <ul class="takeaways">
+      <li><strong>A few features track cancer above chance</strong> and hold up on held-out patients (0.71 to 0.87).</li>
+      <li><strong>They are not word detectors:</strong> the AUROC stays the same when the tokens that name a cancer are left out.</li>
+      <li><strong>The same three features</strong> (5765, 15735, 49560) also predict when the model says cancer, and 1 to 5 features do as well as the dense probe.</li>
+      <li><strong>They are not the steering direction</strong> (cosine 0.03 to 0.16): the mean-difference direction mixes many features.</li>
+    </ul>
   </div>
 
-  <div class="xp" data-xp="sae4" data-name="Cancer features" data-date="6 Dec">
-    <p class="plain-q"><b>Question:</b> Step 3 searched feature descriptions. Here we search all 65,536 features directly: do a few of them separate cancer patients, on patients they were not chosen on?</p>
-    <div class="figure"><div id="dg-saefeat"></div></div>
-    <div class="figure">
-      <div class="dx-key"><span><i class="o"></i>AUROC on the patients used to choose</span><span><i class="f" style="background:var(--accent)"></i>on held-out patients</span><span><i class="b" style="background:var(--m-sw);width:4px;height:14px"></i>held-out, cancer words removed</span></div>
-      <div id="ch-saefeat"></div>
-      <p class="figcap">The 6 candidate features for "true diagnosis is cancer". Grey area: what the best feature reaches with shuffled labels.</p>
-    </div>
+  <div class="tab" data-tabs="sae4" data-label="Removing the unused finding">
+    <p class="why"><b>Question.</b> In the 41 failures where a key finding is in the record but unused (see <a class="xref" href="probe-steering.html#pasta">Steering · Attention to a finding</a>), does block 15 react when the finding is removed, more than when another test is removed?</p>
+    <div class="figure"><div id="dg-within"></div></div>
+    <p>Each prompt was run three times: as it is, without the key finding, and without another test of similar length. We compared the SAE features on the tokens all three versions share.</p>
+    <p class="read">One column per case, sorted by the difference. Hollow circle: how much the features change when another test is removed; blue circle: when the key finding is removed.</p>
+    <div class="figure"><div id="ch-within"></div></div>
     <ul class="takeaways">
-      <li><strong>A few features track cancer above chance</strong> and hold up on held-out patients (0.71–0.87).</li>
-      <li><strong>They are not word detectors:</strong> AUROC stays the same when the tokens that name a cancer are left out.</li>
-      <li><strong>The same three features</strong> (5765, 15735, 49560) also predict when the model says cancer, and one to five features do as well as the dense probe.</li>
-      <li><strong>They are not the steering direction</strong> (cosine 0.03–0.16): the mean-difference direction mixes many features.</li>
+      <li><strong>The unused finding is read:</strong> removing it changes the features of the rest of the record almost twice as much as the control (median 5.05 against 2.79; larger in 35 of 41).</li>
+      <li><strong>The change is patient-specific;</strong> the most consistent features change in both versions, so they mean "something was removed".</li>
+      <li><strong>At the last token nothing has changed yet</strong> at block 15. Together with the tracing result on the Steering page, the information is lost later, on the way to the answer.</li>
     </ul>
-    <details class="fold"><summary>Additional information <small>equations, both labels, k-feature probes</small></summary><div class="fold-in">
+  </div>
+
+  <h3 id="learned">What we learned</h3>
+  <ol class="steps-v">
+    <li><h4>Many failures are not the model's fault.</h4><p>In cancer most failures rest on evidence the catalogue does not contain. In infection the model misreads results it has.</p></li>
+    <li><h4>Single results rarely move the answer, but the model does read them.</h4><p>Removing one key result rarely changes the preference, and an unused finding still changes block 15. The loss happens after block 15.</p></li>
+    <li><h4>SAE features can recognise diseases, cancer included, beyond the words.</h4><p>A handful of features does as well as a dense probe, but they are not the direction that steering uses.</p></li>
+  </ol>
+
+  <div class="addl">
+    <h3 id="addl">Additional information</h3>
+    <details><summary>Searching all features for cancer: equations and numbers</summary><div>
       <div class="eqn">z<sub>t</sub> = ReLU( TopK<sub>100</sub>( W<sub>enc</sub> h<sub>15,t</sub> + b<sub>enc</sub> ) ), &nbsp; z<sub>t</sub> ∈ ℝ<sup>65536</sup><br>AUROC<sub>f</sub> = P( s<sub>p,f</sub> &gt; s<sub>q,f</sub> ), &nbsp; π<sub>f</sub> = share of 200 resamples with f in the top 20; candidate if π<sub>f</sub> ≥ 0.8</div>
       <ul class="vars">
-        <li>W<sub>enc</sub> (65,536 × 4096), b<sub>enc</sub>: the Qwen-Scope encoder for block 15; only the 100 largest values per token are kept.</li>
+        <li>W<sub>enc</sub> (65,536 × 4,096), b<sub>enc</sub>: the Qwen-Scope encoder for block 15.</li>
         <li>s<sub>p,f</sub>: mean of z<sub>t,f</sub> over patient p's tokens; p positive, q negative, ties count ½.</li>
         <li>Null: the best AUROC over all features after shuffling the labels (100 permutations), among about 47,700 features that ever fire.</li>
       </ul>
@@ -117,33 +130,15 @@
         <tr><th scope="row">True diagnosis is cancer (33)</th><td>6</td><td>0.89</td><td>0.79</td><td>0.71–0.87</td><td>0.71–0.89</td><td>0.05–0.16</td></tr>
         <tr><th scope="row">Model says cancer first (34)</th><td>5</td><td>0.88</td><td>0.77</td><td>0.66–0.85</td><td>0.66–0.86</td><td>0.03–0.13</td></tr>
       </tbody></table>
-      <table class="st-res"><thead><tr><th>Probe, held-out AUROC</th><th>1 feature</th><th>5</th><th>10</th><th>20</th><th>dense (4096)</th></tr></thead><tbody>
+      <table class="st-res"><thead><tr><th>Probe, held-out AUROC</th><th>1 feature</th><th>5</th><th>10</th><th>20</th><th>dense (4,096)</th></tr></thead><tbody>
         <tr><th scope="row">True diagnosis is cancer</th><td>0.82</td><td>0.81</td><td>0.91</td><td>0.81</td><td>0.80</td></tr>
         <tr><th scope="row">Model says cancer first</th><td>0.85</td><td>0.84</td><td>0.77</td><td>0.83</td><td>0.88</td></tr>
       </tbody></table>
-      <ul class="plain-list"><li>The held-out third has only 11 positives, so differences of ±0.05 are noise.</li></ul>
+      <p>The held-out third has only 11 positives, so differences of ±0.05 are noise.</p>
     </div></details>
-  </div>
-
-  <div class="xp" data-xp="sae4" data-name="Removing the unused finding" data-date="6 Dec">
-    <p class="plain-q"><b>Question:</b> For the 41 B2 failures (the key finding is in the record but unused; see <a class="xref" href="probe-steering.html">Steering · Attention to a finding</a>), does block 15 react when the finding is removed, more than when another test is removed?</p>
-    <div class="figure"><div id="dg-within"></div></div>
-    <div class="figure">
-      <div class="dx-key"><span><i class="o"></i>another test removed (control)</span><span><i class="f" style="background:var(--accent)"></i>key finding removed</span></div>
-      <div id="ch-within"></div>
-      <p class="figcap">Size of the change in the SAE features on the shared tokens (L1 of Δ<sub>ctx</sub>), one column per case.</p>
-    </div>
-    <ul class="takeaways">
-      <li><strong>The unused finding is read:</strong> removing it changes the rest of the record's features almost twice as much as the control (median 5.05 vs 2.79; larger in 35 of 41).</li>
-      <li><strong>The change is patient-specific;</strong> the most consistent features (e.g. 7726) change in both versions, so they mean "something was removed".</li>
-      <li><strong>At the last token nothing has changed yet</strong> at block 15. Where the information is lost on the way to the answer is a question for later blocks.</li>
-    </ul>
-    <details class="fold"><summary>Additional information <small>equations, statistics</small></summary><div class="fold-in">
+    <details><summary>Removing the unused finding: equations and numbers</summary><div>
       <div class="eqn">Δ<sub>ctx,f</sub> = mean<sub>t∈P</sub> z<sub>t,f</sub>(clean) − mean<sub>t∈P</sub> z<sub>t,f</sub>(minus or control)<br>Δ<sub>last,f</sub> = z<sub>last,f</sub>(clean) − z<sub>last,f</sub>(minus or control)</div>
-      <ul class="vars">
-        <li>P: the patient tokens present in all three prompts (the removed text itself is left out).</li>
-        <li>last: the final prompt token, where the answer starts. Control: one other whole test entry of similar length removed.</li>
-      </ul>
+      <ul class="vars"><li>P: the patient tokens present in all three prompts. last: the final prompt token, where the answer starts.</li></ul>
       <table class="st-res"><thead><tr><th>41 cases</th><th>key finding removed</th><th>control removed</th></tr></thead><tbody>
         <tr><th scope="row">Median L1 of Δ<sub>ctx</sub></th><td>5.05</td><td>2.79</td></tr>
         <tr><th scope="row">Cases where it is larger</th><td>35</td><td>6</td></tr>
@@ -152,20 +147,38 @@
       </tbody></table>
       <ul class="plain-list">
         <li>Sign test, key vs control L1: 35 / 6, p = 5 × 10<sup>−6</sup>. Last token L1: 24 / 17, p = 0.35.</li>
-        <li>The per-case change does not predict the tracing effect (ρ = −0.04) or the PASTA gain (ρ = 0.25, p = 0.12).</li>
+        <li>The per-case change does not predict the tracing effect (ρ = −0.04) or the attention gain (ρ = 0.25, p = 0.12).</li>
       </ul>
     </div></details>
+    <details><summary>Limitations</summary><div><ul class="plain-list">
+      <li>The input contains test names and results, so explicit words may drive a feature. A high AUROC is association, not evidence that the model uses the feature.</li>
+      <li>Error causes were assigned by one reader from shortened records, and causes can overlap.</li>
+      <li>The step 2 interventions change the input, not the model's internals, and the noise floor of removing a test is high.</li>
+      <li>When the model is about to write its first diagnosis, the description-based cancer feature is zero, while the <a class="xref" href="lens.html">lens</a> clearly sees cancer at that same position.</li>
+    </ul></div></details>
   </div>
 
-  <details class="limits"><summary>Limitations</summary><ul>
-    <li>The input contains test names and results, so explicit words may drive a feature. A high AUROC is association (L1), not evidence that the model uses the feature.</li>
-    <li>Error causes were assigned by one reader from shortened records, and causes can overlap.</li>
-    <li>The interventions change the input, not the model's internals, and the noise floor of removing a test is high.</li>
-  </ul></details>
+  <div hidden class="pop-src">
+    <div id="pop-parts">
+      <h4>Cancer probe by part of the input</h4>
+      <p>Linear probe on block-15 activations of 676 all-tests patients; target: the model's first diagnosis is cancer-related; held-out test set with 15 positives.</p>
+      <table class="data">
+        <tr><th>Part of the input the probe reads</th><th class="num">Test AUROC</th></tr>
+        <tr><td>Patient history</td><td class="num">0.91</td></tr>
+        <tr><td>All test results (average)</td><td class="num">0.89</td></tr>
+        <tr><td>Kidney or liver panels (average)</td><td class="num">0.85–0.89</td></tr>
+        <tr><td>Blood count (average)</td><td class="num">0.72</td></tr>
+        <tr><td>Last input token</td><td class="num">0.71</td></tr>
+        <tr><td>Exam, vitals, lactate</td><td class="num">0.41–0.71</td></tr>
+        <tr><td><i>Baseline: input length / cancer keywords</i></td><td class="num">0.64 / 0.72</td></tr>
+      </table>
+      <p>With only 15 positives the intervals are wide, and the ranking between parts is not reliable.</p>
+    </div>
+  </div>
 </section>
 </main>
 </div>
 <footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/data.js?v=20261129c"></script><script src="assets/main.js?v=20261206a"></script><script src="assets/widgets.js?v=20261129c"></script><script src="assets/dec.js?v=20261206b"></script>
+<script src="assets/data.js?v=20261207b"></script><script src="assets/main.js?v=20261207b"></script><script src="assets/story.js?v=20261207b"></script><script src="assets/widgets.js?v=20261207b"></script><script src="assets/dec.js?v=20261207b"></script>
 </body>
 </html>

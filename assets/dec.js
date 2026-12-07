@@ -1,5 +1,5 @@
-// December 2026 experiments: pickers, diagrams and charts for the Steering, Probe results and SAE pages.
-// Every number here is an aggregate over patients from blind labels or saved results (4–6 Dec 2026).
+// Later experiments: pickers, diagrams and charts for the Steering, Probe results and SAE pages.
+// Every number here is an aggregate over patients from blind labels or saved results.
 (function () {
   const NS = "http://www.w3.org/2000/svg";
   const el = (tag, attrs, text) => {
@@ -36,7 +36,7 @@
     blocks.forEach((b, i) => {
       const btn = document.createElement("button");
       btn.type = "button"; btn.setAttribute("role", "radio");
-      btn.textContent = b.dataset.name + (b.dataset.date ? " · " + b.dataset.date : "");
+      btn.textContent = b.dataset.name;
       btn.addEventListener("click", () => show(i));
       pick.appendChild(btn);
     });
@@ -72,8 +72,8 @@
   // ---------------------------------------------------------------- dumbbell chart
   // cfg: {panels:[{title, good:+1|-1|0}], rows:[{label, sub, n, v:[[none,steer],...] (counts)}], groups?}
   function dumbbell(id, cfg) {
-    const P = cfg.panels.length, LW = cfg.labelW || 230, PW = cfg.panelW || 300, GAP = 64, RH = 30, TOP = 46;
-    const W = LW + P * PW + (P - 1) * GAP + 10;
+    const P = cfg.panels.length, LW = cfg.labelW || 230, PW = cfg.panelW || 300, GAP = cfg.vals ? 96 : 64, RH = 30, TOP = 46;
+    const W = LW + P * PW + (P - 1) * GAP + (cfg.vals ? 90 : 10);
     const nRows = cfg.rows.length + cfg.rows.filter(r => r.sep).length * 0.6;
     const H = TOP + nRows * RH + 34;
     const svg = svgIn(id, W, H, cfg.label || "none versus push, per group", "dx-dumb");
@@ -101,6 +101,7 @@
         add(svg, "circle", { cx: xa, cy: y, r: 5.5, class: "dx-none", "data-tip": tip });
         add(svg, "circle", { cx: xb, cy: y, r: 6, class: "dx-steer " + cls, "data-tip": tip });
         if ((r.p && r.p[p] != null && r.p[p] < 0.05) || (r.sig && r.sig[p])) txt(svg, Math.max(xa, xb) + 12, y + 4, "*", "dx-star");
+        if (cfg.vals) txt(svg, px(p, 1) + 10, y + 4, `${a} → ${b}`, "dx-val");
       });
       y += RH;
     });
@@ -133,9 +134,9 @@
 
   // ================================================================ STEERING PAGE
   blockStrip("dg-allblocks", [
-    { title: "November", sub: "one block: 15", pushed: [15], push: "+α · u" },
-    { title: "December", sub: "every block from 15 to 31,", sub2: "its own direction u_l, same α", pushed: Array.from({ length: 17 }, (_, i) => 15 + i), push: "+α · u_l  at each block" },
-  ], "Where the push is added: block 15 only (November) versus every block from 15 to 31 (December)");
+    { title: "Experiment 1", sub: "one block: 15", pushed: [15], push: "+α · u" },
+    { title: "Experiment 2", sub: "every block from 15 to 31,", sub2: "its own direction u_l, same α", pushed: Array.from({ length: 17 }, (_, i) => 15 + i), push: "+α · u_l  at each block" },
+  ], "Where the push is added: block 15 only (experiment 1) versus every block from 15 to 31 (experiment 2)");
 
   const pct = t => Math.round(t * 100) + "%";
   const pts = (n, arr) => arr.map(([x, k]) => [x, k / n, `${x > 0 ? "+" + x : x === 0 ? "none" : "−" + Math.abs(x)}: ${k} of ${n}`]);
@@ -152,7 +153,7 @@
     ],
   });
   lineChart("ch-allblocks-fab", {
-    W: 980, R: 190, H: 300,
+    W: 900, R: 190, H: 300,
     x: [0, 6], y: [0, 0.7], yt: [0, .2, .4, .6], yf: pct,
     xt: [[0, "none"], [2, "+2"], [4, "+4"], [6, "+6"]], xl: "Strength of the push at every block (α)", yl: "answers with an invented finding",
     label: "Share of answers that cite a finding not in the record, by push strength",
@@ -169,19 +170,19 @@
     xt: [[0, "none"], [2, "2"], [5, "5"], [10, "10"], [15, "15"]], xl: "Strength of the push (α)", yl: "cancer named first",
     label: "Missed-cancer group: push at block 15 only versus at every block, by strength",
     series: [
-      { name: "Block 15 only (Nov)", color: "var(--axis)", dash: true, pts: pts(14, [[0, 1], [5, 4], [10, 7], [15, 8]]), dy: -6 },
+      { name: "Block 15 only", color: "var(--axis)", dash: true, pts: pts(14, [[0, 1], [5, 4], [10, 7], [15, 8]]), dy: -6 },
       { name: "Every block 15–31", color: "var(--m-th)", pts: pts(14, [[0, 1], [2, 4], [4, 6], [5, 9], [6, 7], [10, 6], [15, 1]]), dy: 6 },
     ],
   });
   lineChart("ch-allblocks-rev", {
-    W: 980, R: 190, H: 300,
+    W: 520, R: 130, H: 300,
     x: [0, -15], y: [0, 1], yt: [0, .25, .5, .75, 1], yf: pct,
     xt: [[0, "none"], [-2, "−2"], [-4, "−4"], [-6, "−6"], [-10, "−10"], [-15, "−15"]], xl: "Strength of the push (α)", yl: "cancer still named first",
     label: "Reverse push on 19 cancer patients: every block, block 15 only, random direction",
     series: [
       { name: "Random direction", color: "var(--axis)", dash: true, pts: pts(19, [[0, 15], [-4, 15], [-6, 15]]), dy: -8 },
-      { name: "Block 15 only", color: "var(--m-sw)", pts: pts(19, [[0, 15], [-5, 12], [-10, 8], [-15, 5]]) },
-      { name: "Every block 15–31", color: "var(--accent)", pts: pts(19, [[0, 15], [-2, 11], [-4, 3], [-5, 1], [-6, 0]]) },
+      { name: "Block 15 only", color: "var(--m-sw)", pts: pts(19, [[0, 15], [-5, 12], [-10, 8], [-15, 5]]), dy: 4 },
+      { name: "Every block", color: "var(--accent)", pts: pts(19, [[0, 15], [-2, 11], [-4, 3], [-5, 1], [-6, 0]]) },
     ],
   });
 
@@ -205,7 +206,7 @@
     txt(svg, 926, 152, "push away", "dx-pushl");
     txt(svg, 926, 172, "block 15, α = −10", "dx-s");
   })();
-  dumbbell("ch-met", {
+  dumbbell("ch-met", { vals: true,
     panels: [{ title: "out of 32 patients", good: 1 }], labelW: 280, panelW: 520,
     label: "Metabolic over-calls: none versus push away",
     rows: [
@@ -271,7 +272,7 @@
     vlines: [{ x: 15, s: "block 15" }],
     series: [{ name: "", color: "var(--accent)", dots: true, pts: [0.956, 0.933, 0.937, 0.923, 0.873, 0.871, 0.828, 0.835, 0.724, 0.747, 0.72, 0.575, 0.476, 0.44, 0.355, 0.271, 0.196, 0.2, 0.154, 0.112, 0.077, 0.081, 0.079, 0.06, 0.058, 0.026, 0.035, 0.011, 0.026, 0.014, 0.015, 0].map((v, i) => [i, v, `block ${i}: median R = ${v.toFixed(2)}`]) }],
   });
-  dumbbell("ch-pasta", {
+  dumbbell("ch-pasta", { vals: true,
     panels: [{ title: "Right diagnosis first", good: 1 }, { title: "in top 3", good: 1 }, { title: "in top 5", good: 1 }], labelW: 300, panelW: 220,
     label: "PASTA generation on 41 B2 cases: no change versus attention on the finding or on a control window",
     rows: [
@@ -306,7 +307,7 @@
     ["Functional", 15, [4, 7], [4, 3], [8, 12]], ["Structural", 15, [2, 5], [7, 6], [10, 10]], ["Other", 15, [1, 9], [3, 5], [10, 8], 1], ["Metabolic", 6, [2, 5], [2, 2], [4, 3]],
   ];
   const causePanels = t => [{ title: t, good: 0 }, { title: "Right diagnosis first", good: 1 }, { title: "Right diagnosis in top 5", good: 1 }];
-  dumbbell("ch-causes-m", {
+  dumbbell("ch-causes-m", { vals: true,
     panels: causePanels("Target cause named first"), labelW: 170, panelW: 230,
     label: "Push toward the missed cause: none versus push, per cause",
     rows: CAUSE_ROWS_M.map(([l, n, a, b, c, s1, s2]) => ({ label: l, n, v: [a, b, c], sig: [!!s1, !!s2, false] })).concat([{ label: "All 8 causes", bold: true, sep: true, n: 108, v: [[25, 72], [42, 40], [80, 75]], sig: [true, false, false], p: [null, 0.87, 0.46] }]),
@@ -315,7 +316,7 @@
     ["Infection", 15, [10, 1], [6, 1], [12, 4], 1, 0, 1], ["Inflammatory", 15, [7, 2], [3, 2], [10, 7]], ["Vascular", 15, [13, 2], [2, 5], [12, 7], 1], ["Trauma", 13, [8, 1], [7, 2], [9, 7], 1],
     ["Functional", 15, [8, 0], [4, 3], [13, 5], 1, 0, 1], ["Structural", 15, [8, 2], [4, 3], [10, 6], 1], ["Other", 3, [2, 0], [1, 0], [3, 0]],
   ];
-  dumbbell("ch-causes-o", {
+  dumbbell("ch-causes-o", { vals: true,
     panels: [{ title: "Over-called cause named first", good: -1 }, { title: "Right diagnosis first", good: 1 }, { title: "Right diagnosis in top 5", good: 1 }], labelW: 170, panelW: 230,
     label: "Push away from the over-called cause: none versus push, per cause",
     rows: CAUSE_ROWS_O.map(([l, n, a, b, c, s1, s2, s3]) => ({ label: l, n, v: [a, b, c], sig: [!!s1, !!s2, !!s3] })).concat([{ label: "All 7 causes", bold: true, sep: true, n: 91, v: [[56, 8], [27, 16], [69, 36]], sig: [true, false, true], p: [null, 0.052, null] }]),
@@ -369,7 +370,7 @@
     txt(svg, 522, 30, "+4 or −4 at every block 15–31", "dx-pushl");
     txt(svg, 0, 160, "Direction from stepwise last-round prompts: cancer named first vs not (cosine with the all-tests direction 0.71–0.84).", "dx-s");
   })();
-  dumbbell("ch-stepwise", {
+  dumbbell("ch-stepwise", { vals: true,
     panels: [{ title: "Cancer named first", good: 0 }, { title: "Right diagnosis first", good: 1 }, { title: "Ends with a diagnosis", good: 1 }], labelW: 210, panelW: 220,
     label: "Stepwise last round: none versus push",
     rows: [

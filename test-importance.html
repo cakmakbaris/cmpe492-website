@@ -6,7 +6,7 @@
 <title>Which tests matter · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261206b">
+<link rel="stylesheet" href="assets/style.css?v=20261207b">
 </head>
 <body data-page="test-importance.html">
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
@@ -80,10 +80,29 @@
   <h3 class="ti-h">What this tells us</h3>
   <p>The model leans on the tests a clinician would order, not on every result equally. These tests work as a team: losing one rarely breaks the diagnosis, but losing all of them often does. Because steps 2 to 4 change only the prompt and nothing else, this is a cause, not just a correlation (rung 2 on the <a class="xref" href="causal.html">causal ladder</a>). The same pattern holds for the model's own answer, not only for the correct diagnosis.</p>
 
-  <div class="pop-row">
-    <button type="button" class="pop-btn" data-pop="pop-all">All numbers</button>
-    <button type="button" class="pop-btn" data-pop="pop-limits">Limitations</button>
-    <button type="button" class="pop-btn" data-pop="pop-setup">Setting details</button>
+  <div class="addl">
+    <h3 id="addl">Additional information</h3>
+    <details><summary>All numbers</summary><div>
+    <p>Change = log-probability without the test minus with it. −0.69 means half as likely.</p>
+    <div class="pr-table-wrap"><table class="data" id="ti-numbers"></table></div></div></details>
+    <details><summary>Limitations</summary><div>
+    <ul class="plain-list">
+      <li>We do not know exactly how the dataset made its recommended lists. Only tests whose name matches a result exactly were used (2,874 of 3,349).</li>
+      <li>A change in likelihood is not the same as a changed written answer; it measures how strongly the model supports a diagnosis.</li>
+      <li>Averages on the log scale are pulled by a few very large drops; medians are smaller.</li>
+      <li>The scores carry a small numerical noise (up to about 0.09); the random comparison tests carry the same noise.</li>
+      <li>Stepwise numbers come from one of the three stepwise runs (results + notes), on 200 random patients.</li>
+    </ul></div></details>
+    <details><summary>Setting details</summary><div>
+    <ul class="plain-list">
+      <li><b>Model:</b> Qwen3.5-9B, 4-bit (NF4), thinking off</li>
+      <li><b>Scoring:</b> teacher forcing, no sampling; the model's own answer opening is kept up to the first diagnosis, then the candidate is scored</li>
+      <li><b>Scored answers:</b> correct (reference) diagnosis; the model's own first diagnosis from the original run (stepwise: that round's first hypothesis)</li>
+      <li><b>Step 1:</b> All tests at once, 671 patients with an answer</li>
+      <li><b>Step 2:</b> 628 patients with an answer and at least one recommended result; each recommended test, 2–3 random other tests, and all recommended together</li>
+      <li><b>Step 3:</b> 200 random patients (seed 492), 186 with two or more recommended tests</li>
+      <li><b>Step 4:</b> 200 random patients (seed 492) of the results + notes run; a removed test goes back to the list of available tests</li>
+    </ul></div></details>
   </div>
 </section>
 </main>
@@ -131,37 +150,12 @@
     </ul>
     <div class="pr-table-wrap"><table class="data" id="ti-rounds"></table></div>
   </div>
-  <div id="pop-all">
-    <h4>All numbers</h4>
-    <p>Change = log-probability without the test minus with it. −0.69 means half as likely.</p>
-    <div class="pr-table-wrap"><table class="data" id="ti-numbers"></table></div>
-  </div>
-  <div id="pop-limits">
-    <h4>Limitations</h4>
-    <ul class="plain-list">
-      <li>We do not know exactly how the dataset made its recommended lists. Only tests whose name matches a result exactly were used (2,874 of 3,349).</li>
-      <li>A change in likelihood is not the same as a changed written answer; it measures how strongly the model supports a diagnosis.</li>
-      <li>Averages on the log scale are pulled by a few very large drops; medians are smaller.</li>
-      <li>The scores carry a small numerical noise (up to about 0.09); the random comparison tests carry the same noise.</li>
-      <li>Stepwise numbers come from one of the three stepwise runs (results + notes), on 200 random patients.</li>
-    </ul>
-  </div>
-  <div id="pop-setup">
-    <h4>Setting details</h4>
-    <ul class="plain-list">
-      <li><b>Model:</b> Qwen3.5-9B, 4-bit (NF4), thinking off</li>
-      <li><b>Scoring:</b> teacher forcing, no sampling; the model's own answer opening is kept up to the first diagnosis, then the candidate is scored</li>
-      <li><b>Scored answers:</b> correct (reference) diagnosis; the model's own first diagnosis from the original run (stepwise: that round's first hypothesis)</li>
-      <li><b>Step 1:</b> All tests at once, 671 patients with an answer</li>
-      <li><b>Step 2:</b> 628 patients with an answer and at least one recommended result; each recommended test, 2–3 random other tests, and all recommended together</li>
-      <li><b>Step 3:</b> 200 random patients (seed 492), 186 with two or more recommended tests</li>
-      <li><b>Step 4:</b> 200 random patients (seed 492) of the results + notes run; a removed test goes back to the list of available tests</li>
-      <li><b>Run date:</b> 30 November 2026</li>
-    </ul>
-  </div>
+  
+  
+  
 </div>
 
 <footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/main.js?v=20261206a"></script><script src="assets/tests.js?v=20261202c"></script>
+<script src="assets/main.js?v=20261207b"></script><script src="assets/story.js?v=20261207b"></script><script src="assets/tests.js?v=20261207b"></script>
 </body>
 </html>

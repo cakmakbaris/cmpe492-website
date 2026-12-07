@@ -6,7 +6,7 @@
 <title>Rubric and accuracy · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261206b">
+<link rel="stylesheet" href="assets/style.css?v=20261207b">
 </head>
 <body data-page="results.html">
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
@@ -15,7 +15,7 @@
 <div class="layout">
 <aside class="toc" id="toc" aria-label="Sections"></aside>
 <main>
-<section class="section">
+<section class="section story">
   <div class="sec-head"><h2>Rubric, accuracy and comparisons</h2></div>
   <div class="question"><span class="q">Question</span><p>How often does each setup reach the right diagnosis, and when we switch setups, which patients change?</p></div>
 
@@ -65,16 +65,19 @@
     <li><strong>Thinking leaves the averages almost unchanged</strong> (Top-1 −1.7, Top-3 +0.7 points), yet 152 patients (23%) change status at Top-1.</li>
     <li><strong>Every pair reshuffles 21–29% of patients at Top-1.</strong> Large flips with small net changes are why we study individual failures next, in <a class="xref" href="sae.html">SAE</a>.</li>
   </ul>
-  <details class="limits"><summary>Limitations</summary><ul>
+  <div class="addl">
+    <h3 id="addl">Additional information</h3>
+    <details><summary>Limitations</summary><div><ul>
     <li>Labels come from one AI-assisted labeller looking at names only; borderline calls exist and were not adjudicated.</li>
     <li>All-tests is greedy, the stepwise variants and thinking are sampled, and each patient ran once. Part of every flip is sampling noise, not a real effect of the setup.</li>
     <li>The setups were labelled in different sessions. Identical (reference, diagnosis) pairs agree on success in over 99% of cases, but small labelling drift between runs is possible.</li>
     <li>Results-only stepwise lists up to five diagnoses per round, the other two variants up to three; Top-3 always uses the first three.</li>
-  </ul></details>
+  </ul></div></details>
+  </div>
 </section>
 </main>
 </div>
 <footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/data.js?v=20261129c"></script><script src="assets/main.js?v=20261206a"></script><script src="assets/widgets.js?v=20261129c"></script>
+<script src="assets/data.js?v=20261207b"></script><script src="assets/main.js?v=20261207b"></script><script src="assets/story.js?v=20261207b"></script><script src="assets/widgets.js?v=20261207b"></script>
 </body>
 </html>
