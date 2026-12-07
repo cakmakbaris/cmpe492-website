@@ -6,7 +6,7 @@
 <title>SAE · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261204b">
+<link rel="stylesheet" href="assets/style.css?v=20261206b">
 </head>
 <body data-page="sae.html">
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
@@ -86,6 +86,77 @@
   </table>
   <p class="figcap">Cancer information is spread out: readable from the history and from averages over many lab results, not from any single test. With only 15 positives in the test set, the intervals are wide and the ranking between parts is not reliable.</p>
 
+  <h3>Step 4 · Looking inside with SAE features</h3>
+  <div class="st-pick">
+    <span class="st-pick-l">Experiment</span>
+    <div class="seg-ctl xp-pick" role="radiogroup" aria-label="Choose an experiment" data-xp="sae4"></div>
+  </div>
+
+  <div class="xp" data-xp="sae4" data-name="Cancer features" data-date="6 Dec">
+    <p class="plain-q"><b>Question:</b> Step 3 searched feature descriptions. Here we search all 65,536 features directly: do a few of them separate cancer patients, on patients they were not chosen on?</p>
+    <div class="figure"><div id="dg-saefeat"></div></div>
+    <div class="figure">
+      <div class="dx-key"><span><i class="o"></i>AUROC on the patients used to choose</span><span><i class="f" style="background:var(--accent)"></i>on held-out patients</span><span><i class="b" style="background:var(--m-sw);width:4px;height:14px"></i>held-out, cancer words removed</span></div>
+      <div id="ch-saefeat"></div>
+      <p class="figcap">The 6 candidate features for "true diagnosis is cancer". Grey area: what the best feature reaches with shuffled labels.</p>
+    </div>
+    <ul class="takeaways">
+      <li><strong>A few features track cancer above chance</strong> and hold up on held-out patients (0.71–0.87).</li>
+      <li><strong>They are not word detectors:</strong> AUROC stays the same when the tokens that name a cancer are left out.</li>
+      <li><strong>The same three features</strong> (5765, 15735, 49560) also predict when the model says cancer, and one to five features do as well as the dense probe.</li>
+      <li><strong>They are not the steering direction</strong> (cosine 0.03–0.16): the mean-difference direction mixes many features.</li>
+    </ul>
+    <details class="fold"><summary>Additional information <small>equations, both labels, k-feature probes</small></summary><div class="fold-in">
+      <div class="eqn">z<sub>t</sub> = ReLU( TopK<sub>100</sub>( W<sub>enc</sub> h<sub>15,t</sub> + b<sub>enc</sub> ) ), &nbsp; z<sub>t</sub> ∈ ℝ<sup>65536</sup><br>AUROC<sub>f</sub> = P( s<sub>p,f</sub> &gt; s<sub>q,f</sub> ), &nbsp; π<sub>f</sub> = share of 200 resamples with f in the top 20; candidate if π<sub>f</sub> ≥ 0.8</div>
+      <ul class="vars">
+        <li>W<sub>enc</sub> (65,536 × 4096), b<sub>enc</sub>: the Qwen-Scope encoder for block 15; only the 100 largest values per token are kept.</li>
+        <li>s<sub>p,f</sub>: mean of z<sub>t,f</sub> over patient p's tokens; p positive, q negative, ties count ½.</li>
+        <li>Null: the best AUROC over all features after shuffling the labels (100 permutations), among about 47,700 features that ever fire.</li>
+      </ul>
+      <table class="st-res"><thead><tr><th>Label</th><th>candidates</th><th>best (choosing)</th><th>null, 99th pct</th><th>held-out</th><th>no words</th><th>cos with u<sub>15</sub></th></tr></thead><tbody>
+        <tr><th scope="row">True diagnosis is cancer (33)</th><td>6</td><td>0.89</td><td>0.79</td><td>0.71–0.87</td><td>0.71–0.89</td><td>0.05–0.16</td></tr>
+        <tr><th scope="row">Model says cancer first (34)</th><td>5</td><td>0.88</td><td>0.77</td><td>0.66–0.85</td><td>0.66–0.86</td><td>0.03–0.13</td></tr>
+      </tbody></table>
+      <table class="st-res"><thead><tr><th>Probe, held-out AUROC</th><th>1 feature</th><th>5</th><th>10</th><th>20</th><th>dense (4096)</th></tr></thead><tbody>
+        <tr><th scope="row">True diagnosis is cancer</th><td>0.82</td><td>0.81</td><td>0.91</td><td>0.81</td><td>0.80</td></tr>
+        <tr><th scope="row">Model says cancer first</th><td>0.85</td><td>0.84</td><td>0.77</td><td>0.83</td><td>0.88</td></tr>
+      </tbody></table>
+      <ul class="plain-list"><li>The held-out third has only 11 positives, so differences of ±0.05 are noise.</li></ul>
+    </div></details>
+  </div>
+
+  <div class="xp" data-xp="sae4" data-name="Removing the unused finding" data-date="6 Dec">
+    <p class="plain-q"><b>Question:</b> For the 41 B2 failures (the key finding is in the record but unused; see <a class="xref" href="probe-steering.html">Steering · Attention to a finding</a>), does block 15 react when the finding is removed, more than when another test is removed?</p>
+    <div class="figure"><div id="dg-within"></div></div>
+    <div class="figure">
+      <div class="dx-key"><span><i class="o"></i>another test removed (control)</span><span><i class="f" style="background:var(--accent)"></i>key finding removed</span></div>
+      <div id="ch-within"></div>
+      <p class="figcap">Size of the change in the SAE features on the shared tokens (L1 of Δ<sub>ctx</sub>), one column per case.</p>
+    </div>
+    <ul class="takeaways">
+      <li><strong>The unused finding is read:</strong> removing it changes the rest of the record's features almost twice as much as the control (median 5.05 vs 2.79; larger in 35 of 41).</li>
+      <li><strong>The change is patient-specific;</strong> the most consistent features (e.g. 7726) change in both versions, so they mean "something was removed".</li>
+      <li><strong>At the last token nothing has changed yet</strong> at block 15. Where the information is lost on the way to the answer is a question for later blocks.</li>
+    </ul>
+    <details class="fold"><summary>Additional information <small>equations, statistics</small></summary><div class="fold-in">
+      <div class="eqn">Δ<sub>ctx,f</sub> = mean<sub>t∈P</sub> z<sub>t,f</sub>(clean) − mean<sub>t∈P</sub> z<sub>t,f</sub>(minus or control)<br>Δ<sub>last,f</sub> = z<sub>last,f</sub>(clean) − z<sub>last,f</sub>(minus or control)</div>
+      <ul class="vars">
+        <li>P: the patient tokens present in all three prompts (the removed text itself is left out).</li>
+        <li>last: the final prompt token, where the answer starts. Control: one other whole test entry of similar length removed.</li>
+      </ul>
+      <table class="st-res"><thead><tr><th>41 cases</th><th>key finding removed</th><th>control removed</th></tr></thead><tbody>
+        <tr><th scope="row">Median L1 of Δ<sub>ctx</sub></th><td>5.05</td><td>2.79</td></tr>
+        <tr><th scope="row">Cases where it is larger</th><td>35</td><td>6</td></tr>
+        <tr><th scope="row">Features with a consistent Δ<sub>ctx</sub> (BH 5%)</th><td>256</td><td>464</td></tr>
+        <tr><th scope="row">Features with a consistent Δ<sub>last</sub></th><td>0</td><td>0</td></tr>
+      </tbody></table>
+      <ul class="plain-list">
+        <li>Sign test, key vs control L1: 35 / 6, p = 5 × 10<sup>−6</sup>. Last token L1: 24 / 17, p = 0.35.</li>
+        <li>The per-case change does not predict the tracing effect (ρ = −0.04) or the PASTA gain (ρ = 0.25, p = 0.12).</li>
+      </ul>
+    </div></details>
+  </div>
+
   <details class="limits"><summary>Limitations</summary><ul>
     <li>The input contains test names and results, so explicit words may drive a feature. A high AUROC is association (L1), not evidence that the model uses the feature.</li>
     <li>Error causes were assigned by one reader from shortened records, and causes can overlap.</li>
@@ -95,6 +166,6 @@
 </main>
 </div>
 <footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/data.js?v=20261129c"></script><script src="assets/main.js?v=20261205a"></script><script src="assets/widgets.js?v=20261129c"></script>
+<script src="assets/data.js?v=20261129c"></script><script src="assets/main.js?v=20261206a"></script><script src="assets/widgets.js?v=20261129c"></script><script src="assets/dec.js?v=20261206b"></script>
 </body>
 </html>

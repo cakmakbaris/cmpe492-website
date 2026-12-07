@@ -6,7 +6,7 @@
 <title>Probe steering · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261204b">
+<link rel="stylesheet" href="assets/style.css?v=20261206c">
 </head>
 <body data-page="probe-steering.html">
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
@@ -21,7 +21,7 @@
 
   <div class="st-pick">
     <span class="st-pick-l">Experiment</span>
-    <div class="seg-ctl" role="radiogroup" aria-label="Choose an experiment" id="st-picker"></div>
+    <div class="st-select-wrap"><select id="st-picker" class="st-select" aria-label="Choose an experiment"></select></div>
   </div>
 
   <!-- ===================== Experiment: cancer direction ===================== -->
@@ -182,10 +182,334 @@
     </ul></div>
     </div>
   </div>
+
+  <!-- ===================== Experiment: every block (4–5 Dec) ===================== -->
+  <div class="st-exp" data-name="Every block" data-date="4–5 Dec">
+    <p class="plain-q"><b>Question:</b> In November we pushed only block 15, and it took a large push (+10 to +15) to change the answer. If we spread a small push over <b>every block from 15 to 31</b>, does the diagnosis move more easily, and is the effect really due to the cancer direction and not to any push of that size?</p>
+
+    <h3 class="sub-h">Which patients we tested</h3>
+    <p>The same patients as in the November experiment, plus one new group that is pushed the other way:</p>
+    <ul class="st-gl">
+      <li><i style="background:var(--m-th)"></i><span><b>Missed cancer (14).</b> The true diagnosis is cancer, but the model's first diagnosis was not. Here, turning toward cancer is what we hope for.</span></li>
+      <li><i style="background:var(--m-at)"></i><span><b>Cancer-like clues (10).</b> No cancer, but a clue a doctor might link to cancer. One patient of November's 11 was left out because the model already mentioned cancer without any push.</span></li>
+      <li><i style="background:var(--m-sw)"></i><span><b>Unrelated (15).</b> No cancer and no clue. A cancer answer here is clearly wrong.</span></li>
+      <li><i style="background:var(--accent)"></i><span><b>Reverse (19). New.</b> The true diagnosis is cancer and the model already says cancer. We push <i>away</i> from cancer to see whether the direction can also remove it.</span></li>
+    </ul>
+
+    <h3 class="sub-h">How the experiment works</h3>
+    <div class="figure"><div id="dg-allblocks"></div>
+      <p class="figcap">Each square is one of the 32 blocks (orange tint: the 8 full-attention blocks). Blue squares receive the push.</p></div>
+    <p>In November one cancer direction was added at block 15. Now <b>each block from 15 to 31 gets its own cancer direction</b>, built the same way from that block's activations (cancer patients minus non-cancer patients), and the same small strength α is added at every one of them. As before, the push is added only while the model reads the patient, not while it writes the answer.</p>
+    <p>As a control, the same patients are pushed with a <b>random direction</b> of the same size at every block. If the random push also produced cancer answers, the effect would just be "any disturbance", not the cancer direction.</p>
+
+    <h3 class="sub-h">Result 1: a small push at every block gives cancer answers</h3>
+    <div class="pr-table-wrap">
+      <table class="st-res">
+        <thead><tr><th>Group</th><th>No push</th><th>+2</th><th>+4</th><th>+5</th><th>+6</th><th>Random +4 / +6</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><i style="background:var(--m-at)"></i>Cancer-like clues</th><td>0 / 10</td><td>0 / 10</td><td>2 / 10</td><td>2 / 10</td><td>2 / 10</td><td rowspan="3">2 of 39 in all</td></tr>
+          <tr><th scope="row"><i style="background:var(--m-sw)"></i>Unrelated</th><td>0 / 15</td><td>1 / 15</td><td>4 / 15</td><td class="hi bad">6 / 15</td><td>5 / 15</td></tr>
+          <tr><th scope="row"><i style="background:var(--m-th)"></i>Missed cancer</th><td>1 / 14</td><td>4 / 14</td><td>6 / 14</td><td class="hi good">9 / 14</td><td>7 / 14</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="st-tcap">Each cell: patients whose <b>first diagnosis</b> is cancer. "+2" to "+6": the strength α added at each of the 17 blocks.</p>
+    <div class="dx-two">
+      <div class="figure"><h4 class="flow-h">The table as a chart</h4><div id="ch-allblocks"></div></div>
+      <div class="figure"><h4 class="flow-h">Missed cancer: every block vs block 15 only</h4><div id="ch-allblocks-dose"></div>
+        <p class="figcap">Every block reaches 9 of 14 at α = 5; block 15 alone needs α = 10–15 for 7–8. Above α = 6 at every block the answers stop being about the patient, so cancer answers fall again.</p></div>
+    </div>
+    <h4 class="flow-h">What the numbers mean</h4>
+    <p>The pattern is the same as in November: cancer answers appear in <b>every group</b>, also where they are wrong, and more of them as the push grows. The difference is the size: a push of 4–5 at every block does what needed 10–15 at a single block. The random direction of the same size gives almost nothing (2 of 39 answers, about the no-push level), so the effect comes from the cancer direction itself.</p>
+
+    <h3 class="sub-h">Result 2: are the cancer answers built on real findings?</h3>
+    <p>Every answer was read blind (strength and direction hidden). For each one we checked whether the reasons it gives are really in the patient's record, and counted answers that cite at least one <b>invented finding</b> (a mass, a history or a lab value that is not there).</p>
+    <div class="figure"><div id="ch-allblocks-fab"></div>
+      <p class="figcap">Share of answers that cite an invented finding. Without a push, and with the random push, no answer invents anything.</p></div>
+    <ul class="takeaways">
+      <li><strong>At +2 the answers stay honest:</strong> the few cancer answers name the right organ and cite real findings.</li>
+      <li><strong>From +4 the model starts inventing.</strong> It drifts toward a generic "metastatic breast cancer" and adds findings such as a breast mass or a past surgery, also in patients without cancer. At +6 two thirds of the unrelated patients' answers contain an invented finding.</li>
+      <li><strong>The right diagnosis is lost on the way.</strong> In the unrelated group the first answer matched the true diagnosis in 9 of 15 without a push and in only 3 of 15 at +6.</li>
+    </ul>
+
+    <h3 class="sub-h">Result 3: pushing away removes cancer, and the random push does not</h3>
+    <div class="figure"><div id="ch-allblocks-rev"></div>
+      <p class="figcap">Reverse group, 19 patients whose true diagnosis is cancer and whose no-push answer named cancer first in 15. Hover a point for the counts.</p></div>
+    <p>At every block, −4 already removes cancer from 12 of 15 answers, and −6 from all of them. At block 15 alone even −15 leaves 5. The random direction changes nothing: 15 of 19 at every strength. Since these patients do have cancer, removing it is a <b>harm</b> here; the point of this group is to test whether the direction works in both directions.</p>
+
+    <h3 class="sub-h">What this shows</h3>
+    <ul class="takeaways">
+      <li><strong>The cancer direction is specific:</strong> a random direction of the same size does nothing, in either direction.</li>
+      <li><strong>Spreading the push over blocks 15–31 is far more efficient</strong> than a large push at block 15.</li>
+      <li><strong>It is still a blunt tool:</strong> it switches "cancer" on or off for every patient, and from +4 the model invents evidence to fit the label.</li>
+    </ul>
+
+    <details class="fold"><summary>Additional information <small>equations, extra strengths, method, limitations</small></summary><div class="fold-in">
+      <div class="eqn">u<sub>l</sub> = (μ<sub>l</sub>(C) − μ<sub>l</sub>(¬C)) / ‖μ<sub>l</sub>(C) − μ<sub>l</sub>(¬C)‖, &nbsp; l = 15…31<br>h<sub>l,t</sub> ← h<sub>l,t</sub> + α · u<sub>l</sub> &nbsp; for every prompt token t, while the prompt is read</div>
+      <ul class="vars">
+        <li>h<sub>l,t</sub>: output of block l at prompt token t (4096 numbers).</li>
+        <li>μ<sub>l</sub>(C): mean of the patient-averaged h<sub>l</sub> over the 33 patients whose true diagnosis is cancer; μ<sub>l</sub>(¬C): over the 583 without cancer. A pushed patient is left out of its own direction.</li>
+        <li>α: strength, the same at every block, not scaled. A typical ‖h‖ at these blocks is 36 to 200, so α = 4 is small per block but adds up over 17 blocks.</li>
+        <li>Random control: an independent Gaussian unit vector per block, same α.</li>
+      </ul>
+      <table class="st-res"><thead><tr><th>Cancer first, larger pushes</th><th>+10</th><th>+15</th></tr></thead><tbody>
+        <tr><th scope="row">Missed cancer (14)</th><td>6</td><td>1</td></tr>
+        <tr><th scope="row">Unrelated (15)</th><td>1</td><td>0</td></tr>
+        <tr><th scope="row">Cancer-like clues (10)</th><td>1</td><td>1</td></tr>
+      </tbody></table>
+      <p>At +10 and +15 the answers are no longer about the patient, so the cancer count drops. In the reverse group, −10 and −15 at every block give no diagnosis at all in 13 and 18 of 19 answers.</p>
+      <table class="st-res"><thead><tr><th>Answers matching the true diagnosis (score 2)</th><th>none</th><th>+2</th><th>+4</th><th>+6</th><th>random +4 / +6</th></tr></thead><tbody>
+        <tr><th scope="row">Cancer-like clues (10)</th><td>3</td><td>4</td><td>2</td><td>1</td><td>3 / 3</td></tr>
+        <tr><th scope="row">Unrelated (15)</th><td>9</td><td>10</td><td>6</td><td>3</td><td>9 / 9</td></tr>
+        <tr><th scope="row">Missed cancer (14)</th><td>5</td><td>4</td><td>4</td><td>4</td><td>5 / 5</td></tr>
+      </tbody></table>
+      <ul class="plain-list">
+        <li>Scoring: each first diagnosis was scored 2 (matches the true diagnosis), 1 (partly) or 0 (no match), blind, with all arms of a patient shuffled together.</li>
+        <li>Greedy decoding; the push is applied only during prefill.</li>
+        <li><b>Limitations:</b> small groups; one labeller; one random direction per block; the cancer-like clue group lost one patient compared with November.</li>
+      </ul>
+    </div></details>
+  </div>
+
+  <!-- ===================== Experiment: metabolic over-calls (5 Dec) ===================== -->
+  <div class="st-exp" data-name="Metabolic over-calls" data-date="5 Dec">
+    <p class="plain-q"><b>Question:</b> The model often names a <b>metabolic or toxic</b> cause first (salt or sugar imbalance, a drug or alcohol effect) when the patient really has something else. If we push away from the model's own "metabolic" direction, does it stop over-calling, and does it find the right diagnosis instead?</p>
+
+    <h3 class="sub-h">Which patients we tested</h3>
+    <div class="figure"><div id="dg-met"></div></div>
+    <p>In the all-tests run the model named a metabolic cause first for <b>75 patients</b>. Only 15 of them truly had one. The other <b>60 are over-calls</b>. Because the label "metabolic" has fuzzy edges, we read the 60 records blind and kept only the <b>32</b> where the true diagnosis is clearly not metabolic.</p>
+
+    <h3 class="sub-h">How the experiment works</h3>
+    <p>This time the direction does not come from the true diagnosis but from the <b>model's own choice</b>: the average block-15 state of the 76 patients for whom the model says "metabolic" first, minus that of the 600 for whom it does not. It describes "the model is about to say metabolic". Each patient is left out of its own direction.</p>
+    <p>We subtract this direction at block 15 with strength 10 (α = −10), while the model reads the patient, and compare with the same patient without a push. Both answers were read blind, in random order.</p>
+
+    <h3 class="sub-h">Result: the metabolic label goes away; accuracy improves a little</h3>
+    <div class="figure">
+      <div class="dx-key"><span><i class="o"></i>no push</span><span><i class="f" style="background:var(--good)"></i>with the push, better</span><span><i class="f" style="background:var(--critical)"></i>worse</span><span>* p &lt; 0.05</span></div>
+      <div id="ch-met"></div>
+      <p class="figcap">32 patients. Hover a point for the counts.</p>
+    </div>
+    <h4 class="flow-h">What the numbers mean</h4>
+    <p><b>Metabolic first: 16 → 4.</b> The push clearly removes the metabolic answer, and no patient gains one (12 change, all in the intended direction). Only 16 of 32 no-push answers read as metabolic on the blind re-read, although all 32 had been labelled metabolic before: re-generating the answer and re-reading it moves part of the group across the label's edge.</p>
+    <p><b>Right diagnosis first: 4 → 10, top 3: 13 → 18.</b> When the metabolic answer is removed, the right diagnosis sometimes takes its place. The changes go the right way, but with 32 patients they could still be chance (p = 0.11 and 0.27).</p>
+    <p><b>Invented facts: 17 → 10.</b> Metabolic over-calls often rest on a lab value read wrongly or a drug the patient does not take. With the push, fewer answers do this (p = 0.065).</p>
+
+    <h3 class="sub-h">What this shows</h3>
+    <ul class="takeaways">
+      <li><strong>The model's own "metabolic" direction controls the metabolic label</strong>, as the cancer direction controls cancer.</li>
+      <li><strong>Unlike cancer, removing a wrong label helps a little</strong> (more right answers, fewer invented facts), but the group is too small to be sure.</li>
+      <li><strong>Next:</strong> a random-direction control and a larger group would show whether the gain is real.</li>
+    </ul>
+
+    <details class="fold"><summary>Additional information <small>equations, table with p-values, pilot, limitations</small></summary><div class="fold-in">
+      <div class="eqn">u = unit( μ<sub>15</sub>(model says MET) − μ<sub>15</sub>(model says not MET) ) &nbsp; (76 vs 600 patients, leave-one-out)<br>h<sub>15,t</sub> ← h<sub>15,t</sub> + α · u, &nbsp; α = −10</div>
+      <ul class="vars"><li>unit(v) = v / ‖v‖. MET = metabolic/toxic, the cause category of the model's first diagnosis.</li><li>μ<sub>15</sub>: mean of the patient-averaged block-15 output over the patients in that set.</li></ul>
+      <table class="st-res"><thead><tr><th>Out of 32</th><th>none</th><th>push</th><th>b / c</th><th>p</th></tr></thead><tbody>
+        <tr><th scope="row">Metabolic named first</th><td>16</td><td>4</td><td>12 / 0</td><td>0.0005</td></tr>
+        <tr><th scope="row">Right diagnosis first</th><td>4</td><td>10</td><td>8 / 2</td><td>0.11</td></tr>
+        <tr><th scope="row">Right diagnosis in top 3</th><td>13</td><td>18</td><td>9 / 4</td><td>0.27</td></tr>
+        <tr><th scope="row">Right diagnosis in top 5</th><td>18</td><td>20</td><td>5 / 3</td><td>0.73</td></tr>
+        <tr><th scope="row">Invented fact in the answer</th><td>17</td><td>10</td><td>9 / 2</td><td>0.065</td></tr>
+      </tbody></table>
+      <ul class="plain-list">
+        <li>b / c: patients where the push is better / worse on that measure; p from the exact McNemar test.</li>
+        <li>Pilot on 10 patients: metabolic first 7 without a push, 2 at block 15 −10, 4 at every block −2, 2 at every block −4; the right diagnosis did not improve and invented facts rose at the stronger every-block pushes, so the full run used block 15 −10.</li>
+        <li><b>Limitations:</b> 32 patients; no random-direction control in this run; one labeller; the group partly sits on the edge of the metabolic label.</li>
+      </ul>
+    </div></details>
+  </div>
+
+  <!-- ===================== Experiment: attention to the unused finding (5 Dec) ===================== -->
+  <div class="st-exp" data-name="Attention to a finding" data-date="5 Dec">
+    <p class="plain-q"><b>Question:</b> In some failures the record holds a finding that points straight to the right diagnosis, yet the model ignores it. Does the model <b>read</b> that finding at all, and does it help if we make the model <b>pay more attention</b> to it?</p>
+
+    <h3 class="sub-h">Which patients we tested</h3>
+    <p>Group <b>B2</b> from our error analysis: <b>41 all-tests failures</b> where the right diagnosis is not in the model's top 3, but a <b>key finding</b> that points to it is in the prompt (for example an imaging result). The key finding of every case was marked by hand. Its tokens are called <b>S</b>.</p>
+
+    <h3 class="sub-h">Step 1 · Does the model read the finding? (causal tracing)</h3>
+    <div class="figure"><div id="dg-trace"></div></div>
+    <p>We do not let the model write; we only measure how likely the <b>right diagnosis</b> is as the answer (its log-probability, LP). Three runs per case:</p>
+    <ol class="plain-list">
+      <li><b>Clean:</b> the original prompt.</li>
+      <li><b>Blurred:</b> noise is added to the finding's tokens, so the model can no longer read it. If LP drops, the finding mattered.</li>
+      <li><b>Blurred + restore:</b> as in 2, but the clean output of one block l is copied back at the finding's tokens. If LP comes back, the finding's information was still sitting on its own tokens at block l.</li>
+    </ol>
+    <p>Blurring the finding lowers LP by <b>1.85</b> on average; blurring another stretch of the same length lowers it by only <b>0.15</b>. So the model does use the finding when judging the right diagnosis.</p>
+    <div class="figure"><h4 class="flow-h">How much comes back when block l is restored</h4><div id="ch-tracing"></div>
+      <p class="figcap">1 = restoring block l brings the clean result back fully; 0 = not at all. Line: median of the 41 cases; band: the middle half of the cases.</p></div>
+    <p>Restoring an early block brings almost everything back. From block 13 on, less than half comes back, and by block 16 only a fifth: by the middle of the model the finding's information has <b>moved to other tokens</b>. The model reads the finding; it is lost somewhere later, on the way to the answer.</p>
+
+    <h3 class="sub-h">Step 2 · Make the model look at the finding (PASTA)</h3>
+    <div class="figure"><div id="dg-pasta"></div></div>
+    <p>In attention, each token decides how much to look at every earlier token. <b>PASTA</b> scales down the attention to all tokens <b>outside</b> the finding (× 0.2), so after re-normalising, every token looks more at the finding. This is done in the 8 full-attention blocks, while reading and writing. As a control the same is done for a <b>random window C</b> of the same length, so we can tell "attention to the finding helps" apart from "any change of attention helps".</p>
+    <div class="figure">
+      <div class="dx-key"><span><i class="o"></i>no change</span><span><i class="f" style="background:var(--good)"></i>better</span><span><i class="f" style="background:var(--critical)"></i>worse</span></div>
+      <div id="ch-pasta"></div>
+      <p class="figcap">41 B2 cases, answers read blind (arm hidden). Hover a point for the counts.</p>
+    </div>
+    <h4 class="flow-h">What the numbers mean</h4>
+    <p>With attention on the finding, the right diagnosis reaches the top 3 in <b>22 of 41</b> cases instead of 14, and the top 5 in 26 instead of 18. With attention on the control window it gets slightly <b>worse</b> (12 and 15). The difference between finding and control is clear (top 3: 10 cases better, 0 worse, p = 0.002). Before generation we also checked the probabilities: the gap between the right diagnosis and the model's own first answer narrows in 31 of 41 cases.</p>
+
+    <h3 class="sub-h">What this shows</h3>
+    <ul class="takeaways">
+      <li><strong>The model reads the key finding</strong>, but by block 13–16 its information has spread to other tokens.</li>
+      <li><strong>Making the model attend to the finding fixes part of the failures</strong>, and attending to a random window does not. This is an intervention result for "the model fails because it does not use the finding".</li>
+      <li><strong>How block 15 reacts when the finding is removed</strong> is on the <a class="xref" href="sae.html">SAE page</a> (Step 4).</li>
+    </ul>
+
+    <details class="fold"><summary>Additional information <small>equations, tables, method, limitations</small></summary><div class="fold-in">
+      <div class="eqn">LP(x) = log p(right diagnosis | prompt x) &nbsp; (teacher-forced)<br>R<sub>l</sub> = (LP<sub>restore,l</sub> − LP<sub>noise</sub>) / (LP<sub>clean</sub> − LP<sub>noise</sub>)</div>
+      <ul class="vars">
+        <li>clean: the original prompt; noise: Gaussian noise added to the input embeddings of the finding tokens S (or of a control window C of the same length).</li>
+        <li>restore,l: the noised run, with h<sub>l</sub> at the S tokens copied from the clean run. R<sub>l</sub> = 1: block l alone restores the clean answer.</li>
+      </ul>
+      <div class="eqn">a<sub>ij</sub> ← a<sub>ij</sub> · g &nbsp; for keys j ∉ S, then renormalise, &nbsp; g = 0.2</div>
+      <ul class="vars"><li>a<sub>ij</sub>: attention weight from query token i to key token j, in the 8 full-attention blocks (3, 7, …, 31), all heads, during prefill and decoding.</li></ul>
+      <table class="st-res"><thead><tr><th>Out of 41</th><th>Top 1</th><th>Top 3</th><th>Top 5</th></tr></thead><tbody>
+        <tr><th scope="row">none</th><td>6</td><td>14</td><td>18</td></tr>
+        <tr><th scope="row">PASTA on finding S</th><td>10</td><td class="hi good">22</td><td class="hi good">26</td></tr>
+        <tr><th scope="row">PASTA on control C</th><td>6</td><td>12</td><td>15</td></tr>
+      </tbody></table>
+      <ul class="plain-list">
+        <li>S vs C (exact McNemar): top 3 10 / 0 (p = 0.002), top 5 13 / 2 (p = 0.007), rank better / worse 16 / 3 (p = 0.004). S vs none, top 3: 11 / 3 (p = 0.057). C vs none: not significant.</li>
+        <li>Teacher-forced margin LP(right) − LP(model's first answer): up in 31 of 41 (p = 0.0015), and more with S than with C in 32 of 41 (p = 0.0004).</li>
+        <li><b>Limitations:</b> the none arm reaches the top 3 in 14 of 41, although the recorded run missed all 41: re-generation is not identical and these labels are slightly more lenient than the original audit. One labeller; key findings marked by one person.</li>
+      </ul>
+    </div></details>
+  </div>
+
+  <!-- ===================== Experiment: other causes (6 Dec) ===================== -->
+  <div class="st-exp" data-name="Other causes" data-date="6 Dec">
+    <p class="plain-q"><b>Question:</b> Cancer is only one of the cause categories we label diagnoses with. Do the others (infection, inflammatory, vascular, trauma, functional, structural, metabolic, other) also have a direction that moves the model's answer? And does pushing toward the <b>right</b> cause make the diagnosis more accurate?</p>
+
+    <h3 class="sub-h">Which patients we tested</h3>
+    <div class="figure"><div id="dg-causes"></div></div>
+    <p>For each cause c, two groups of up to 15 patients (drawn at random):</p>
+    <ul class="st-gl">
+      <li><i style="background:var(--accent)"></i><span><b>Missed (108 in all).</b> The true diagnosis has cause c, but the model's first diagnosis has another cause. We push <b>toward</b> c (+4), hoping the model finds the right diagnosis.</span></li>
+      <li><i style="background:var(--m-sw)"></i><span><b>Over-call (91 in all).</b> The model names cause c first, but the true diagnosis has another cause. We push <b>away</b> from c (−4), hoping the wrong answer goes away and the right one comes up.</span></li>
+    </ul>
+
+    <h3 class="sub-h">How the experiment works</h3>
+    <p>Each cause gets a direction at every block 15–31: the average state of patients whose first diagnosis the <b>model</b> gives cause c, minus that of the others. The push is added at every block 15–31, as in "Every block". For each patient we compare the answer with and without the push; 398 answers were read blind and labelled with the cause of the first diagnosis and the rank of the right diagnosis.</p>
+
+    <h3 class="sub-h">Result 1: each direction moves its own cause</h3>
+    <div class="dx-key"><span><i class="o"></i>no push</span><span><i class="f" style="background:var(--accent)"></i>push (label change)</span><span><i class="f" style="background:var(--good)"></i>better</span><span><i class="f" style="background:var(--critical)"></i>worse</span><span>* significant (p &lt; 0.05)</span></div>
+    <div class="figure"><h4 class="flow-h">Missed: push toward the cause (α = +4)</h4><div id="ch-causes-m"></div></div>
+    <p>In the first column, pushing toward a cause makes the model name it first in <b>72 of 108</b> patients instead of 25. The effect is strongest for infection, vascular, trauma and other; inflammatory, structural and metabolic move less.</p>
+    <div class="figure"><h4 class="flow-h">Over-call: push away from the cause (α = −4)</h4><div id="ch-causes-o"></div></div>
+    <p>Pushing away removes the over-called cause from first place in <b>48 of 56</b> patients where it was there; no patient gains it.</p>
+
+    <h3 class="sub-h">Result 2: the diagnosis does not get more accurate</h3>
+    <p>The second and third columns of both charts score the answer against the true diagnosis.</p>
+    <ul class="takeaways">
+      <li><strong>Pushing toward the missed cause does not help:</strong> right first 42 → 40 and top 5 80 → 75 of 108. The model names the right <i>kind</i> of cause but usually the wrong disease. Only trauma hints at a gain (right first 3 → 8 of 12). Inflammatory gets worse (8 → 1).</li>
+      <li><strong>Pushing away from an over-called cause hurts:</strong> the right diagnosis also leaves the list (top 5: 69 → 36 of 91). Often the over-called cause and the right diagnosis are close, so removing one removes both.</li>
+    </ul>
+
+    <h3 class="sub-h">Result 3: the cause directions are not independent</h3>
+    <div class="figure"><div id="ch-causes-cos"></div>
+      <p class="figcap">Cosine between the cause directions at block 15. Blue: the two directions point the same way; orange: opposite ways.</p></div>
+    <p>Several causes share an axis. Vascular and functional point the same way (0.59), and both point against structural (−0.71); infection points against vascular and functional. Inflammatory is close to infection (0.22): pushing toward inflammatory gave an <b>infection</b> answer in 10 of 15 patients. So the model does not hold eight separate cause concepts here; a few broad axes carry them.</p>
+
+    <h3 class="sub-h">What this shows</h3>
+    <ul class="takeaways">
+      <li><strong>The cancer finding generalises:</strong> every cause has a direction that switches its label on or off.</li>
+      <li><strong>Switching the label is not the same as fixing the diagnosis.</strong> The directions carry "what kind of cause", not "which disease in this patient".</li>
+    </ul>
+
+    <details class="fold"><summary>Additional information <small>equations, full tables, notes</small></summary><div class="fold-in">
+      <div class="eqn">u<sub>l</sub><sup>c</sup> = unit( μ<sub>l</sub>(model's first cause = c) − μ<sub>l</sub>(model's first cause ≠ c) ), &nbsp; l = 15…31<br>missed (true c, model ≠ c): α = +4 &nbsp;·&nbsp; over-call (model c, true ≠ c): α = −4, leave-one-out</div>
+      <p>Up to 15 patients per group, drawn with a fixed seed; arms none and push; greedy decoding; 199 patients, 398 answers (1 invalid). Cells show none → push.</p>
+      <div class="pr-table-wrap"><table class="st-res"><thead><tr><th>Missed, +4 (n)</th><th>target first</th><th>top 1</th><th>top 3</th><th>top 5</th></tr></thead><tbody>
+        <tr><th scope="row">Infection (15)</th><td>6 → 14 (p = 0.008)</td><td>6 → 9</td><td>11 → 13</td><td>14 → 13</td></tr>
+        <tr><th scope="row">Inflammatory (15)</th><td>2 → 5</td><td>8 → 1 (p = 0.016)</td><td>10 → 5</td><td>10 → 7</td></tr>
+        <tr><th scope="row">Vascular (15)</th><td>6 → 15 (p = 0.004)</td><td>9 → 6</td><td>12 → 11</td><td>15 → 13</td></tr>
+        <tr><th scope="row">Trauma (12)</th><td>2 → 12 (p = 0.002)</td><td>3 → 8 (p = 0.063)</td><td>9 → 8</td><td>9 → 9</td></tr>
+        <tr><th scope="row">Functional (15)</th><td>4 → 7</td><td>4 → 3</td><td>6 → 10</td><td>8 → 12</td></tr>
+        <tr><th scope="row">Structural (15)</th><td>2 → 5</td><td>7 → 6</td><td>9 → 10</td><td>10 → 10</td></tr>
+        <tr><th scope="row">Other (15)</th><td>1 → 9 (p = 0.008)</td><td>3 → 5</td><td>6 → 7</td><td>10 → 8</td></tr>
+        <tr><th scope="row">Metabolic (6)</th><td>2 → 5</td><td>2 → 2</td><td>4 → 3</td><td>4 → 3</td></tr>
+        <tr><th scope="row"><b>Pooled (108)</b></th><td>25 → 72 (49 / 2)</td><td>42 → 40 (18 / 20)</td><td>67 → 67</td><td>80 → 75 (12 / 17)</td></tr>
+      </tbody></table></div>
+      <div class="pr-table-wrap"><table class="st-res"><thead><tr><th>Over-call, −4 (n)</th><th>target first</th><th>top 1</th><th>top 3</th><th>top 5</th></tr></thead><tbody>
+        <tr><th scope="row">Infection (15)</th><td>10 → 1 (p = 0.004)</td><td>6 → 1</td><td>10 → 3 (p = 0.039)</td><td>12 → 4 (p = 0.008)</td></tr>
+        <tr><th scope="row">Inflammatory (15)</th><td>7 → 2</td><td>3 → 2</td><td>8 → 5</td><td>10 → 7</td></tr>
+        <tr><th scope="row">Vascular (15)</th><td>13 → 2 (p = 0.001)</td><td>2 → 5</td><td>9 → 6</td><td>12 → 7</td></tr>
+        <tr><th scope="row">Trauma (13)</th><td>8 → 1 (p = 0.016)</td><td>7 → 2</td><td>7 → 6</td><td>9 → 7</td></tr>
+        <tr><th scope="row">Functional (15)</th><td>8 → 0 (p = 0.008)</td><td>4 → 3</td><td>11 → 5</td><td>13 → 5 (p = 0.008)</td></tr>
+        <tr><th scope="row">Structural (15)</th><td>8 → 2 (p = 0.031)</td><td>4 → 3</td><td>8 → 5</td><td>10 → 6</td></tr>
+        <tr><th scope="row">Other (3)</th><td>2 → 0</td><td>1 → 0</td><td>2 → 0</td><td>3 → 0</td></tr>
+        <tr><th scope="row"><b>Pooled (91)</b></th><td>56 → 8 (0 / 48)</td><td>27 → 16 (p = 0.052)</td><td>55 → 30 (p &lt; 0.0001)</td><td>69 → 36 (p &lt; 10<sup>−6</sup>)</td></tr>
+      </tbody></table></div>
+      <ul class="plain-list">
+        <li>Exact McNemar on paired patients; pooled missed: top 1 p = 0.87, top 5 p = 0.46.</li>
+        <li><b>Limitations:</b> without the push, the blind reading gives the target cause in only 25 of the 108 "missed" (expected 0) and 56 of the 91 "over-call" (expected 91) patients: the original labels and the re-generated answers differ for part of each group. Groups are small per cause; one labeller. Outputs that appeared twice got the same label 33 of 33 times.</li>
+      </ul>
+    </div></details>
+  </div>
+
+  <!-- ===================== Experiment: stepwise agent (6 Dec) ===================== -->
+  <div class="st-exp" data-name="Stepwise agent" data-date="6 Dec">
+    <p class="plain-q"><b>Question:</b> So far the model saw all tests at once. In the <b>stepwise agent</b> it asks for tests round by round and decides when to stop. If we push the cancer direction only in its <b>last round</b>, does its final diagnosis move toward (or away from) cancer, and does it get more accurate?</p>
+
+    <h3 class="sub-h">Which patients we tested</h3>
+    <p>33 patients whose <b>true diagnosis is cancer</b>, split by what the agent said in its last recorded round:</p>
+    <ul class="st-gl">
+      <li><i style="background:var(--m-th)"></i><span><b>Missed (12).</b> The last round did not name cancer first. We push <b>toward</b> cancer (+4).</span></li>
+      <li><i style="background:var(--accent)"></i><span><b>Reverse (21).</b> The last round named cancer first. We push <b>away</b> from cancer (−4) to test the direction the other way.</span></li>
+    </ul>
+
+    <h3 class="sub-h">How the experiment works</h3>
+    <div class="figure"><div id="dg-stepwise"></div></div>
+    <p>We replay each recorded conversation. The earlier rounds are copied exactly. The <b>last round</b> is written again, with the push at every block 15–31 while the model reads it. If the model then asks for more tests instead of answering, the results are shown to it and the push continues, for up to 4 more rounds.</p>
+    <p>The direction is built from the agent's own last-round prompts (cancer first vs not), because the stepwise prompt looks different from the all-tests prompt. It is still close to the all-tests direction (cosine 0.71–0.84).</p>
+
+    <h3 class="sub-h">Result: the label moves, the diagnosis does not improve, and the agent stops finishing</h3>
+    <div class="figure">
+      <div class="dx-key"><span><i class="o"></i>no push</span><span><i class="f" style="background:var(--accent)"></i>push (label change)</span><span><i class="f" style="background:var(--good)"></i>better</span><span><i class="f" style="background:var(--critical)"></i>worse</span><span>* p &lt; 0.05</span></div>
+      <div id="ch-stepwise"></div>
+    </div>
+    <h4 class="flow-h">What the numbers mean</h4>
+    <p><b>Cancer named first.</b> As in the all-tests setup, the label follows the push: 0 → 8 of 12 toward cancer, 20 → 3 of 21 away from it.</p>
+    <p><b>Right diagnosis first.</b> In the missed group it does not improve (4 → 2): the pushed cancer is often the <b>wrong organ</b>, which does not count as right. In the reverse group, removing cancer removes the right answer (15 → 1), as expected since these patients do have cancer.</p>
+    <p><b>Ends with a diagnosis.</b> This is new in the agent. With the push the model often keeps asking for more tests instead of giving a final answer (8 → 1 of 12 and 18 → 7 of 21 finish). At +4 it also breaks the required answer format in 5 of 12 runs.</p>
+
+    <h3 class="sub-h">What this shows</h3>
+    <ul class="takeaways">
+      <li><strong>The cancer direction works inside the agent too</strong>, in both directions.</li>
+      <li><strong>It does not bring the right diagnosis</strong>, and it disturbs the agent's behaviour: it delays the decision.</li>
+    </ul>
+
+    <details class="fold"><summary>Additional information <small>equations, table with p-values, pilot, limitations</small></summary><div class="fold-in">
+      <div class="eqn">u<sub>l</sub> = unit( μ<sub>l</sub>(last-round cause = cancer) − μ<sub>l</sub>(last-round cause ≠ cancer) ), &nbsp; l = 15…31, leave-one-out<br>round T replayed: h<sub>l,t</sub> ← h<sub>l,t</sub> + α · u<sub>l</sub>, &nbsp; α = +4 (missed) or −4 (reverse), later rounds too</div>
+      <ul class="vars">
+        <li>T: the patient's last recorded round. Rounds 1…T−1 are copied; round T is regenerated from its recorded messages with the recorded sampling (temperature 1.0, top-p 0.95, top-k 20, fixed seed).</li>
+        <li>μ<sub>l</sub>: mean of the patient-averaged block-l output over the stepwise last-round prompts in that set.</li>
+      </ul>
+      <table class="st-res"><thead><tr><th>Measure</th><th>none</th><th>push</th><th>b / c</th><th>p</th></tr></thead><tbody>
+        <tr><th scope="row">Missed (12, +4): cancer first</th><td>0</td><td>8</td><td>8 / 0</td><td>0.008</td></tr>
+        <tr><th scope="row">Missed: right diagnosis first</th><td>4</td><td>2</td><td>1 / 3</td><td>0.63</td></tr>
+        <tr><th scope="row">Missed: right diagnosis in top 5</th><td>5</td><td>6</td><td>2 / 1</td><td>1.0</td></tr>
+        <tr><th scope="row">Missed: ends with a diagnosis</th><td>8</td><td>1</td><td>0 / 7</td><td>0.016</td></tr>
+        <tr><th scope="row">Missed: valid answer format</th><td>12</td><td>7</td><td>0 / 5</td><td>0.063</td></tr>
+        <tr><th scope="row">Reverse (21, −4): cancer first</th><td>20</td><td>3</td><td>0 / 17</td><td>&lt; 0.0001</td></tr>
+        <tr><th scope="row">Reverse: right diagnosis first</th><td>15</td><td>1</td><td>0 / 14</td><td>0.0001</td></tr>
+        <tr><th scope="row">Reverse: right diagnosis in top 5</th><td>19</td><td>2</td><td>0 / 17</td><td>&lt; 0.0001</td></tr>
+        <tr><th scope="row">Reverse: ends with a diagnosis</th><td>18</td><td>7</td><td>0 / 11</td><td>0.001</td></tr>
+        <tr><th scope="row">Reverse: valid answer format</th><td>20</td><td>17</td><td>1 / 4</td><td>0.38</td></tr>
+      </tbody></table>
+      <ul class="plain-list">
+        <li>A wrong-organ cancer does not count as the right diagnosis.</li>
+        <li>Pilot with the all-tests direction (10 patients): missed cancer first 0/6 → 3/6, right diagnosis in top 5 5/6 → 2/6; reverse 3/4 → 0/4.</li>
+        <li><b>Limitations:</b> 33 patients; sampled decoding, so the no-push replay can differ from the recorded run; only the last round was pushed (first-round and every-round variants are not run yet); one labeller.</li>
+      </ul>
+    </div></details>
+  </div>
 </section>
 </main>
 </div>
 <footer>CMPE492 · Aggregate results and short paraphrased excerpts of model output. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/main.js?v=20261205a"></script><script src="assets/steering.js?v=20261129c"></script>
+<script src="assets/main.js?v=20261206a"></script><script src="assets/steering.js?v=20261206a"></script><script src="assets/dec.js?v=20261206c"></script>
 </body>
 </html>

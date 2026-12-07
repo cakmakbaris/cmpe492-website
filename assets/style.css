@@ -929,3 +929,79 @@ details.fold > .fold-in { padding: 0 0 16px 32px; }
 .pr-mtable { min-width: 0; }
 .pr-mtable td:first-child { white-space: normal; }
 .pr-tstate { margin: 0 2px 6px; }
+
+/* ---------- December experiments: shared diagram and chart styles (dec.js) ---------- */
+.dx-svg { width: 100%; height: auto; display: block; overflow: visible; font-family: inherit; }
+.dx-t, .dx-lbl { fill: var(--ink); font-size: 14px; }
+.dx-lbl.b, .dx-h { font-weight: 650; }
+.dx-h { fill: var(--ink); font-size: 14.5px; }
+.dx-s { fill: var(--muted); font-size: 13px; }
+.dx-s.sm, .dx-cellh.sm { font-size: 12.5px; }
+.dx-idx { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.dx-big { fill: var(--ink); font-size: 20px; font-weight: 700; }
+.dx-cellh { fill: var(--ink); font-size: 15px; font-weight: 650; }
+.dx-val { fill: var(--ink-2); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.dx-acc, .dx-pushl { fill: var(--accent); font-size: 13px; font-weight: 600; }
+.dx-star { fill: var(--ink); font-size: 15px; font-weight: 700; }
+.dx-ah { fill: var(--axis); } .dx-ah-acc { fill: var(--accent); } .dx-ah-good { fill: var(--good); } .dx-ah-bad { fill: var(--critical); }
+.dx-stream { stroke: var(--axis); stroke-width: 2; }
+.dx-blk { fill: var(--surface-2); stroke: var(--border); }
+.dx-blk.full { fill: color-mix(in srgb, var(--m-sw) 18%, var(--surface-2)); }
+.dx-blk.on { fill: color-mix(in srgb, var(--accent) 55%, var(--surface)); stroke: var(--accent); }
+.dx-push { stroke: var(--accent); stroke-width: 2.2; }
+.dx-flow { stroke: var(--axis); stroke-width: 1.8; fill: none; }
+.dx-brace { stroke: var(--axis); stroke-width: 1.4; fill: none; stroke-dasharray: 3 3; }
+.dx-box { fill: var(--surface-2); stroke: var(--border); stroke-width: 1.2; }
+.dx-box.hl { fill: color-mix(in srgb, var(--accent) 14%, var(--surface)); stroke: var(--accent); }
+.dx-box.hl2 { fill: color-mix(in srgb, var(--m-sw) 16%, var(--surface)); stroke: var(--m-sw); }
+.dx-box.muted { fill: transparent; stroke-dasharray: 4 4; }
+.dx-box.dashed { fill: transparent; stroke: var(--accent); stroke-dasharray: 5 4; }
+.dx-tok { fill: var(--surface-2); stroke: var(--border); }
+.dx-tok.s { fill: color-mix(in srgb, var(--accent) 22%, var(--surface)); stroke: var(--accent); stroke-width: 1.6; }
+.dx-tok.gone { fill: transparent; stroke: var(--critical); stroke-dasharray: 3 3; }
+.dx-tokt { fill: var(--ink-2); font-size: 12.5px; }
+.dx-ring { fill: none; stroke: var(--m-th); stroke-width: 2; stroke-dasharray: 5 4; }
+.dx-att { fill: none; stroke: var(--axis); stroke-width: 1; opacity: .6; stroke-dasharray: 2 3; }
+.dx-att.on { stroke: var(--accent); stroke-width: 3; opacity: 1; }
+.dx-grid { stroke: var(--border); stroke-width: 1; }
+.dx-zero { stroke: var(--axis); stroke-width: 1.4; }
+.dx-sep { stroke: var(--border); stroke-width: 1; }
+.dx-vline { stroke: var(--axis); stroke-dasharray: 4 4; }
+.dx-band { stroke: none; }
+.dx-line { fill: none; stroke-width: 2.6; stroke-linejoin: round; }
+.dx-line.dash { stroke-dasharray: 6 5; }
+.dx-dot { stroke: var(--surface); stroke-width: 1.5; }
+.dx-track { stroke: var(--border); stroke-width: 6; stroke-linecap: round; }
+.dx-move { stroke-width: 2.4; }
+.dx-move.good { stroke: var(--good); } .dx-move.bad { stroke: var(--critical); } .dx-move.acc { stroke: var(--accent); } .dx-move.same { stroke: var(--axis); }
+.dx-none { fill: var(--surface); stroke: var(--axis); stroke-width: 2; }
+.dx-steer { stroke: var(--surface); stroke-width: 1.5; }
+.dx-steer.good { fill: var(--good); } .dx-steer.bad { fill: var(--critical); } .dx-steer.acc { fill: var(--accent); } .dx-steer.same { fill: var(--axis); }
+.dx-ci { stroke: var(--axis); stroke-width: 1.6; }
+.dx-ci.sig { stroke: var(--accent); }
+.dx-cdot.a { fill: var(--m-th); } .dx-cdot.b { fill: var(--m-at); } .dx-cdot.ns { opacity: .55; }
+.dx-bar.p { fill: var(--accent); } .dx-bar.k { fill: var(--axis); }
+.dx-null { fill: var(--surface-2); opacity: .8; }
+.dx-nw { fill: var(--m-sw); }
+.dx-key { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--ink-2); margin: 0 0 10px; }
+.dx-key span { display: inline-flex; align-items: center; gap: 6px; }
+.dx-key .o { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--axis); background: var(--surface); }
+.dx-key .f { width: 12px; height: 12px; border-radius: 50%; }
+.dx-key .b { width: 14px; height: 10px; border-radius: 2px; }
+.dx-two { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+@media (max-width: 900px) { .dx-two { grid-template-columns: 1fr; } }
+.xp-step { display: flex; align-items: baseline; gap: 10px; margin: 24px 0 8px; }
+.xp-step b { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.eqn { font-family: "Cambria Math", "STIX Two Math", Georgia, serif; font-size: 16.5px; background: var(--surface-2); border-radius: 8px; padding: 10px 14px; margin: 8px 0; overflow-x: auto; }
+.vars { margin: 4px 0 12px; padding-left: 18px; color: var(--ink-2); font-size: 14.5px; }
+.fold-in table.st-res { margin: 6px 0 14px; }
+.xp-pick-wrap { margin: 6px 0 14px; }
+.st-select-wrap { position: relative; display: inline-block; }
+.st-select-wrap::after { content: ""; position: absolute; right: 14px; top: 50%; width: 7px; height: 7px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: translateY(-70%) rotate(45deg); pointer-events: none; }
+.st-select { appearance: none; -webkit-appearance: none; font: inherit; font-size: 15px; font-weight: 600; color: var(--ink); background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 9px 40px 9px 14px; min-width: 300px; cursor: pointer; }
+.st-select:hover { border-color: var(--axis); }
+.st-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.st-select option { background: var(--surface); color: var(--ink); }
+.dx-val.b { font-weight: 700; fill: var(--ink); }
+.dx-tok.rest { fill: color-mix(in srgb, var(--accent) 22%, var(--surface)); stroke: var(--critical); stroke-dasharray: 3 3; }
+#ch-causes-cos .dx-svg { max-width: 820px; }

@@ -6,7 +6,7 @@
 <title>Probe results · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261204b">
+<link rel="stylesheet" href="assets/style.css?v=20261206b">
 </head>
 <body data-page="probe-results.html">
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
@@ -52,6 +52,53 @@
     <li><strong>Every random-label control sits at 43–56%</strong> at every block, so no probe is simply memorising.</li>
   </ul>
 
+  <h3 class="ti-h">Checking the probes</h3>
+  <div class="st-pick">
+    <span class="st-pick-l">Check</span>
+    <div class="seg-ctl xp-pick" role="radiogroup" aria-label="Choose a check" data-xp="pcheck"></div>
+  </div>
+
+  <div class="xp" data-xp="pcheck" data-name="Robustness" data-date="5 Dec">
+    <p class="plain-q"><b>Question:</b> Do the probe results above survive many re-splits, a permutation test and a patient bootstrap, and is the gain over the keyword baseline real?</p>
+    <div class="figure">
+      <div class="dx-key"><span><i class="f" style="background:var(--m-th)"></i>true diagnosis probe</span><span><i class="f" style="background:var(--m-at)"></i>model's own diagnosis probe</span><span><i class="b" style="background:var(--accent)"></i>95% interval above 0</span><span><i class="b" style="background:var(--axis)"></i>interval touches 0</span></div>
+      <div id="ch-robust"></div>
+      <p class="figcap">One row per probe target (64), sorted by the gain. Input average at block 22. Hover a row for its name and interval.</p>
+    </div>
+    <ul class="takeaways">
+      <li><strong>63 of 64 probes are above chance</strong> after correcting for many tests (the exception: stepwise "other" cause).</li>
+      <li><strong>The probe beats the keyword baseline in 42 of 64</strong>; keywords are never significantly better.</li>
+      <li><strong>The largest gains are the directions we steered:</strong> model's metabolic +17 points, model's cancer +15, true cancer +12.</li>
+    </ul>
+    <details class="fold"><summary>Additional information <small>how the intervals are made</small></summary><div class="fold-in">
+      <ul class="plain-list">
+        <li>Each target refit with 50 different splits; compared with 100 label permutations; 2000 bootstrap resamples over patients for the 95% intervals; Benjamini–Hochberg FDR at 5% over all targets.</li>
+        <li>Gain = balanced accuracy of the probe − balanced accuracy of the keyword classifier on the same patients.</li>
+        <li>With the last input token at block 31, the probe beats keywords in 44 of 64.</li>
+        <li>Block 22 is significantly better than block 15 in 11 of 64, mostly organ systems in the stepwise run.</li>
+      </ul>
+    </div></details>
+  </div>
+
+  <div class="xp" data-xp="pcheck" data-name="Lab values (model-free)" data-date="5 Dec">
+    <p class="plain-q"><b>Question:</b> Does the probe read something the words alone do not show? We probe targets fixed by the record itself, such as "creatinine is out of range", where the answer is in the <b>numbers</b>, not in a diagnosis word.</p>
+    <div class="figure">
+      <div class="dx-key"><span><i class="b" style="background:var(--accent)"></i>probe on activations</span><span><i class="b" style="background:var(--axis)"></i>keyword baseline on the same text</span></div>
+      <div id="ch-modelfree"></div>
+      <p class="figcap">Balanced accuracy; 50% is chance. The last row predicts whether the stepwise agent answers now or asks for more tests (baseline: prompt length).</p>
+    </div>
+    <ul class="takeaways">
+      <li><strong>The activations know which lab values are abnormal</strong> far better than the words do (73–89% vs 57–64%): the model reads the numbers.</li>
+      <li><strong>Whether the agent will stop and answer is barely readable</strong> beyond prompt length.</li>
+    </ul>
+    <details class="fold"><summary>Additional information</summary><div class="fold-in">
+      <ul class="plain-list">
+        <li>Same recipe as the main probes: input average, balanced classes, repeated cross-validation.</li>
+        <li>For categories that are true but which the model did not name, the probe's mean probability is low (0.15–0.42): the diagnosis probes track the model's own view more than the truth.</li>
+      </ul>
+    </div></details>
+  </div>
+
   <details class="fold pr-first"><summary>First design: full data, and "will the answer be right?"</summary><div class="fold-in">
     <p>Before the balanced design we trained on all patients with one 70/30 split, tested once (input average shown). Two lessons came out of it, which is why it is no longer the main result:</p>
     <ul>
@@ -93,6 +140,6 @@
 </main>
 </div>
 <footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/main.js?v=20261205a"></script><script src="assets/probe-data.js?v=20261130a"></script><script src="assets/probe-layers.js?v=20261204a"></script><script src="assets/probes.js?v=20261204d"></script>
+<script src="assets/main.js?v=20261206a"></script><script src="assets/probe-data.js?v=20261130a"></script><script src="assets/probe-layers.js?v=20261204a"></script><script src="assets/probes.js?v=20261204d"></script><script src="assets/dec.js?v=20261206b"></script>
 </body>
 </html>

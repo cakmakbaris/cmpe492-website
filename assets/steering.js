@@ -25,9 +25,18 @@
   const exps = Array.from(document.querySelectorAll(".st-exp"));
   function show(i) {
     exps.forEach((x, j) => { x.hidden = j !== i; });
-    if (picker) Array.from(picker.children).forEach((b, j) => b.setAttribute("aria-checked", String(j === i)));
+    if (picker && picker.tagName === "SELECT") picker.value = String(i);
+    else if (picker) Array.from(picker.children).forEach((b, j) => b.setAttribute("aria-checked", String(j === i)));
   }
-  if (picker) {
+  if (picker && picker.tagName === "SELECT") {
+    exps.forEach((x, i) => {
+      const o = document.createElement("option");
+      o.value = String(i);
+      o.textContent = x.dataset.name + (x.dataset.date ? " · " + x.dataset.date : "");
+      picker.appendChild(o);
+    });
+    picker.addEventListener("change", () => show(Number(picker.value)));
+  } else if (picker) {
     exps.forEach((x, i) => {
       const b = document.createElement("button");
       b.type = "button";
