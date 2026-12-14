@@ -13,6 +13,7 @@
   function buildSubNav() {
     const active = $(".toc a.active");
     if (!active) return null;
+    return null; // sub-items in the sidebar are turned off on every page
     const heads = $$("main h3").filter(h => !h.closest(".exp, [hidden], .pop-src, .addl-exp, details, .ti-step, .xp, dialog") && !h.classList.contains("no-nav"));
     if (heads.length < 2) return null;
     const ol = document.createElement("ol");
@@ -78,6 +79,20 @@
     if (!box) return;
     const panels = $$(".exp[data-exp]");
     const addl = $$(".addl-exp[data-exp]");
+    const nodeEls = {};
+    if (cfg.picker) {
+      // a row of selectable cards instead of the map
+      box.setAttribute("role", "radiogroup");
+      box.setAttribute("aria-label", "Choose an experiment");
+      cfg.nodes.forEach(n => {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "exp-card"; b.setAttribute("role", "radio");
+        b.innerHTML = `<span class="exp-card-n">${n.num}</span><span class="exp-card-t">${esc(n.title)}</span><span class="exp-card-s">${esc(n.sub)}</span>`;
+        b.addEventListener("click", () => select(n.key));
+        box.appendChild(b);
+        nodeEls[n.key] = b;
+      });
+    } else {
     const NW = cfg.NW || 196, NH = 70;
     const W = cfg.W || 1000, H = cfg.H || 300;
     const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, class: "map-svg", role: "group", "aria-label": "Map of the experiments; choose one to show it below" });
@@ -113,7 +128,6 @@
       g.appendChild(svgEl("text", { x: n.x + 14, y: n.y + 49, class: "map-s" }, n.sub));
       svg.appendChild(g);
     });
-    const nodeEls = {};
     cfg.nodes.forEach(n => {
       const g = svgEl("g", { class: "map-node", tabindex: 0, role: "button", "aria-label": `Experiment ${n.num}: ${n.title}` });
       g.appendChild(svgEl("rect", { x: n.x, y: n.y, width: NW, height: NH, rx: 12, class: "map-box" }));
@@ -128,10 +142,11 @@
       nodeEls[n.key] = g;
     });
     box.appendChild(svg);
+    }
 
     function select(key) {
       if (!nodeEls[key]) key = cfg.nodes[0].key;
-      Object.entries(nodeEls).forEach(([k, g]) => g.classList.toggle("on", k === key));
+      Object.entries(nodeEls).forEach(([k, g]) => { g.classList.toggle("on", k === key); if (cfg.picker) g.setAttribute("aria-checked", String(k === key)); });
       panels.forEach(p => { p.hidden = p.dataset.exp !== key; });
       addl.forEach(p => { p.hidden = p.dataset.exp !== key; });
       $$(".exp-name-now").forEach(e => { const n = cfg.nodes.find(n => n.key === key); e.textContent = `${n.num} · ${n.title}`; });

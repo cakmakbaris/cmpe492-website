@@ -6,7 +6,7 @@
 <title>Rubric and accuracy · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261207b">
+<link rel="stylesheet" href="assets/style.css?v=20261209s1">
 </head>
 <body data-page="results.html">
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
@@ -34,7 +34,7 @@
   <div class="figure">
     <div class="legend"><span><i style="background:var(--m-at)"></i>All-tests</span><span><i style="background:var(--m-th)"></i>All-tests + thinking</span><span><i style="background:var(--m-sw)"></i>Stepwise · results only</span><span><i style="background:var(--m-sn)"></i>Stepwise · results + notes</span><span><i style="background:var(--m-sc)"></i>Stepwise · results + conversation</span></div>
     <div id="acc-chart"></div>
-    <p class="figcap">Hover a bar for counts. Accuracy is on the patients with an output (670–675 per setup). The setups are explained in <a class="xref" href="structure-baseline.html">All tests at once</a> and <a class="xref" href="structure-stepwise.html">Stepwise</a>.</p>
+    <p class="figcap">For each setup the <b>upper bar</b> uses all patients with an output (670–675). The <b>lower, lighter bar</b> leaves out the <b>88 patients labelled A</b>, whose reference diagnosis cannot be reached from the record (582–588 patients left). The A patients were picked from the all-tests failures, so the gain is largest for all-tests by construction. Hover a bar for counts. The setups are explained in <a class="xref" href="structure-baseline.html">All tests at once</a> and <a class="xref" href="structure-stepwise.html">Stepwise</a>.</p>
     <p class="figcap fig-note" id="acc-note"></p>
   </div>
 
@@ -78,6 +78,6 @@
 </main>
 </div>
 <footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/data.js?v=20261207b"></script><script src="assets/main.js?v=20261207b"></script><script src="assets/story.js?v=20261207b"></script><script src="assets/widgets.js?v=20261207b"></script>
+<script src="assets/data.js?v=20261207b"></script><script src="assets/main.js?v=20261209s1"></script><script src="assets/story.js?v=20261209s1"></script><script src="assets/widgets.js?v=20261209s1"></script>
 </body>
 </html>

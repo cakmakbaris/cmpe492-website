@@ -6,7 +6,7 @@
 <title>Glossary &amp; references · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261206b">
+<link rel="stylesheet" href="assets/style.css?v=20261209s1">
 </head>
 <body data-page="glossary.html">
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
@@ -38,10 +38,18 @@
     <li>S. Joshi, A. Mueller, P. Reizinger, D. Sridhar. <em>Causal Foundations for Interpretability: What Your Methods Actually Identify.</em> EMNLP 2026 Tutorial Abstracts. <a href="https://aclanthology.org/2026.emnlp-tutorials.5/">aclanthology.org/2026.emnlp-tutorials.5</a></li>
     <li>S. Joshi et al. <em>Position: Causality is key for interpretability claims to generalise.</em> ICML 2026. <a href="https://arxiv.org/abs/2602.16698">arXiv:2602.16698</a></li>
   </ol>
+  <h3>Steering: which layers work</h3>
+  <ol class="refs" start="3">
+    <li>R. Sultan. <em>How we built Steer, our interpretability playground.</em> Ramp Labs Research blog, Apr 2026. <a href="https://labs.ramp.com/research/how-we-built-steer/">labs.ramp.com/research/how-we-built-steer</a>. On Qwen 2.5 7B Instruct: steering early layers corrupted syntax and grammar; steering late layers disrupted fluency without changing what the model was reasoning about; middle layers were the sweet spot, in a narrow band of layers and multipliers. (Informal blog, limited set of concepts.)</li>
+    <li>N. Panickssery, N. Gabrieli, J. Schulz et al. <em>Steering Llama 2 via Contrastive Activation Addition.</em> 2023. <a href="https://arxiv.org/abs/2312.06681">arXiv:2312.06681</a>. Mean-difference (CAA) steering; the main experiments steer Llama 2 7B at a middle layer (13 of 32).</li>
+    <li>S. A. R. Ali, J. Xu, I. Yang et al. <em>Scaling laws for activation steering with Llama 2 models and refusal mechanisms.</em> 2025. <a href="https://arxiv.org/abs/2507.11771">arXiv:2507.11771</a>. Every-layer sweep on Llama 2 7B/13B/70B: CAA is most effective at early-mid layers (about 0.4 of depth).</li>
+    <li>V. Sinii, N. Balagansky, G. Gerasimov et al. <em>Small Vectors, Big Effects: A Mechanistic Study of RL-Induced Reasoning via Steering Vectors.</em> 2025. <a href="https://arxiv.org/abs/2509.06608">arXiv:2509.06608</a>. Qwen 2.5 models: steering at the last layers works through a different mechanism (a token-substitution bias on the first generated token) than steering at earlier layers.</li>
+    <li>Q.-A. Dang, C. Ngo. <em>Selective Steering: Norm-Preserving Control Through Discriminative Layer Selection.</em> 2026. <a href="https://arxiv.org/abs/2601.19375">arXiv:2601.19375</a>. Steers only the layers where the two classes separate with opposite signs (middle-to-late layers), keeping the activation norm fixed; tested on Qwen among others.</li>
+  </ol>
 </section>
 </main>
 </div>
 <footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/data.js?v=20261129c"></script><script src="assets/main.js?v=20261206a"></script><script src="assets/widgets.js?v=20261129c"></script>
+<script src="assets/data.js?v=20261129c"></script><script src="assets/main.js?v=20261209s1"></script><script src="assets/widgets.js?v=20261209s1"></script>
 </body>
 </html>

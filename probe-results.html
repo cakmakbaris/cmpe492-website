@@ -6,9 +6,9 @@
 <title>Probe results · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261207b">
+<link rel="stylesheet" href="assets/style.css?v=20261209s1">
 </head>
-<body data-page="probe-results.html">
+<body data-page="probe-results.html" data-no-subnav>
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
 <div class="tooltip" id="tooltip" role="tooltip"></div>
 <header class="topbar"><a class="brand" href="goal.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
@@ -17,53 +17,36 @@
 <main>
 <section class="section story ti-page">
   <div class="sec-head"><h2>Probes: what can be read from the activations?</h2></div>
-  <p class="lead-p">A <b>probe</b> is a simple linear classifier trained on the model's activations. If a probe can tell, for example, cancer patients from the others, that information is readable inside the model at that point, before the model writes anything. This page follows the probe work in the order we did it: a first attempt that taught us what not to measure, the main disease-group probes, and the checks that show the result is real. Whether the model <i>uses</i> what the probes read is tested on the <a class="xref" href="probe-steering.html">Steering</a> page.</p>
+  <p class="lead-p">A <b>probe</b> is a simple linear classifier trained on the model's activations. If a probe can tell, for example, cancer patients from the others, that information is readable inside the model at that point, before the model writes anything. This page shows probes for the <b>model's own diagnosis</b> (the disease group of the model's first answer) and the checks that show the result is real. Whether the model <i>uses</i> what the probes read is tested on the <a class="xref" href="probe-steering.html">Steering</a> page.</p>
 
   <h3 id="how">How a probe is trained and checked</h3>
-  <p>We take the model's activation at the output of a block (from 15 to 31) while it reads a patient, averaged over the patient's tokens or taken at the last token. A logistic regression learns to separate two groups of patients from these 4,096 numbers. Each patient is scored by a probe that never saw that patient (repeated cross-validation). Groups are balanced, so guessing gives 50%.</p>
+  <p>We take the model's activation at the output of a block while it reads a patient, averaged over the patient's tokens or taken at the last token. A logistic regression learns to separate two groups of patients from these 4,096 numbers. Each patient is scored by a probe that never saw that patient (repeated cross-validation). Groups are balanced, so guessing gives 50%.</p>
   <p>A probe tells us something new only where it clearly beats three simple checks: the same probe on <b>shuffled labels</b> (is it memorising?), a <b>keyword baseline</b> that sees which words appear in the patient's text (are the words enough?), and a <b>length baseline</b> (is it just text length?).</p>
   <p class="pop-line"><button type="button" class="pop-btn" data-pop="pop-recipe">The exact recipe</button><button type="button" class="pop-btn" data-pop="pop-checks">The three checks in detail</button></p>
 
-  <h3 id="first">First attempt: will the answer be right?</h3>
-  <p>Our first question was the most useful one for a diagnostic system: can we read from the activations whether the model's answer is going to be right? We trained on all patients with one 70/30 split.</p>
-  <p>The answer was <b>only weakly</b>. AUROC was 0.61 to 0.71, only 3.5 to 11.5 points above always guessing the larger class, and a keyword baseline came close (0.57 to 0.65). The same design also showed a trap: only about 5% of patients have cancer, so a probe that never says "cancer" already scores 95% accuracy. Both lessons shaped the main design below: balanced groups, and targets that describe the patient rather than the answer's correctness.</p>
-  <p class="pop-line"><button type="button" class="pop-btn" data-pop="pop-first">Numbers of the first attempt</button></p>
-
-  <h3 id="groups">Main result: disease groups on balanced sets</h3>
-  <p>Every diagnosis, both the true one and the model's first answer, was labelled with one <b>cause</b> (infection, cancer, trauma…) and one <b>organ system</b> (gastrointestinal, neurological…). That gives two kinds of probe for every category with at least 40 patients:</p>
-  <ol class="ti-steps">
-    <li class="ti-step" data-m="A"><div class="ti-kicker">A · True diagnosis</div><h4 class="ti-q">Is the patient's real diagnosis in this category?</h4><p>Asks what the model holds about the patient.</p></li>
-    <li class="ti-step" data-m="B"><div class="ti-kicker">B · Model's own diagnosis</div><h4 class="ti-q">Will the model's first diagnosis be in this category?</h4><p>Asks what the model is about to say.</p></li>
-  </ol>
-  <p class="read">Choose the setup, the probe type and the block. Each cell shows the probe's accuracy and, below it, the gain over the keyword baseline. <b>Click a cell</b> to see that probe at every block from 15 to 31; click a point on that curve for its confusion counts and baselines.</p>
+  <h3 id="groups">Main result: the model's own diagnosis, by disease group</h3>
   <div class="figure" id="probe-view">
     <div class="pr-ctls"></div>
     <div class="pr-table-wrap pr-tablebox"></div>
     <div class="pr-layers" aria-live="polite"></div>
     <div class="pr-out" aria-live="polite"></div>
   </div>
-  <ul class="takeaways">
-    <li><strong>The true diagnosis is readable, mostly a little beyond the words.</strong> In All-tests the 13 true-diagnosis probes average 77% at block 15 and about 80% from block 22 on, against 74% for keywords. Trauma, gastrointestinal and neurological are easiest (88 to 94%); inflammatory and "other" stay close to the keyword baseline.</li>
-    <li><strong>Cancer stands out against the words:</strong> about 78 to 79%, 14 to 15 points above keywords. This is the direction we steered first.</li>
-    <li><strong>The model's own choice is a bit easier to read than the truth</strong> (81% at block 15, 84% from block 22). For the same category the two are usually within a few points, so part of what both read is the topic of the text.</li>
-    <li><strong>Deeper blocks help, most at the last input token</strong>, which climbs from 72% at block 15 to 79 to 83% by blocks 28 to 31. Every shuffled-label control stays at 43 to 56%.</li>
-  </ul>
 
   <h3 id="checks">Checking the probes</h3>
   <p>Two follow-up checks: is the gain over keywords statistically solid, and can the probe read things that are <b>not written as words</b> at all?</p>
   <div class="tabs" data-tabs="pcheck"></div>
 
   <div class="tab" data-tabs="pcheck" data-label="Is the gain over keywords real?">
-    <p>Every probe was refit on 50 different splits, compared with 100 label permutations, and given a 95% interval by resampling patients. The chart shows the gain over the keyword baseline for all 64 probes at block 22.</p>
+    <p>Every probe was refit on 50 different splits, compared with 100 label permutations, and given a 95% interval by resampling patients. The chart shows the gain over the keyword baseline for the 11 model's-own-diagnosis probes of the all-tests agent at block 22.</p>
     <p class="read">Each row is one probe, sorted by its gain. Dot: the gain in points; line: the 95% interval. <b>Blue line</b>: the interval stays above 0, so the probe reliably beats keywords. Hover a row for its name.</p>
     <div class="figure">
-      <div class="dx-key"><span><i class="f" style="background:var(--m-th)"></i>true-diagnosis probe</span><span><i class="f" style="background:var(--m-at)"></i>model's-own-diagnosis probe</span><span><i class="b" style="background:var(--accent)"></i>interval above 0</span><span><i class="b" style="background:var(--axis)"></i>interval touches 0</span></div>
+      <div class="dx-key"><span><i class="f" style="background:var(--m-at)"></i>model's-own-diagnosis probe</span><span><i class="b" style="background:var(--accent)"></i>interval above 0</span><span><i class="b" style="background:var(--axis)"></i>interval touches 0</span></div>
       <div id="ch-robust"></div>
     </div>
     <ul class="takeaways">
-      <li><strong>63 of 64 probes are above chance</strong> after correcting for many tests.</li>
-      <li><strong>42 of 64 beat the keyword baseline reliably</strong>; keywords are never reliably better.</li>
-      <li><strong>The largest gains are the directions we later steered:</strong> model's metabolic +17 points, model's cancer +15, true cancer +12.</li>
+      <li><strong>All 11 probes are above chance</strong> after correcting for many tests.</li>
+      <li><strong>All 11 beat the keyword baseline reliably</strong>; keywords are never better.</li>
+      <li><strong>The largest gains are the directions we later steered:</strong> metabolic +17 points, cancer +15.</li>
     </ul>
   </div>
 
@@ -73,36 +56,22 @@
     <div class="figure"><div id="ch-modelfree"></div></div>
     <ul class="takeaways">
       <li><strong>The activations know which lab values are abnormal</strong> far better than the words do (73 to 89% against 57 to 64%): the model reads the numbers.</li>
-      <li><strong>Whether the stepwise agent will answer now or ask for more tests is barely readable</strong> beyond prompt length (59% against 57%).</li>
     </ul>
   </div>
 
-  <h3 id="learned">What we learned</h3>
-  <ol class="steps-v">
-    <li><h4>Correctness is hard to read; content is easy.</h4><p>Whether the answer will be right is only weakly readable, but the disease group of the patient and of the model's answer is clearly readable, and lab abnormalities even more so.</p></li>
-    <li><h4>Some of it goes beyond the words.</h4><p>Cancer, metabolic and the lab values beat a keyword baseline by a clear margin. For other groups the probe mostly reads the topic of the text.</p></li>
-    <li><h4>Readable is not yet used.</h4><p>These are associations. The <a class="xref" href="probe-steering.html">Steering</a> page tests whether pushing along these directions changes the diagnosis.</p></li>
-  </ol>
-
   <div class="addl">
     <h3 id="addl">Additional information</h3>
-    <details><summary>The first attempt in detail</summary><div>
-      <p>All patients, one 70/30 split, tested once, input average at block 15.</p>
-      <div class="pr-table-wrap" id="probe-table-split"></div>
-      <p>The <a class="xref" href="probing-4b.html">4B pilot</a> reported 0.76 AUROC for correctness, but on a 73-patient validation set with exploratory layer choices.</p>
-    </div></details>
     <details><summary>Statistics of the checks</summary><div><ul class="plain-list">
       <li>Each target refit with 50 different splits; compared with 100 label permutations; 2,000 bootstrap resamples over patients for the 95% intervals; Benjamini–Hochberg FDR at 5% over all targets.</li>
-      <li>Gain = balanced accuracy of the probe − balanced accuracy of the keyword classifier on the same patients. The exception among the 64: stepwise "other" cause.</li>
-      <li>With the last input token at block 31, the probe beats keywords in 44 of 64.</li>
-      <li>Block 22 is significantly better than block 15 in 11 of 64, mostly organ systems in the stepwise run.</li>
+      <li>Gain = balanced accuracy of the probe − balanced accuracy of the keyword classifier on the same patients.</li>
       <li>Lab-value probes use the same recipe. For categories that are true but which the model did not name, the diagnosis probes give a low mean probability (0.15 to 0.42): they track the model's own view more than the truth.</li>
+      <li>Probes for the true (reference) diagnosis were also trained; they are left out of this page.</li>
     </ul></div></details>
     <details><summary>Limitations</summary><div><ul class="plain-list">
       <li>Decodable is not the same as used; these are association results.</li>
-      <li>Only blocks 15 to 31 are covered (earlier blocks were not recorded). Block 15 was fixed in advance; picking the best block after seeing the curve flatters it slightly.</li>
-      <li>Small categories (cancer 57 patients, inflammatory 42, renal 43) give less stable numbers.</li>
-      <li>Reference labels were checked by hand, but borderline cases (masses, inflammatory conditions) needed judgement calls.</li>
+      <li>All 32 blocks (0–31) are covered. Block 15 was fixed in advance; picking the best block after seeing the curve flatters it slightly.</li>
+      <li>Small categories (around 40 to 55 patients, e.g. cancer 42) give less stable numbers. Categories with fewer than 40 patients were not probed (cancer in the stepwise final rounds has 32).</li>
+      <li>The model's answers were labelled by hand from the diagnosis name only; borderline names (masses, inflammatory conditions) needed judgement calls.</li>
     </ul></div></details>
   </div>
 
@@ -119,19 +88,11 @@
         <li><b>Length baseline:</b> a classifier on input length (and round number for stepwise). Some groups simply have longer records.</li>
       </ul>
     </div>
-    <div id="pop-first">
-      <h4>Numbers of the first attempt</h4>
-      <ul class="plain-list">
-        <li>Will the answer be right: AUROC 0.61 to 0.71; accuracy 3.5 to 11.5 points above the majority class; keyword baseline 0.57 to 0.65.</li>
-        <li>Cancer on unbalanced data: high accuracy (about 95% is reached by never saying cancer) with a recall of only 10 to 20%.</li>
-      </ul>
-      <p>The full table is under Additional information at the end of the page.</p>
-    </div>
   </div>
 </section>
 </main>
 </div>
 <footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/main.js?v=20261207b"></script><script src="assets/story.js?v=20261207b"></script><script src="assets/probe-data.js?v=20261207b"></script><script src="assets/probe-layers.js?v=20261207b"></script><script src="assets/probes.js?v=20261207b"></script><script src="assets/dec.js?v=20261207b"></script>
+<script src="assets/main.js?v=20261209s1"></script><script src="assets/story.js?v=20261209s1"></script><script src="assets/probe-data.js?v=20261207b"></script><script src="assets/probe-layers.js?v=20261214b"></script><script src="assets/probes.js?v=20261214b"></script><script src="assets/dec.js?v=20261214b"></script>
 </body>
 </html>

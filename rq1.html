@@ -6,9 +6,9 @@
 <title>RQ1 · Agent structure · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261207b">
+<link rel="stylesheet" href="assets/style.css?v=20261209s1">
 </head>
-<body data-page="rq1.html">
+<body data-page="rq1.html" data-no-subnav>
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
 <div class="tooltip" id="tooltip" role="tooltip"></div>
 <header class="topbar"><a class="brand" href="goal.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
@@ -17,39 +17,15 @@
 <main>
 <section class="section story">
   <div class="sec-head"><h2>RQ1: Effects of the agent structure</h2></div>
-  <p class="lead-p">The model is the same in every setup; only the way we run it changes. We give it every test result at once or let it ask for tests round by round, change what it sees of its earlier rounds, and next will split the work between several agents. Every setup runs on the same patients and is scored with the same <a class="xref" href="results.html">rubric</a>, so differences come from the structure, not from the cases.</p>
-
-  <h3 id="done">What we tried, in order</h3>
-  <ol class="steps-v">
-    <li><h4>All tests at once <span class="st-status done">done</span></h4><p>One call with every recorded result. This is still the best Top-1 setup: <b>58.4%</b> of first diagnoses are right, 73.8% within the top 3. <a class="xref" href="structure-baseline.html">How it works</a></p></li>
-    <li><h4>All tests at once, with thinking <span class="st-status done">done</span></h4><p>The model reasons before answering. The averages barely move (56.7% and 74.5%), yet about <b>23% of patients</b> change between right and wrong at Top-1.</p></li>
-    <li><h4>Stepwise, results only <span class="st-status done">done</span></h4><p>The model asks for up to three tests per round, for at most four rounds, and sees only the results. Choosing tests costs about 6 points at Top-1 (52.2%, Top-3 70.0%). <a class="xref" href="structure-stepwise.html">How it works</a></p></li>
-    <li><h4>Stepwise, results + its own notes <span class="st-status done">done</span></h4><p>Each round also sees the model's earlier diagnoses, reasons and requests as a log. Top-1 rises to 57.0% and Top-3 to <b>77.9%</b>, the best Top-3 of all setups.</p></li>
-    <li><h4>Stepwise, history as a conversation <span class="st-status done">done</span></h4><p>The same history given as alternating user and assistant turns. Top-1 stays close (56.0%), but Top-3 falls back to 71.9%: how the history is passed back matters.</p></li>
-    <li><h4>Multi-agent structures <span class="st-status">planned</span></h4><p>Splitting the work between roles, such as a diagnosis agent checked by a verifier, all on the one shared model.</p></li>
-    <li><h4>Output format <span class="st-status">planned</span></h4><p>Answers that list supporting and contradicting findings per diagnosis. On the 4B model this did not help (48.9% against 50.4%); we will test it again on 9B, one change at a time.</p></li>
-  </ol>
-
-  <h3 id="compare">The five setups side by side</h3>
-  <p class="read">Share of patients whose right diagnosis is first (Top-1) and within the first three (Top-3). Counts and a tool to compare any two setups are on the <a class="xref" href="results.html">accuracy page</a>.</p>
-  <div class="figure"><div id="rq1-bars"></div></div>
-  <ul class="takeaways">
-    <li><strong>Seeing everything at once is still the best first answer;</strong> choosing tests is not yet an advantage.</li>
-    <li><strong>Remembering its own earlier reasoning helps the stepwise agent</strong> more than any other change we made.</li>
-    <li><strong>Averages hide large changes:</strong> every pair of setups reshuffles 21 to 29% of patients at Top-1.</li>
-  </ul>
-
-  <div class="addl">
-    <h3 id="addl">Additional information</h3>
-    <details><summary>Limitations</summary><div><ul class="plain-list">
-      <li>Rubric labels are provisional and AI-assisted, by diagnosis name only, with no independent clinical review.</li>
-      <li>Each setup is one run; we have not yet measured how much a repeated run would vary. All-tests is greedy; the stepwise variants and thinking are sampled.</li>
-    </ul></div></details>
+  <div class="rq-text">
+    <p><b>Does the way we run the model change how well it diagnoses?</b></p>
+    <p>The model always stays the same. What changes is the structure around it: whether it sees all test results at once or asks for tests step by step, how much it remembers from earlier steps, whether the work is split between several agents, and how the answer is written.</p>
+    <p>We want to find out which structure leads to the best diagnoses.</p>
   </div>
 </section>
 </main>
 </div>
 <footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/main.js?v=20261207b"></script><script src="assets/story.js?v=20261207b"></script>
+<script src="assets/main.js?v=20261209s1"></script><script src="assets/story.js?v=20261209s1"></script>
 </body>
 </html>

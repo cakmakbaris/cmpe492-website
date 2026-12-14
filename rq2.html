@@ -6,9 +6,9 @@
 <title>RQ2 · Inside the model · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261207b">
+<link rel="stylesheet" href="assets/style.css?v=20261209s1">
 </head>
-<body data-page="rq2.html">
+<body data-page="rq2.html" data-no-subnav>
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
 <div class="tooltip" id="tooltip" role="tooltip"></div>
 <header class="topbar"><a class="brand" href="goal.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
@@ -17,40 +17,15 @@
 <main>
 <section class="section story">
   <div class="sec-head"><h2>RQ2: What the model represents, from correlation to causation</h2></div>
-  <p class="lead-p">Before the model writes its answer, what do its activations encode about the patient and about its own answer, and does the model use that information? We answer in two steps. First we look for <b>correlations</b>: what can be read from the activations? Reading something does not show that the model uses it, so the second step is <b>causal</b>: we change the activations or the input and check whether the diagnosis changes.</p>
-
-  <h3 id="corr">Step 1 · What can be read</h3>
-  <ol class="steps-v">
-    <li><h4><a href="probe-results.html">Linear probes</a></h4><p>Whether the answer will be right is only weakly readable (AUROC 0.59 to 0.71). The disease group is clearly readable: on balanced sets the true-diagnosis probes reach about 77 to 80%, the model's-own-diagnosis probes 81 to 84%. Cancer and metabolic beat a keyword baseline by 12 to 17 points, and abnormal lab values are read far better than the words show.</p></li>
-    <li><h4><a href="sae.html">Sparse autoencoder features</a></h4><p>Many diseases have one feature that separates their patients well (fractures, seizures, pregnancy: 0.95 to 0.98). A search over all 65,536 features finds a few cancer features that hold up on new patients and are not word detectors.</p></li>
-    <li><h4><a href="lens.html">Lens</a></h4><p>Just before the first diagnosis, cancer words rank high in 77 to 98% of rounds for cancer patients and in 2 to 9% for controls.</p></li>
-  </ol>
-
-  <h3 id="cause">Step 2 · What the model uses</h3>
-  <ol class="steps-v">
-    <li><h4><a href="test-importance.html">Removing test results</a> <span class="st-status done">done</span></h4><p>Deleting a recommended test makes the right diagnosis at most half as likely more than twice as often as deleting a random test. The model leans on the tests a clinician would order.</p></li>
-    <li><h4><a href="probe-steering.html">Pushing along probe directions</a> <span class="st-status done">done</span></h4><p>Adding the cancer direction turns answers into cancer, more with a stronger push; pushing away removes it; a random direction of the same size does nothing. The same holds for eight other cause categories. The directions carry a category, not the patient's diagnosis.</p></li>
-    <li><h4><a href="probe-steering.html#pasta">Tracing and redirecting attention to a key finding</a> <span class="st-status done">done</span></h4><p>In failures with an unused key finding, the model does read the finding, but its information leaves the finding's tokens by blocks 13 to 16. Making the model attend to it brings the right diagnosis into the top 3 in 22 of 41 cases instead of 14.</p></li>
-    <li><h4>The same with SAE feature directions <span class="st-status">planned</span></h4><p>Repeat the push with the SAE cancer features and compare them with the probe direction on the same patients.</p></li>
-  </ol>
-
-  <div class="addl">
-    <h3 id="addl">Additional information</h3>
-    <details><summary>Controls we use for every intervention</summary><div><ul class="plain-list">
-      <li>Random directions of the same size, or a random window of the same length for attention.</li>
-      <li>Answers read blind (strength and arm hidden) and checked for valid JSON.</li>
-      <li>Settings fixed before the run; patients pushed are left out of their own direction.</li>
-    </ul></div></details>
-    <details><summary>Limitations</summary><div><ul class="plain-list">
-      <li>Step 1 shows association only. A claim that the model uses a concept needs step 2.</li>
-      <li>A successful push shows a control handle, not that the model represents the concept exactly along that direction.</li>
-      <li>Activations before block 15 were not recorded, except in the tracing experiment.</li>
-    </ul></div></details>
+  <div class="rq-text">
+    <p><b>What does the model know inside about the patient, and does it actually use it to make its diagnosis?</b></p>
+    <p>We look at the model's internal signals with probes and sparse autoencoders (SAEs). First we check what information these signals carry. This only shows a correlation.</p>
+    <p>Then we change the signals and see whether the diagnosis changes too. If it does, the model really relies on them, which shows causation.</p>
   </div>
 </section>
 </main>
 </div>
 <footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/main.js?v=20261207b"></script><script src="assets/story.js?v=20261207b"></script>
+<script src="assets/main.js?v=20261209s1"></script><script src="assets/story.js?v=20261209s1"></script>
 </body>
 </html>

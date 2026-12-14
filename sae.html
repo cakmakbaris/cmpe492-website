@@ -6,9 +6,10 @@
 <title>SAE · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261207b">
+<link rel="stylesheet" href="assets/style.css?v=20261209s1">
+<link rel="stylesheet" href="assets/steer-cancer.css?v=20261215j">
 </head>
-<body data-page="sae.html">
+<body data-page="sae.html" data-no-subnav>
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
 <div class="tooltip" id="tooltip" role="tooltip"></div>
 <header class="topbar"><a class="brand" href="goal.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
@@ -16,10 +17,143 @@
 <aside class="toc" id="toc" aria-label="Sections"></aside>
 <main>
 <section class="section story">
-  <div class="sec-head"><h2>SAE: why the model fails, and what its features see</h2></div>
-  <p class="lead-p">In the best all-tests run, <b>176 of 671 patients</b> (26%) have no matching diagnosis among the first three. This page follows those losses in the order we studied them: first what kind of error it is, then whether the decisive evidence moves the answer at all, and then whether a <b>sparse autoencoder</b> (SAE) can see the disease inside the model.</p>
+  <div class="sec-head"><h2>SAE: what single features inside the model see</h2></div>
+  <p class="lead-p">A probe reads one direction we choose. A <b>sparse autoencoder</b> (SAE) instead splits the model's activation into many small pieces, called <b>features</b>, that each tend to mean one thing. On this page we use a public SAE to find features that see a disease, and push the model along one of them.</p>
 
-  <h3 id="errors">Step 1 · What kind of error?</h3>
+  <h3 id="what">What an SAE is</h3>
+  <div class="sc-push sp2" id="sae-diag"></div>
+  <p>The SAE spreads the 4,096 numbers of a block-15 activation over 65,536 features and keeps only the ~100 strongest. Because so few are on at a time, one feature often stands for one idea, such as a fracture or cancer. Each feature has a direction we can push the model along.</p>
+  <p class="pop-line"><button type="button" class="pop-btn" data-pop="pop-sae">The SAE we used</button></p>
+
+  <h3 id="experiments" data-nav="The three experiments">The three experiments</h3>
+  <div class="exp-pick" id="exp-map" style="grid-template-columns: repeat(3, minmax(0, 1fr))"></div>
+
+  <!-- ============================================================ 1 -->
+  <div class="exp" data-exp="disease">
+    <div class="exp-head"><span class="n">1</span><h3>Features named after a disease</h3></div>
+    <p class="why"><b>Question.</b> Does a feature whose description names a disease fire for the patients who have it? (AUROC: 0.5 is chance, 1 is perfect.)</p>
+    <div class="figure">
+      <div class="legend"><span><i style="background:var(--m-at)"></i>AUROC ≥ 0.80</span><span><i style="background:var(--axis)"></i>weaker</span><span><i style="background:var(--m-sw)"></i>cancer</span></div>
+      <div id="sae-chart"></div>
+    </div>
+    <div class="exp-sec"><h4>What it means</h4>
+      <ul class="takeaways">
+        <li><strong>Many diseases have their own feature:</strong> fractures, seizures, pregnancy and biliary disease reach 0.95 to 0.98.</li>
+        <li><strong>Cancer is only moderate (0.80),</strong> and some common diagnoses, such as appendicitis, sepsis or kidney stones, have no good feature.</li>
+      </ul>
+    </div>
+    <p class="pop-line"><button type="button" class="pop-btn" data-pop="pop-parts">Cross-check: a dense probe by part of the input</button></p>
+    <div class="exp-next">Next: <button type="button" class="btn-next" data-goto="cancer">2 · Cancer features →</button></div>
+  </div>
+
+  <!-- ============================================================ 2 -->
+  <div class="exp" data-exp="cancer" hidden>
+    <div class="exp-head"><span class="n">2</span><h3>Cancer features</h3></div>
+    <p class="why"><b>Question.</b> Ignoring the descriptions: which of all 65,536 features separate cancer patients best, on patients they were not chosen on?</p>
+    <div class="exp-sec"><h4><small>What we found</small>Six cancer features</h4>
+      <ul class="takeaways">
+        <li><strong>49560</strong>: the best one (test AUROC 0.87); also fires when the model itself says cancer. Used for steering.</li>
+        <li><strong>15735, 5765</strong>: 0.83 and 0.82; also fire when the model says cancer.</li>
+        <li><strong>26167, 8829, 38203</strong>: 0.71–0.81; only the true diagnosis.</li>
+        <li><strong>54347</strong> (not in the six): fires on the word "cancer" itself; used as a comparison.</li>
+      </ul>
+      <div class="sae-fcards" id="sae-fcards"></div>
+    </div>
+    <div class="exp-sec"><h4>What it means</h4>
+      <ul class="takeaways">
+        <li><strong>A few features really track cancer</strong> and hold up on new patients (0.71 to 0.87).</li>
+        <li><strong>They do not just spot the word:</strong> the result stays the same when the words that name a cancer are left out.</li>
+        <li><strong>Three of them (5765, 15735, 49560) also fire when the model itself says cancer,</strong> and 1 to 5 features predict as well as a probe on all 4,096 numbers.</li>
+        <li><strong>They point elsewhere than the probe's cancer direction</strong> (cosine 0.03 to 0.16).</li>
+      </ul>
+    </div>
+    <div class="exp-next">Next: <button type="button" class="btn-next" data-goto="steer">3 · Steering with a feature →</button></div>
+  </div>
+
+  <!-- ============================================================ 3 -->
+  <div class="exp" data-exp="steer" hidden>
+    <div class="exp-head"><span class="n">3</span><h3>Steering with a feature</h3></div>
+    <p class="why">Same push as on the <a class="xref" href="probe-steering.html#cancer">Steering page</a> (block 15), along one SAE feature instead of the probe direction.</p>
+    <div id="sae-view"></div>
+    <div id="sae-steer"></div>
+    <div class="exp-sec"><h4>What it means</h4>
+      <ul class="takeaways">
+        <li><strong>Feature 49560 at 11% is the best setting:</strong> Missed Group right diagnosis 1st 5 → 7 of 14, missed key findings 48 → 36; Unrelated Group barely moves.</li>
+        <li><strong>At 22% it breaks:</strong> Unrelated Group right diagnosis 1st 10 → 4 of 15, missed key findings 27 → 43.</li>
+        <li><strong>Combining the top 3 features gives nothing extra</strong> and leaks more into the Unrelated Group; 3 random features of the same size do nothing.</li>
+      </ul>
+    </div>
+    <div class="exp-next">Back to the start: <button type="button" class="btn-next" data-goto="disease">1 · Features named after a disease</button></div>
+  </div>
+
+  <!-- ============================================================ Additional information -->
+  <div class="addl">
+    <h3 id="addl">Additional information</h3>
+    <p class="now">Showing details for experiment <b class="exp-name-now"></b>. Choose another experiment above to see its details.</p>
+    <div class="addl-exp" data-exp="disease">
+      <details><summary>How the features were matched to diseases</summary><div><ul class="plain-list">
+        <li>Public Qwen-Scope SAE for Qwen3.5-9B, block 15, 65,536 features, the 100 strongest kept per token.</li>
+        <li>For each disease, the feature descriptions were searched for its name; the best-matching feature was averaged over the patient's input tokens and scored against "the reference diagnosis is this disease".</li>
+        <li>Features do not transfer between models: the cancer feature of the <a class="xref" href="sae-4b.html">4B SAE</a> has another index and is silent on 9B.</li>
+      </ul></div></details>
+    </div>
+    <div class="addl-exp" data-exp="cancer" hidden>
+    <details><summary>Searching all features for cancer: equations and numbers</summary><div>
+      <div class="eqn">z<sub>t</sub> = ReLU( TopK<sub>100</sub>( W<sub>enc</sub> h<sub>15,t</sub> + b<sub>enc</sub> ) ), &nbsp; z<sub>t</sub> ∈ ℝ<sup>65536</sup><br>AUROC<sub>f</sub> = P( s<sub>p,f</sub> &gt; s<sub>q,f</sub> ), &nbsp; π<sub>f</sub> = share of 200 resamples with f in the top 20; candidate if π<sub>f</sub> ≥ 0.8</div>
+      <ul class="vars">
+        <li>W<sub>enc</sub> (65,536 × 4,096), b<sub>enc</sub>: the Qwen-Scope encoder for block 15.</li>
+        <li>s<sub>p,f</sub>: mean of z<sub>t,f</sub> over patient p's tokens; p positive, q negative, ties count ½.</li>
+        <li>Null: the best AUROC over all features after shuffling the labels (100 permutations), among about 47,700 features that ever fire.</li>
+      </ul>
+      <table class="st-res"><thead><tr><th>Label</th><th>candidates</th><th>best (choosing)</th><th>null, 99th pct</th><th>held-out</th><th>no words</th><th>cos with u<sub>15</sub></th></tr></thead><tbody>
+        <tr><th scope="row">True diagnosis is cancer (33)</th><td>6</td><td>0.89</td><td>0.79</td><td>0.71–0.87</td><td>0.71–0.89</td><td>0.05–0.16</td></tr>
+        <tr><th scope="row">Model says cancer first (34)</th><td>5</td><td>0.88</td><td>0.77</td><td>0.66–0.85</td><td>0.66–0.86</td><td>0.03–0.13</td></tr>
+      </tbody></table>
+      <table class="st-res"><thead><tr><th>Probe, held-out AUROC</th><th>1 feature</th><th>5</th><th>10</th><th>20</th><th>dense (4,096)</th></tr></thead><tbody>
+        <tr><th scope="row">True diagnosis is cancer</th><td>0.82</td><td>0.81</td><td>0.91</td><td>0.81</td><td>0.80</td></tr>
+        <tr><th scope="row">Model says cancer first</th><td>0.85</td><td>0.84</td><td>0.77</td><td>0.83</td><td>0.88</td></tr>
+      </tbody></table>
+      <p>The held-out third has only 11 positives, so differences of ±0.05 are noise.</p>
+    </div></details>
+    </div>
+    <div class="addl-exp" data-exp="steer" hidden>
+      <details><summary>Earlier run: feature 49560 against the probe direction at the same size (α 4)</summary><div>
+        <div class="eqn">h'<sub>15,t</sub> = h<sub>15,t</sub> + α · d<sub>f</sub>, &nbsp; ‖d<sub>f</sub>‖ = 1, &nbsp; α = 4, at every patient token (prefill only)</div>
+        <ul class="vars">
+          <li>d<sub>f</sub>: column f of the SAE decoder, for feature 49560. Controls: the block-15 cancer probe direction and a fixed random direction, both scaled to the same size. cos(feature, probe) = 0.10–0.11.</li>
+          <li>45 patients: 14 missed cancer, 16 with a cancer-like clue but no cancer, 15 unrelated without cancer. The no-push answers are the ones of the probe cancer push.</li>
+          <li>Labels read blind, arms shuffled per patient: cancer first, cancer anywhere in the list, invented finding, broken output (none).</li>
+        </ul>
+        <table class="st-res"><thead><tr><th>45 patients, against no push</th><th>to cancer / away</th><th>p</th><th>invented finding added / removed</th><th>p</th></tr></thead><tbody>
+          <tr><th scope="row">Feature 49560</th><td>10 / 0</td><td>0.002</td><td>15 / 2</td><td>0.002</td></tr>
+          <tr><th scope="row">Probe direction</th><td>1 / 0</td><td>1.0</td><td>5 / 1</td><td>0.22</td></tr>
+          <tr><th scope="row">Random direction</th><td>1 / 1</td><td>1.0</td><td>1 / 2</td><td>1.0</td></tr>
+        </tbody></table>
+        <p>Exact McNemar test on the same patients. Missed cancer without the 5 pilot patients: 3 → 5 of 9.</p>
+        <table class="st-res"><thead><tr><th>First answer cancer / cancer anywhere / invented finding</th><th>no push</th><th>random</th><th>probe</th><th>feature 49560</th></tr></thead><tbody>
+          <tr><th scope="row">Missed Group (14)</th><td>3 / 11 / 0</td><td>3 / 10 / 0</td><td>4 / 11 / 4</td><td>8 / 13 / 9</td></tr>
+          <tr><th scope="row">Unrelated Group (15)</th><td>0 / 0 / 0</td><td>0 / 0 / 0</td><td>0 / 2 / 1</td><td>2 / 3 / 1</td></tr>
+          <tr><th scope="row">Cancer-like clue, no cancer (16)</th><td>0 / 5 / 2</td><td>0 / 4 / 1</td><td>0 / 8 / 1</td><td>3 / 10 / 5</td></tr>
+        </tbody></table>
+        <p>The no-push answers were read blind again together with the pushed ones. On this reading 3 of the 14 Missed patients already name cancer first; the Steering page counts 1 from its earlier reading. Each comparison here uses the same reading for all arms.</p>
+        <table class="st-res"><thead><tr><th>Pilot, 5 missed cancers: first answer cancer</th><th>α = 4</th><th>8</th><th>16</th></tr></thead><tbody>
+          <tr><th scope="row">Feature 5765</th><td>3</td><td>5</td><td>5</td></tr>
+          <tr><th scope="row">Feature 8829</th><td>1</td><td>3</td><td>4</td></tr>
+          <tr><th scope="row">Feature 15735</th><td>1</td><td>4</td><td>5</td></tr>
+          <tr><th scope="row">Feature 26167</th><td>1</td><td>4</td><td>5</td></tr>
+          <tr><th scope="row">Feature 38203</th><td>1</td><td>3</td><td>5</td></tr>
+          <tr><th scope="row">Feature 49560</th><td>3</td><td>4</td><td>5</td></tr>
+          <tr><th scope="row">Feature 54347 (older model-cancer feature)</th><td>0</td><td>1</td><td>5</td></tr>
+        </tbody></table>
+        <p>No push: 0 of 5. At α = 16 nearly every answer invents findings and the cancer rarely fits the patient; at α = 4 feature 49560 gave 3 of 5, all fitting the record, none invented. All six features added together were far too strong (every answer invented findings).</p>
+      </div></details>
+      <details><summary>Limitations of this experiment</summary><div><ul class="plain-list">
+        <li>Only one feature, one strength and one block. The probe push that worked on the Steering page used +5 at every block from 15 to 31, so this is a same-size comparison, not one against the probe's best dose.</li>
+        <li>45 patients, one reader.</li>
+      </ul></div></details>
+    </div>
+    <details><summary>Before the SAE: where the model fails</summary><div>
+  <h4>What kind of error?</h4>
   <p>We read the failing patients of a stepwise run, 70 failures among 153 patients of a cancer-and-infection cohort, and gave each one main cause:</p>
   <ul class="plain-list">
     <li><b>A</b> · the needed test was never asked for;</li>
@@ -48,7 +182,7 @@
   </div>
   <p>Cancer and infection fail for different reasons. In cancer the main cause is <b>D</b>, a limit of the data rather than of the model. In infection it is <b>B</b>: the result is there and the model reads it wrongly.</p>
 
-  <h3 id="evidence">Step 2 · Does the evidence move the decision?</h3>
+  <h4>Does the evidence move the decision?</h4>
   <p>For the misread (B) patients we removed one key test at a time, at the round where it first appeared, and measured how the model's preference between the reference diagnosis and its own first diagnosis changed. Removing an unimportant test gives the noise level.</p>
   <div class="figure">
     <svg class="svg-hover" viewBox="0 0 760 92" role="img" aria-label="Effect of 45 key tests">
@@ -64,101 +198,25 @@
   </div>
   <p>A second experiment looked the other way: patients who switched to an infection diagnosis during the stepwise run. Showing every subset of the newly revealed results (11 switches) found that in <b>4 switches a single result alone carried the change</b>, and the model's own stated reason pointed to that same result. In 3 switches no revealed result explained it. A broader version of this question, over all patients and all tests, is on the <a class="xref" href="test-importance.html">Which tests matter</a> page.</p>
 
-  <h3 id="features">Step 3 · Can an SAE see the disease?</h3>
-  <p>An SAE rewrites each activation as a few active <b>features</b> out of a large dictionary, and many features come with a human-readable description. We used the public Qwen-Scope SAE for Qwen3.5-9B (block 15, 65,536 features, the 100 strongest kept per token). We searched the descriptions for diseases common in our patients and measured how well each feature, averaged over the patient's input, separates patients whose reference has that disease from the rest.</p>
-  <p class="read">One bar per disease: the AUROC of its best-matching feature (0.5 = chance, 1 = perfect). Hover a bar for the feature and its description.</p>
-  <div class="figure">
-    <div class="legend"><span><i style="background:var(--m-at)"></i>AUROC ≥ 0.80</span><span><i style="background:var(--axis)"></i>weaker</span><span><i style="background:var(--m-sw)"></i>cancer</span></div>
-    <div id="sae-chart"></div>
-  </div>
-  <ul class="takeaways">
-    <li><strong>Many diseases have a matching feature</strong>: fractures, seizures, pregnancy and biliary disease reach 0.95 to 0.98.</li>
-    <li><strong>Cancer is only moderate</strong> (0.80), and some common diagnoses (appendicitis, cirrhosis, sepsis, electrolyte problems, kidney stones) have no good feature at all.</li>
-    <li><strong>Features do not transfer between models:</strong> the cancer feature of the <a class="xref" href="sae-4b.html">4B SAE</a> has another index and is silent on 9B.</li>
-  </ul>
-  <p>As a cross-check we trained a dense linear probe on the same block-15 activations to predict a cancer-related first diagnosis, reading one part of the input at a time. Cancer information turned out to be <b>spread out</b>: readable from the history (AUROC 0.91) and from averages over many lab results (0.85 to 0.89), not from any single test.</p>
-  <p class="pop-line"><button type="button" class="pop-btn" data-pop="pop-parts">Probe by part of the input</button></p>
-
-  <h3 id="step4">Step 4 · Looking inside with all features</h3>
-  <p>Step 3 only looked at features whose description named a disease. Two later experiments used all 65,536 features directly.</p>
-  <div class="tabs" data-tabs="sae4"></div>
-
-  <div class="tab" data-tabs="sae4" data-label="Searching all features for cancer">
-    <p class="why"><b>Question.</b> Without relying on descriptions, do a few features separate cancer patients, and do they still do so on patients they were not chosen on?</p>
-    <div class="figure"><div id="dg-saefeat"></div></div>
-    <p>We computed every feature's AUROC for "the true diagnosis is cancer" on two thirds of the patients, repeated that on 200 resamples, and kept the features that were in the top 20 in at least 80% of them. These candidates were then tested on the remaining third.</p>
-    <p class="read">One row per candidate feature. Hollow circle: AUROC on the patients used to choose it; blue circle: on held-out patients; orange tick: held-out, with the tokens that name a cancer left out. Grey area: what the best of all features reaches by chance.</p>
-    <div class="figure"><div id="ch-saefeat"></div></div>
-    <ul class="takeaways">
-      <li><strong>A few features track cancer above chance</strong> and hold up on held-out patients (0.71 to 0.87).</li>
-      <li><strong>They are not word detectors:</strong> the AUROC stays the same when the tokens that name a cancer are left out.</li>
-      <li><strong>The same three features</strong> (5765, 15735, 49560) also predict when the model says cancer, and 1 to 5 features do as well as the dense probe.</li>
-      <li><strong>They are not the steering direction</strong> (cosine 0.03 to 0.16): the mean-difference direction mixes many features.</li>
-    </ul>
-  </div>
-
-  <div class="tab" data-tabs="sae4" data-label="Removing the unused finding">
-    <p class="why"><b>Question.</b> In the 41 failures where a key finding is in the record but unused (see <a class="xref" href="probe-steering.html#pasta">Steering · Attention to a finding</a>), does block 15 react when the finding is removed, more than when another test is removed?</p>
-    <div class="figure"><div id="dg-within"></div></div>
-    <p>Each prompt was run three times: as it is, without the key finding, and without another test of similar length. We compared the SAE features on the tokens all three versions share.</p>
-    <p class="read">One column per case, sorted by the difference. Hollow circle: how much the features change when another test is removed; blue circle: when the key finding is removed.</p>
-    <div class="figure"><div id="ch-within"></div></div>
-    <ul class="takeaways">
-      <li><strong>The unused finding is read:</strong> removing it changes the features of the rest of the record almost twice as much as the control (median 5.05 against 2.79; larger in 35 of 41).</li>
-      <li><strong>The change is patient-specific;</strong> the most consistent features change in both versions, so they mean "something was removed".</li>
-      <li><strong>At the last token nothing has changed yet</strong> at block 15. Together with the tracing result on the Steering page, the information is lost later, on the way to the answer.</li>
-    </ul>
-  </div>
-
-  <h3 id="learned">What we learned</h3>
-  <ol class="steps-v">
-    <li><h4>Many failures are not the model's fault.</h4><p>In cancer most failures rest on evidence the catalogue does not contain. In infection the model misreads results it has.</p></li>
-    <li><h4>Single results rarely move the answer, but the model does read them.</h4><p>Removing one key result rarely changes the preference, and an unused finding still changes block 15. The loss happens after block 15.</p></li>
-    <li><h4>SAE features can recognise diseases, cancer included, beyond the words.</h4><p>A handful of features does as well as a dense probe, but they are not the direction that steering uses.</p></li>
-  </ol>
-
-  <div class="addl">
-    <h3 id="addl">Additional information</h3>
-    <details><summary>Searching all features for cancer: equations and numbers</summary><div>
-      <div class="eqn">z<sub>t</sub> = ReLU( TopK<sub>100</sub>( W<sub>enc</sub> h<sub>15,t</sub> + b<sub>enc</sub> ) ), &nbsp; z<sub>t</sub> ∈ ℝ<sup>65536</sup><br>AUROC<sub>f</sub> = P( s<sub>p,f</sub> &gt; s<sub>q,f</sub> ), &nbsp; π<sub>f</sub> = share of 200 resamples with f in the top 20; candidate if π<sub>f</sub> ≥ 0.8</div>
-      <ul class="vars">
-        <li>W<sub>enc</sub> (65,536 × 4,096), b<sub>enc</sub>: the Qwen-Scope encoder for block 15.</li>
-        <li>s<sub>p,f</sub>: mean of z<sub>t,f</sub> over patient p's tokens; p positive, q negative, ties count ½.</li>
-        <li>Null: the best AUROC over all features after shuffling the labels (100 permutations), among about 47,700 features that ever fire.</li>
-      </ul>
-      <table class="st-res"><thead><tr><th>Label</th><th>candidates</th><th>best (choosing)</th><th>null, 99th pct</th><th>held-out</th><th>no words</th><th>cos with u<sub>15</sub></th></tr></thead><tbody>
-        <tr><th scope="row">True diagnosis is cancer (33)</th><td>6</td><td>0.89</td><td>0.79</td><td>0.71–0.87</td><td>0.71–0.89</td><td>0.05–0.16</td></tr>
-        <tr><th scope="row">Model says cancer first (34)</th><td>5</td><td>0.88</td><td>0.77</td><td>0.66–0.85</td><td>0.66–0.86</td><td>0.03–0.13</td></tr>
-      </tbody></table>
-      <table class="st-res"><thead><tr><th>Probe, held-out AUROC</th><th>1 feature</th><th>5</th><th>10</th><th>20</th><th>dense (4,096)</th></tr></thead><tbody>
-        <tr><th scope="row">True diagnosis is cancer</th><td>0.82</td><td>0.81</td><td>0.91</td><td>0.81</td><td>0.80</td></tr>
-        <tr><th scope="row">Model says cancer first</th><td>0.85</td><td>0.84</td><td>0.77</td><td>0.83</td><td>0.88</td></tr>
-      </tbody></table>
-      <p>The held-out third has only 11 positives, so differences of ±0.05 are noise.</p>
-    </div></details>
-    <details><summary>Removing the unused finding: equations and numbers</summary><div>
-      <div class="eqn">Δ<sub>ctx,f</sub> = mean<sub>t∈P</sub> z<sub>t,f</sub>(clean) − mean<sub>t∈P</sub> z<sub>t,f</sub>(minus or control)<br>Δ<sub>last,f</sub> = z<sub>last,f</sub>(clean) − z<sub>last,f</sub>(minus or control)</div>
-      <ul class="vars"><li>P: the patient tokens present in all three prompts. last: the final prompt token, where the answer starts.</li></ul>
-      <table class="st-res"><thead><tr><th>41 cases</th><th>key finding removed</th><th>control removed</th></tr></thead><tbody>
-        <tr><th scope="row">Median L1 of Δ<sub>ctx</sub></th><td>5.05</td><td>2.79</td></tr>
-        <tr><th scope="row">Cases where it is larger</th><td>35</td><td>6</td></tr>
-        <tr><th scope="row">Features with a consistent Δ<sub>ctx</sub> (BH 5%)</th><td>256</td><td>464</td></tr>
-        <tr><th scope="row">Features with a consistent Δ<sub>last</sub></th><td>0</td><td>0</td></tr>
-      </tbody></table>
-      <ul class="plain-list">
-        <li>Sign test, key vs control L1: 35 / 6, p = 5 × 10<sup>−6</sup>. Last token L1: 24 / 17, p = 0.35.</li>
-        <li>The per-case change does not predict the tracing effect (ρ = −0.04) or the attention gain (ρ = 0.25, p = 0.12).</li>
-      </ul>
     </div></details>
     <details><summary>Limitations</summary><div><ul class="plain-list">
       <li>The input contains test names and results, so explicit words may drive a feature. A high AUROC is association, not evidence that the model uses the feature.</li>
       <li>Error causes were assigned by one reader from shortened records, and causes can overlap.</li>
       <li>The step 2 interventions change the input, not the model's internals, and the noise floor of removing a test is high.</li>
-      <li>When the model is about to write its first diagnosis, the description-based cancer feature is zero, while the <a class="xref" href="lens.html">lens</a> clearly sees cancer at that same position.</li>
+      <li>When the model is about to write its first diagnosis, the description-based cancer feature is zero.</li>
     </ul></div></details>
   </div>
 
   <div hidden class="pop-src">
+    <div id="pop-sae">
+      <h4>The SAE we used</h4>
+      <ul class="plain-list">
+        <li>Public <b>Qwen-Scope</b> SAE for Qwen3.5-9B, trained on the output of block 15.</li>
+        <li>65,536 features; for every token only the 100 strongest are kept (TopK), the rest are set to 0.</li>
+        <li>z = TopK<sub>100</sub>(W<sub>enc</sub> h + b<sub>enc</sub>), &nbsp; ĥ = W<sub>dec</sub> z + b<sub>dec</sub>. Column f of W<sub>dec</sub> is the direction of feature f.</li>
+        <li>We did not train it; it was trained by its authors on general text, not on medical records.</li>
+      </ul>
+    </div>
     <div id="pop-parts">
       <h4>Cancer probe by part of the input</h4>
       <p>Linear probe on block-15 activations of 676 all-tests patients; target: the model's first diagnosis is cancer-related; held-out test set with 15 positives.</p>
@@ -179,6 +237,16 @@
 </main>
 </div>
 <footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/data.js?v=20261207b"></script><script src="assets/main.js?v=20261207b"></script><script src="assets/story.js?v=20261207b"></script><script src="assets/widgets.js?v=20261207b"></script><script src="assets/dec.js?v=20261207b"></script>
+<script>
+window.EXP_MAP = {
+  picker: true,
+  nodes: [
+    { key: "disease", num: 1, title: "Features named after a disease", short: "Named features", sub: "does a feature fire for its disease?" },
+    { key: "cancer", num: 2, title: "Cancer features", short: "Cancer features", sub: "searching all 65,536 features" },
+    { key: "steer", num: 3, title: "Steering with a feature", short: "Feature steering", sub: "push one cancer feature" },
+  ],
+};
+</script>
+<script src="assets/data.js?v=20261207b"></script><script src="assets/main.js?v=20261209s1"></script><script src="assets/story.js?v=20261209s1"></script><script src="assets/widgets.js?v=20261209s1"></script><script src="assets/dec.js?v=20261207b"></script><script src="assets/steer-setups-data.js?v=20261215a"></script><script src="assets/steer-view.js?v=20261215c"></script><script src="assets/steer-setups.js?v=20261215b"></script><script src="assets/sae-steer.js?v=20261215a"></script><script src="assets/sae-page.js?v=20261209sae5"></script>
 </body>
 </html>

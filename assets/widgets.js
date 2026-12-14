@@ -22,25 +22,36 @@ function setDisabled(container, disabled) {
 
 /* ---------------- 02 · Accuracy bars ---------------- */
 const RUN_ORDER = ["all_tests", "thinking", "stepwise", "notes", "chat"];
+// Same setups with the 88 patients labelled A (diagnosis cannot be known from the record,
+// failure-audit recheck of 9 Dec 2026) left out: [patients, Top-1 successes, Top-3 successes].
+const RUNS_NO_A = { all_tests: [583, 392, 495], thinking: [582, 371, 479], stepwise: [586, 340, 445], notes: [588, 372, 497], chat: [587, 369, 458] };
 (function () {
   const el = document.getElementById("acc-chart");
   if (!el) return;
   const keys = RUN_ORDER, nk = keys.length;
-  const x0 = 250, pw = 230, gap = 56, row = 40, top = 44, W = x0 + 2 * pw + gap + 50;
-  let s = `<svg viewBox="0 0 ${W} ${top + row * nk + 34}" role="img" aria-label="Top-1 and Top-3 success for the five setups">`;
-  [["Top-1 success", "top1", x0], ["Top-3 success", "top3", x0 + pw + gap]].forEach(([title, k, px]) => {
+  const x0 = 250, pw = 230, gap = 64, bh = 18, inner = 4, row = 2 * bh + inner + 18, top = 44, W = x0 + 2 * pw + gap + 60;
+  let s = `<svg viewBox="0 0 ${W} ${top + row * nk + 20}" role="img" aria-label="Top-1 and Top-3 success for the five setups, with and without the A patients">`;
+  [["Top-1 success", 1, x0], ["Top-3 success", 2, x0 + pw + gap]].forEach(([title, k, px]) => {
     s += `<text x="${px}" y="22" class="svg-t">${title}</text>`;
     [0, 25, 50, 75, 100].forEach(t => {
       const x = px + pw * t / 100;
-      s += `<line x1="${x}" y1="${top - 6}" x2="${x}" y2="${top + row * nk}" class="svg-grid"/><text x="${x}" y="${top + row * nk + 18}" text-anchor="middle" class="svg-s">${t}${t === 100 ? "%" : ""}</text>`;
+      s += `<line x1="${x}" y1="${top - 6}" x2="${x}" y2="${top + row * nk - 12}" class="svg-grid"/><text x="${x}" y="${top + row * nk + 6}" text-anchor="middle" class="svg-s">${t}${t === 100 ? "%" : ""}</text>`;
     });
     keys.forEach((key, i) => {
-      const run = RUNS[key], v = 100 * run[k] / run.n, y = top + i * row;
-      s += `<rect x="${px}" y="${y}" width="${pw * v / 100}" height="22" rx="4" style="fill:${run.color}" data-tip="${run.name} · ${title}: ${fmt(v)}% (${run[k]} of ${run.n})"/>`;
-      s += `<text x="${px + pw * v / 100 + 6}" y="${y + 16}" class="svg-val">${fmt(v)}</text>`;
+      const run = RUNS[key], y = top + i * row;
+      const full = [run.n, k === 1 ? run.top1 : run.top3], noA = [RUNS_NO_A[key][0], RUNS_NO_A[key][k]];
+      [[full, y, 1, "all patients"], [noA, y + bh + inner, 0.45, "without A patients"]].forEach(([[n, c], yy, op, lab]) => {
+        const v = 100 * c / n;
+        s += `<rect x="${px}" y="${yy}" width="${pw * v / 100}" height="${bh}" rx="4" style="fill:${run.color};fill-opacity:${op}" data-tip="${run.name} · ${title}, ${lab}: ${fmt(v)}% (${c} of ${n})"/>`;
+        s += `<text x="${px + pw * v / 100 + 6}" y="${yy + 13}" class="svg-val">${fmt(v)}</text>`;
+      });
     });
   });
-  keys.forEach((key, i) => { s += `<text x="${x0 - 12}" y="${top + i * row + 16}" text-anchor="end" class="svg-lbl">${RUNS[key].name}</text>`; });
+  keys.forEach((key, i) => {
+    const y = top + i * row;
+    s += `<text x="${x0 - 12}" y="${y + 13}" text-anchor="end" class="svg-lbl">${RUNS[key].name}</text>`;
+    s += `<text x="${x0 - 12}" y="${y + bh + inner + 13}" text-anchor="end" class="svg-s">without A patients</text>`;
+  });
   el.innerHTML = s + "</svg>";
   const note = document.getElementById("acc-note");
   if (note) note.innerHTML = "Patients without any valid output, left out of the accuracy: " +

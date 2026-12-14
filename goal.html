@@ -6,9 +6,9 @@
 <title>Goal of the project · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261207b">
+<link rel="stylesheet" href="assets/style.css?v=20261209s1">
 </head>
-<body data-page="goal.html">
+<body data-page="goal.html" data-no-subnav>
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
 <div class="tooltip" id="tooltip" role="tooltip"></div>
 <header class="topbar"><a class="brand" href="goal.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
@@ -17,73 +17,15 @@
 <main>
 <section class="section story">
   <div class="sec-head"><h2>Goal of the project</h2></div>
-  <p class="lead-p">We study an open-weight language model, <b>Qwen3.5-9B</b>, as it diagnoses real hospital admissions. We want to know how the way we run the model changes its diagnoses, and, by looking inside it, what it knows about a patient, whether it uses that knowledge, and whether we can use it to make the diagnosis better.</p>
-
-  <h3 id="setup">The setup</h3>
-  <p>The patients are <b>679 admissions</b> from DiagBench, a benchmark built on MIMIC-IV, chosen so that the first information does not give the diagnosis away. The model reads the patient's presentation (history, complaint, examination) and the test results it is given, and answers with a ranked list of diagnoses in a fixed JSON format. We score the answer against the reference diagnosis with one four-category rubric. The model runs with 4-bit weights on a single 12 GB GPU, and the same model serves every call. During long runs we also record its internal activations for later analysis.</p>
-  <div class="figure">
-    <svg viewBox="0 0 820 215" role="img" aria-label="Pipeline: presentation goes to the diagnosis LLM, which requests tests from Python and finally outputs ranked hypotheses that are compared with a hidden reference.">
-      <defs>
-        <marker id="ah-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="svg-arrowhead"/></marker>
-        <marker id="ah-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="svg-arrowhead-acc"/></marker>
-      </defs>
-      <rect x="10" y="74" width="160" height="64" rx="12" class="svg-box"/>
-      <text x="90" y="101" text-anchor="middle" class="svg-t">Presentation</text>
-      <text x="90" y="120" text-anchor="middle" class="svg-s">history · complaint · exam</text>
-      <rect x="232" y="64" width="176" height="84" rx="14" class="svg-box-hl"/>
-      <text x="320" y="99" text-anchor="middle" class="svg-t">Qwen3.5-9B</text>
-      <text x="320" y="119" text-anchor="middle" class="svg-s">one shared model</text>
-      <rect x="490" y="12" width="180" height="62" rx="12" class="svg-box"/>
-      <text x="580" y="38" text-anchor="middle" class="svg-t">Python test lookup</text>
-      <text x="580" y="57" text-anchor="middle" class="svg-s">exact recorded values</text>
-      <rect x="490" y="138" width="180" height="62" rx="12" class="svg-box"/>
-      <text x="580" y="164" text-anchor="middle" class="svg-t">Ranked hypotheses</text>
-      <text x="580" y="183" text-anchor="middle" class="svg-s">we score the top 3</text>
-      <rect x="700" y="138" width="110" height="62" rx="12" class="svg-box-dash"/>
-      <text x="755" y="164" text-anchor="middle" class="svg-t">Reference</text>
-      <text x="755" y="183" text-anchor="middle" class="svg-s">hidden · scoring only</text>
-      <line x1="172" y1="106" x2="228" y2="106" class="svg-line" marker-end="url(#ah-a)"/>
-      <path d="M410,82 C450,70 455,48 486,44" class="svg-line-acc" marker-end="url(#ah-b)"/>
-      <text x="420" y="26" text-anchor="middle" class="svg-lbl">requests tests</text>
-      <path d="M488,62 C455,66 450,92 412,100" class="svg-line" marker-end="url(#ah-a)"/>
-      <text x="440" y="96" class="svg-s">results</text>
-      <path d="M410,128 C450,140 455,166 486,168" class="svg-line" marker-end="url(#ah-a)"/>
-      <text x="418" y="170" class="svg-s">answer</text>
-      <line x1="698" y1="169" x2="674" y2="169" class="svg-line" marker-end="url(#ah-a)" stroke-dasharray="4 3"/>
-    </svg>
-    <p class="figcap"><b>Information boundary.</b> The model sees only the presentation and the results it is given or asks for. Unrequested values, reference ranges it was not shown and the reference diagnosis never enter the prompt. Missing results are never treated as normal.</p>
-  </div>
-
-  <h3 id="questions">Research questions</h3>
-  <ol class="steps-v">
-    <li><h4><a href="rq1.html">RQ1 · Effects of the agent structure</a></h4><p>How do the agent architecture, the history carried between rounds and the output format change the diagnoses?</p></li>
-    <li><h4><a href="rq2.html">RQ2 · What the model represents, from correlation to causation</a></h4><p>What do the activations encode about the patient and about the model's own answer, and does the model actually use it?</p></li>
-    <li><h4><a href="rq3.html">RQ3 · Can internal signals improve the diagnosis?</a></h4><p>Can what we find in RQ2 be turned into more accurate diagnoses?</p></li>
-  </ol>
-
-  <h3 id="path">How to read this site</h3>
-  <p>The pages follow the order in which the work was done. Each one starts with its question, shows what we did and what came out, and keeps equations, full tables and limitations in an <b>Additional information</b> section at the end.</p>
-  <ol class="steps-v">
-    <li><h4><a href="structure-baseline.html">LLM structure</a></h4><p>The two ways we run the model: all tests at once, or a stepwise agent that asks for tests.</p></li>
-    <li><h4><a href="results.html">Rubric &amp; accuracy</a> and <a href="test-importance.html">Which tests matter</a></h4><p>How often each setup is right, which patients change between setups, and which test results the model relies on.</p></li>
-    <li><h4><a href="probe-results.html">Probes</a></h4><p>What can be read from the activations with a straight line.</p></li>
-    <li><h4><a href="probe-steering.html">Steering</a></h4><p>Six experiments that push the activations along those directions and check whether the diagnosis changes.</p></li>
-    <li><h4><a href="sae.html">SAE</a></h4><p>Why the model fails, and what sparse features inside it can see.</p></li>
-  </ol>
-
-  <div class="addl">
-    <h3 id="addl">Additional information</h3>
-    <details><summary>Why Qwen3.5-9B</summary><div><p>The project began on smaller models (see <a class="xref" href="early-4b.html">MedGemma and Qwen3.5-4B</a>). On the same all-tests setup, Qwen3.5-9B reaches 58.4% Top-1 success against 50.4% for the 4B model, so the main study moved to it.</p></div></details>
-    <details><summary>Model and hardware</summary><div><ul class="plain-list"><li>Qwen3.5-9B, weights quantized to 4 bits (NF4).</li><li>One NVIDIA RTX 3060 with 12 GB; one shared model for every call.</li><li>Activations recorded at the output of block 15 (where the SAE reads) during long runs; later blocks recomputed when needed.</li></ul></div></details>
-    <details><summary>Scope and caveats</summary><div><ul class="plain-list">
-      <li>Correctness is judged against one reference diagnosis per admission, by name only, with provisional labels. There is no independent clinical adjudication.</li>
-      <li>No patient-level information appears on this site. All numbers are aggregates and all examples are synthetic or short paraphrases.</li>
-    </ul></div></details>
+  <div class="rq-text">
+    <p>In this project we evaluate how well a large language model can diagnose patients and reason about them. We use <b>Qwen3.5-9B</b>, an open-weight model, on real hospital admissions from the <b>DiagBench</b> dataset.</p>
+    <p>We do not only check whether its answers are right. We also look inside the model while it makes these decisions, to understand what it knows about the patient and how it reaches its diagnosis.</p>
+    <p>If we can, we will then use what we learn about the model's inside to make its diagnoses better.</p>
   </div>
 </section>
 </main>
 </div>
 <footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/data.js?v=20261207b"></script><script src="assets/main.js?v=20261207b"></script><script src="assets/story.js?v=20261207b"></script><script src="assets/widgets.js?v=20261207b"></script>
+<script src="assets/data.js?v=20261209rq2"></script><script src="assets/main.js?v=20261209s1"></script><script src="assets/story.js?v=20261209s1"></script><script src="assets/widgets.js?v=20261209s1"></script>
 </body>
 </html>

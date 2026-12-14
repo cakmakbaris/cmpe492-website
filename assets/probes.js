@@ -51,7 +51,7 @@
   // ---------- Main view ----------
   const root = document.getElementById("probe-view");
   if (root && LAYER_DATA.length) {
-    const st = { kind: "A", axis: "cause", pick: "A|all_tests|cause|CAN", layer: 15, pos: "input_mean", zoom: true };
+    const st = { kind: "B", axis: "cause", pick: "B|baseline|cause|CAN", layer: 15, pos: "input_mean", zoom: true };  // 14 Dec: only model's own diagnosis (Barış)
     const ctl = root.querySelector(".pr-ctls"), tableBox = root.querySelector(".pr-tablebox"),
           chartBox = root.querySelector(".pr-layers"), detail = root.querySelector(".pr-out");
     const li = (r) => r.layers.indexOf(st.layer);
@@ -65,8 +65,7 @@
     }
 
     function renderControls() {
-      ctl.innerHTML = `<div class="controls"><div class="opt"><span>Probe predicts</span><div data-ctl="kind">` +
-        seg([{ v: "A", label: "A · True diagnosis" }, { v: "B", label: "B · Model's own diagnosis" }], st.kind) + `</div></div>` +
+      ctl.innerHTML = `<div class="controls">` +
         `<div class="opt"><span>Grouped by</span><div data-ctl="axis">` +
         seg([{ v: "cause", label: "Cause" }, { v: "system", label: "Organ system" }], st.axis) + `</div></div></div>`;
     }
@@ -119,16 +118,10 @@
         });
       }
       s += `</svg>`;
-      const best = p => { const a = r[p].accuracy; const i = a.indexOf(Math.max(...a)); return `${pct(a[i])} at block ${Ls[i]}`; };
-      const ctrls = [...r.input_mean.control, ...r.last_input.control];
-      const hidden = [[0.5, "majority 50%"], [r.length.accuracy, `length baseline ${pct(r.length.accuracy)}`]].filter(q => !inR(q[0])).map(q => q[1]);
-      if (ctrls.some(v => !inR(v))) hidden.push(`random-label controls ${pct(Math.min(...ctrls))}–${pct(Math.max(...ctrls))}`);
       chartBox.innerHTML = `<div class="pr-chead"><h4 class="pr-dhead">${d.label}</h4><div data-ctl="zoom">` +
         seg([{ v: "1", label: "Zoom to the curves" }, { v: "0", label: "Full scale (with chance)" }], st.zoom ? "1" : "0") + `</div></div>` +
         `<div class="pr-legend"><span><i style="background:${POS_COLOR.input_mean}"></i>Input average (± sd over repeats shaded)</span><span><i style="background:${POS_COLOR.last_input}"></i>Last input token</span><span><i class="dash"></i>Random-label controls (thin)</span><span><i class="kw"></i>Keyword baseline</span></div>` +
-        `<div class="pr-chart pr-lchart">${s}</div>` +
-        (hidden.length ? `<p class="pr-tnote">Below the zoomed range, not drawn: ${hidden.join(", ")}.</p>` : "") +
-        `<p class="pr-tnote">Highest accuracy: input average ${best("input_mean")}, last token ${best("last_input")}. Input average at block 15 → 31: ${pct(r.input_mean.accuracy[0])} → ${pct(r.input_mean.accuracy[Ls.length - 1])}; last token: ${pct(r.last_input.accuracy[0])} → ${pct(r.last_input.accuracy[Ls.length - 1])}. Picking the best block after looking flatters it slightly; block 15 was fixed in advance. Keyword and length baselines do not use activations, so they are the same at every block.</p>`;
+        `<div class="pr-chart pr-lchart">${s}</div>`;
     }
     const col = (p, on) => on ? POS_COLOR[p] : "var(--surface)";
 
