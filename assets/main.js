@@ -10,6 +10,7 @@ const SECTIONS = [
   { group: "main",  file: "probe-results.html", num: "03", parent: "03 · Probes", short: "Results", title: "Probes: results", blurb: "Two experiments in one table: can a linear probe read the true diagnosis, or the model's own diagnosis, from the activations?", color: "var(--m-at)" },
   { group: "main",  file: "probe-steering.html", num: "03", parent: "03 · Probes", short: "Steering", title: "Probes: steering", blurb: "Push the model along probe directions (cancer, other causes, every block, the stepwise agent) or toward an unused finding, and see whether its diagnosis changes.", color: "var(--m-at)" },
   { group: "main",  file: "sae.html",         num: "03", short: "SAE",                   title: "SAE", blurb: "Why the model fails, what moves its decisions, and which SAE features track diseases.", color: "var(--m-th)" },
+  { group: "main",  file: "conclusion.html",  num: "04", short: "Conclusion",            title: "Conclusion", blurb: "The main results in a few bullets.", color: "var(--accent)" },
   { group: "early", file: "early-4b.html",    num: "E1", short: "MedGemma & Qwen 4B",    title: "Where we started: MedGemma and Qwen3.5-4B", blurb: "The first model, the switch, and the 4B diagnostic agent.", color: "var(--muted)" },
   { group: "early", file: "probing-4b.html",  num: "E2", short: "Probing on 4B",         title: "Linear probes on Qwen3.5-4B",      blurb: "Reading 'will this answer be right?' from decoder-block activations.", color: "var(--muted)" },
   { group: "early", file: "sae-4b.html",      num: "E3", short: "Matryoshka SAE on 4B",  title: "Matryoshka SAE on Qwen3.5-4B",     blurb: "A cancer feature, and steering the model with SAE directions.", color: "var(--muted)" },
@@ -71,18 +72,17 @@ function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
   });
 })();
 
-// Theme toggle (per viewer; works without storage)
+// Theme: light unless the viewer picks dark with the button (works without storage)
 (function () {
   const root = document.documentElement;
   let saved = null;
-  try { saved = localStorage.getItem("theme"); } catch (e) { /* unavailable */ }
-  if (saved === "light" || saved === "dark") root.dataset.theme = saved;
+  try { saved = localStorage.getItem("site-theme"); } catch (e) { /* unavailable */ }
+  root.dataset.theme = saved === "dark" ? "dark" : "light";
   const btn = document.getElementById("theme-toggle");
   if (!btn) return;
   btn.addEventListener("click", () => {
-    const isDark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-    root.dataset.theme = isDark ? "light" : "dark";
-    try { localStorage.setItem("theme", root.dataset.theme); } catch (e) { /* ignore */ }
+    root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+    try { localStorage.setItem("site-theme", root.dataset.theme); } catch (e) { /* ignore */ }
   });
 })();
 

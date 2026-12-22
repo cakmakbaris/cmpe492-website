@@ -1175,3 +1175,9 @@ main h3[id] { scroll-margin-top: 84px; }
 /* short texts run the full width of the page */
 .story > p, .story .exp > p, .story .lead-p, .story .why, .section > p, .rq-text { max-width: none; }
 .go-by { margin: 10px 0 14px; }
+
+/* conclusion page */
+.concl { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 18px; }
+.section .concl li { max-width: none; position: relative; padding-left: 24px; font-size: 17.5px; line-height: 1.6; color: var(--ink); }
+.concl li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.concl a { font-size: 15px; white-space: nowrap; margin-left: 4px; }

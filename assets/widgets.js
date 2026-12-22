@@ -28,10 +28,11 @@ if (typeof RUNS !== "undefined") Object.entries({ all_tests: "A · All tests at 
 // failure-audit recheck of 9 Dec 2026) left out: [patients, Top-1 successes, Top-3 successes].
 const RUNS_NO_A = { all_tests: [583, 392, 495], thinking: [582, 371, 479], stepwise: [586, 340, 445], notes: [588, 372, 497], chat: [587, 369, 458] };
 (function () {
-  const el = document.getElementById("acc-chart");
+  const el = document.getElementById("acc-chart") || document.getElementById("acc-a");
   if (!el) return;
+  const onlyA = el.id === "acc-a";   // page of agent A: its own bars, no picker
   // the poster shows the two agents used in the steering experiments; the other three setups are one click away
-  const SETS = { poster: ["all_tests", "chat"], all: RUN_ORDER };
+  const SETS = { poster: onlyA ? ["all_tests"] : ["all_tests", "chat"], all: RUN_ORDER };
   let set = "poster";
   function draw() {
     const keys = SETS[set], nk = keys.length, name = k => set === "poster" && k === "chat" ? "S · Stepwise" : RUNS[k].name;
@@ -55,12 +56,12 @@ const RUNS_NO_A = { all_tests: [583, 392, 495], thinking: [582, 371, 479], stepw
     });
     keys.forEach((key, i) => {
       const y = top + i * row;
-      s += `<text x="${x0 - 12}" y="${y + 15}" text-anchor="end" class="svg-lbl">${name(key)}</text>`;
+      s += `<text x="${x0 - 12}" y="${y + 15}" text-anchor="end" class="svg-lbl">${onlyA ? "all patients" : name(key)}</text>`;
       s += `<text x="${x0 - 12}" y="${y + bh + inner + 15}" text-anchor="end" class="svg-s">filtered</text>`;
     });
     el.innerHTML = s + "</svg>";
   }
-  segmented(document.getElementById("acc-ctl"), [{ v: "poster", label: "A and S" }, { v: "all", label: "All five setups" }], set, v => { set = v; draw(); });
+  if (!onlyA) segmented(document.getElementById("acc-ctl"), [{ v: "poster", label: "A and S" }, { v: "all", label: "All five setups" }], set, v => { set = v; draw(); });
   draw();
 })();
 
