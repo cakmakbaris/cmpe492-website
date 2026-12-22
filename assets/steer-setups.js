@@ -1,7 +1,10 @@
 // Stepwise push (Steering page) and SAE feature push (SAE page) in the all-tests layout. Data: steer-setups-data.js.
 (function () {
   const D = window.SV_DATA; if (!D) return;
-  SteerView(document.getElementById("sw-chat"), { data: D.chat, def: 2, noline: true, series: [
+  // 30% pushes use the same 22 Dec reading as the push-size chart below and the poster, wherever a setting was read there
+  const R30 = { r2only: "r2only_r30_d", final: "final_r30_d", full_r1: "full_r1_r30_d", full_r2: "full_r2_r30_d" }, CHAT = {};
+  ["miss", "unrel"].forEach(g => { CHAT[g] = { ...D.chat[g] }; for (const k in R30) if (D.stepdose[g][R30[k]]) CHAT[g][k] = D.stepdose[g][R30[k]]; });
+  SteerView(document.getElementById("sw-chat"), { data: CHAT, def: 2, noline: true, series: [
     { label: "", pts: [["none", "no push"], ["r1only", "round 1 only", "none2"], ["r2only", "round 2 only"], ["final", "final round only", "none2"], ["full_r1", "all rounds"], ["full_r2", "round 2 on"]] }] });
   SteerView(document.getElementById("sw-dose"), { data: D.stepdose, def: 3, series: [
     { label: "Round 2 only", pts: [["none_d", "no push"], ["r2only_r10_d", "10%"], ["r2only_r20_d", "20%"], ["r2only_r30_d", "30%"], ["r2only_r40_d", "40%"]] },
