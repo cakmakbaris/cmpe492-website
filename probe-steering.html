@@ -6,61 +6,86 @@
 <title>Probe steering · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261222w">
-<link rel="stylesheet" href="assets/steer-cancer.css?v=20261222s">
+<link rel="stylesheet" href="assets/style.css?v=20261222z">
+<link rel="stylesheet" href="assets/steer-cancer.css?v=20261222z">
 </head>
 <body data-page="probe-steering.html" data-no-subnav>
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
 <div class="tooltip" id="tooltip" role="tooltip"></div>
-<header class="topbar"><a class="brand" href="goal.html"><span class="brand-mark"></span>Inside the Diagnosis</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
+<header class="topbar"><a class="brand" href="goal.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
 <div class="layout">
 <aside class="toc" id="toc" aria-label="Sections"></aside>
 <main>
 <section class="section story">
-  <div class="sec-head"><h2>Probe steering</h2></div>
-  <p class="lead-p">We push the model along the <b>cancer direction</b> while it reads the patient, and check whether its diagnosis changes. If it does, the model <i>uses</i> this signal.</p>
+  <div class="sec-head"><h2>Steering: does the direction move the diagnosis?</h2></div>
+  <p class="lead-p">On the <a class="xref" href="probe-results.html">probe page</a> we found that a disease group, such as cancer, can be read from the model's activations with a straight line. Reading it does not show that the model <i>uses</i> it. On this page we change the activations along such a direction while the model reads the patient, and check whether its diagnosis changes. We ran two experiments: the push in the all-tests setup, then the same push inside the stepwise agent.</p>
 
   <h3 id="what">What a push is</h3>
-  <p>The push adds the cancer direction <b>u</b> (average of cancer patients minus average of the others) to the activation of one block, times a strength <b>α</b>. A block is what the poster calls a layer.</p>
+  <p>While the model reads a patient, each block outputs <b>4,096 numbers</b> per token (the activation). A <b>push</b> adds a fixed vector to this activation: the <b>cancer direction u</b> from the probe page (average of cancer patients minus average of the others), times a strength <b>α</b>. Nothing else in the model changes.</p>
   <div class="sc-push sp2" id="sc-push"></div>
   <p class="pop-line"><button type="button" class="pop-btn" data-pop="pop-model">See where the push goes inside the model</button><button type="button" class="pop-btn" data-pop="pop-read">How to read the result charts</button></p>
 
-  <h3 id="experiments" data-nav="The two experiments">Two agents</h3>
+  <h3 id="experiments" data-nav="The two experiments">The two experiments</h3>
     <div class="exp-pick" id="exp-map"></div>
 
   <!-- ============================================================ 1 -->
   <div class="exp" data-exp="cancer">
-    <div class="exp-head"><span class="n">A</span><h3>A · All tests at once</h3></div>
+    <div class="exp-head"><span class="n">1</span><h3>All-tests push</h3></div>
     <div class="sc-sec-h"><span>1</span><h4>Groups</h4><button type="button" class="pop-btn" data-pop="pop-groups">How the groups were picked</button></div>
     <div class="sc-groups" id="sc-groups"></div>
 
-    <div class="sc-sec-h" id="blocks"><span>2</span><h4>A – Probe: steering one block at a time</h4></div>
-    <p class="sb-intro">Pick a block; click a point for its finding metrics. The push size is a share of the activation size at that block.</p>
+    <div class="sc-sec-h" id="blocks"><span>2</span><h4>Steering one block at a time</h4></div>
+    <p class="sb-intro">The push goes into <b>one block</b>. Its size is a share of how large the activation already is at that block: <b>α = r × average ‖h‖</b>, with r = 10%, 20% or 30% (blocks 5–7 and 15 also 15% and 25%). Later blocks have larger activations, so the same % is a larger α there. Pick a block; click a point for its finding metrics.</p>
     <div class="sc-plots" id="sb-plots"></div>
 
-    <div class="sc-sec-h" id="examples"><span>3</span><h4>Examples: before and after the push</h4></div>
-    <div id="sb-poster"></div>
+    <div class="sc-sec-h" id="examples"><span>3</span><h4>Before and after the push</h4></div>
     <div id="sb-cases"></div>
 
-    <div class="sc-sec-h" id="negative"><span>4</span><h4>A – Probe / Negative direction</h4></div>
-    <p class="sb-intro">Block 15, pushed <b>away</b> from cancer. 24 patients the model wrongly called cancer, and 19 with real cancer.</p>
+    <div class="sc-sec-h" id="negative"><span>4</span><h4>Push away from cancer</h4></div>
+    <p class="sb-intro">Block 15, the cancer direction with a minus sign. Two groups: 24 patients the model called cancer though the true diagnosis is not cancer, and 19 with real cancer.</p>
     <div id="sb-rev"></div>
 
     <div class="sc-sec-h" id="checks"><span>5</span><h4>Two checks</h4></div>
-    <p class="sb-intro">Push size 30%: at two blocks together, and along random directions of the same size.</p>
+    <p class="sb-intro">Same 29 patients. <b>Blocks 15 + 16 together:</b> 30% at each block. <b>Random direction:</b> block 15, 30%, three random directions of the same size.</p>
     <div id="sb-ctl"></div>
-    <div class="exp-next">Next: <button type="button" class="btn-next" data-goto="step">S · Stepwise →</button></div>
+
+    <div class="exp-sec"><h4>What it means</h4>
+      <ul class="takeaways">
+        <li><strong>Blocks 13–18 at 30% move the Missed Group toward cancer</strong> (cancer first 3 → 5–8 of 14). Block 15 is the best: 8 of 14, right diagnosis first 3 → 7; in the 4 patients that turn right, missed key findings drop 9 → 1.</li>
+        <li><strong>Blocks 5–7 at 30% work as well as block 15 and are cleaner:</strong> Missed Group cancer first 3 → 7–8 of 14, right diagnosis first 3 → 6–7; the Unrelated Group gets cancer first in only 1 of 15 and few made-up findings.</li>
+        <li><strong>Blocks 0–1 break the answer</strong> (made-up findings 17–18 in the Missed Group; at block 1 the right diagnosis also drops, 3 → 1 of 14 and 9 → 4 of 15); blocks 8–11 leak cancer into the Unrelated Group (3–4 of 15).</li>
+        <li><strong>From block 19 on the push does nothing useful</strong>, or makes the answer worse (block 20–23 at 30%: cancer first drops to 1–2).</li>
+        <li><strong>The Unrelated Group pays the price at blocks 13–15:</strong> at 30%, cancer first goes from 0 to 3–4 of 15 and made-up findings rise (block 13: 3 → 9, block 14: 3 → 10, block 15: 3 → 23). From block 17 on it barely changes (cancer first 0–1, made-up findings 1–6), but there the Missed Group gains little either.</li>
+        <li><strong>Early blocks (12–14) invent findings:</strong> block 13 at 30% gives 26 made-up findings in 9 of 14 answers.</li>
+        <li><strong>10% is too small almost everywhere;</strong> 20% moves a little at blocks 12–16.</li>
+        <li><strong>A random direction of the same size does nothing</strong> (cancer first 1–3 of 14 vs 3; Unrelated 0), so the effect comes from the cancer direction.</li>
+        <li><strong>Two blocks at once is worse than block 15 alone:</strong> cancer first 3 → 9 of 14, but the Unrelated Group loses its right diagnosis (9 → 5 of 15) and made-up findings jump (3 → 27).</li>
+        <li><strong>Pushing away at −20% fixes some false cancer calls:</strong> right diagnosis 1st 9 → 13 of 24, missed key findings 33 → 26. But real cancer patients lose it too (14 → 8 of 19), and at −30% it is 14 → 5.</li>
+      </ul>
+    </div>
+    <div class="exp-next">Next in the story: <button type="button" class="btn-next" data-goto="step">2 · Stepwise push →</button></div>
   </div>
   <!-- ============================================================ 2: stepwise -->
   <div class="exp" data-exp="step" hidden>
-    <div class="exp-head"><span class="n">S</span><h3>S · Stepwise</h3></div>
-    <p class="why">The <a class="xref" href="structure-stepwise.html">stepwise agent</a> asks for tests round by round. Same push at block 15, in chosen rounds only. 22 patients whose cancer the model missed.</p>
-    <div class="sc-sec-h" id="s-probe"><span>1</span><h4>S – Probe: push in one round only</h4></div>
-    <div id="sw-dose"></div>
-    <div class="sc-sec-h" id="s-continuous"><span>2</span><h4>S – Continuous push</h4></div>
-    <p class="sb-intro">Push size 30%, from round 2 onward or in every round.</p>
+    <div class="exp-head"><span class="n">2</span><h3>Stepwise push</h3></div>
+    <p class="why">The <a class="xref" href="structure-stepwise.html">stepwise agent</a> asks for tests round by round. Same push (block 15, 30%), on in different rounds. All settings are compared with the same no-push grade.</p>
+    <div class="sc-sec-h" id="s-probe"><span>1</span><h4>Which rounds get the push</h4></div>
     <div id="sw-chat"></div>
-    <div class="exp-next">Back to the start: <button type="button" class="btn-next" data-goto="cancer">A · All tests at once</button></div>
+    <div class="sc-sec-h" id="s-continuous"><span>2</span><h4>Push size, by the rounds that get the push</h4></div>
+    <p class="sb-intro">"Round 2 on" and "all rounds" were run at these sizes on the Missed Group only.</p>
+    <div id="sw-dose"></div>
+    <div class="exp-sec"><h4>What it means</h4>
+      <ul class="takeaways">
+        <li><strong>Round 2 only, round 2 on and all rounds help the Missed Group most:</strong> right diagnosis 1st 1 → 8–11 of 22, missed key findings 38 → 28–30.</li>
+        <li><strong>Round 2 only is the clean one:</strong> almost no extra made-up findings (2 → 3), Unrelated Group unchanged.</li>
+        <li><strong>Round 1 only also helps:</strong> right diagnosis 1st 1 → 6 of 22, right diagnosis in top 3 8 → 14, few made-up findings, Unrelated Group unchanged.</li>
+        <li><strong>Final round only does little</strong> (1 → 3) and adds made-up findings: the push has to come early, while the agent is still choosing tests.</li>
+        <li><strong>Pushing in later rounds makes the agent invent findings</strong> in both groups.</li>
+        <li><strong>From round 2 on, 20% is the cleaner size:</strong> right diagnosis 1st 1 → 9 of 22 with no extra made-up findings (2 → 2); at 30% it is 1 → 8, with 2 → 11.</li>
+        <li><strong>Round 2 only saturates at 20%:</strong> cancer first 1 → 4 → 7 → 8 → 7 of 22 for 10%, 20%, 30%, 40%; the Unrelated Group stays at 0 of 15. Final round only barely moves even at 30% (1 → 2 → 2 → 4).</li>
+      </ul>
+    </div>
+    <div class="exp-next">Back to the start: <button type="button" class="btn-next" data-goto="cancer">1 · All-tests push</button></div>
   </div>
 
   <!-- ============================================================ Additional information -->
@@ -139,7 +164,7 @@
         <li><b>Direction:</b> the all-tests cancer direction at block 15 (cancer patients minus the others), leave-one-out for each Missed patient.</li>
         <li><b>Push:</b> α = 0.30 × 36.9 at block 15, added to every prompt token of the pushed rounds (the prompt holds the whole chat so far), not to the tokens the agent writes.</li>
         <li><b>Agent:</b> sampled decoding with the recorded seeds; without the push it reproduces the recorded run exactly, so the recorded run is the no-push answer. Up to 4 rounds.</li>
-        <li><b>Groups:</b> Missed (22): true diagnosis cancer and cancer never first in any recorded round.</li>
+        <li><b>Groups:</b> Missed (22): true diagnosis cancer and cancer never first in any recorded round. Unrelated (15): the same harm-check group as in the all-tests push.</li>
         <li><b>Missed key findings:</b> only core key findings are counted: the ones that point to the right diagnosis itself (a mass on imaging, a tumour marker, a cancer history, the main symptom). Background findings such as family history or non-specific labs are left out. A core finding is missed unless the answer uses it for the right diagnosis in 1st place.</li>
         <li><b>Reading:</b> the last answer of each run, the four versions of a patient shuffled together and read blind; key findings count only if the agent asked for the test that shows them.</li>
         <li><b>Limits:</b> one labeller; borderline references in 2 Missed patients; small groups.</li>
@@ -164,9 +189,11 @@
     <div id="pop-read">
       <h4>How to read the result charts</h4>
       <ul class="plain-list">
-        <li><b>Each line</b> is one patient group (A) or one choice of rounds (S); numbers are patients out of the group. Click a point for its details.</li>
-        <li><b>Used</b>: key findings the model cites for a right first diagnosis.</li>
-        <li><b>Made up</b>: serious findings the model invents, such as a test result that is not in the record.</li>
+        <li><b>Two lines</b> (experiment 1, section 2): the Missed and the Unrelated Group by push strength; click a point for its finding metrics.</li>
+        <li><b>Light and dark bars</b> (experiment 1): the light bar is the group without the push, the dark bar with the push you chose. The tag beside each group says whether a cancer answer is right there.</li>
+        <li><b>Squares</b> (experiment 1): one square is one answer that names cancer, coloured by what it rests on, as named in the legend.</li>
+        <li><b>Hollow and filled circle on one line</b> (experiment 2): the hollow circle is the result without the change, the filled circle with it, as a share of the group. The arrow shows the direction: green better, red worse, blue a label change that is neither good nor bad by itself.</li>
+        <li><b>*</b>: the change is unlikely to be chance (exact McNemar test on the same patients, p &lt; 0.05).</li>
         <li><b>Right diagnosis</b>: the model's diagnosis is a full or partial match of the true diagnosis under the <a class="xref" href="results.html">rubric</a>.</li>
       </ul>
     </div>
@@ -188,11 +215,11 @@
 window.EXP_MAP = {
   picker: true,
   nodes: [
-    { key: "cancer", num: "A", title: "A · All tests at once", short: "A", sub: "groups, every block, examples, negative direction" },
-    { key: "step", num: "S", title: "S · Stepwise", short: "S", sub: "push in one round only, or continuously" },
+    { key: "cancer", num: 1, title: "All-tests push", short: "All-tests", sub: "push toward cancer when the model sees all tests at once" },
+    { key: "step", num: 2, title: "Stepwise push", short: "Stepwise", sub: "the same push inside the stepwise (chat) agent" },
   ],
 };
 </script>
-<script src="assets/main.js?v=20261222x"></script><script src="assets/story.js?v=20261222s"></script><script src="assets/steering.js?v=20261207b"></script><script src="assets/dec.js?v=20261209a"></script><script src="assets/steer-cancer.js?v=20261222s"></script><script src="assets/steer-blocks-data.js?v=20261222r"></script><script src="assets/steer-setups-data.js?v=20261222r"></script><script src="assets/steer-view.js?v=20261222s"></script><script src="assets/steer-setups.js?v=20261222s"></script><script src="assets/steer-example.js?v=20261222s"></script><script src="assets/steer-blocks.js?v=20261220g"></script>
+<script src="assets/main.js?v=20261222z"></script><script src="assets/story.js?v=20261222z"></script><script src="assets/steering.js?v=20261207b"></script><script src="assets/dec.js?v=20261209a"></script><script src="assets/steer-cancer.js?v=20261222z"></script><script src="assets/steer-blocks-data.js?v=20261222r"></script><script src="assets/steer-setups-data.js?v=20261222z"></script><script src="assets/steer-view.js?v=20261222z"></script><script src="assets/steer-setups.js?v=20261222z"></script><script src="assets/steer-blocks.js?v=20261220g"></script>
 </body>
 </html>

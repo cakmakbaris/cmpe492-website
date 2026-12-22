@@ -6,18 +6,18 @@
 <title>All tests at once · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261222w">
+<link rel="stylesheet" href="assets/style.css?v=20261222z">
 </head>
 <body data-page="structure-baseline.html">
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
 <div class="tooltip" id="tooltip" role="tooltip"></div>
-<header class="topbar"><a class="brand" href="goal.html"><span class="brand-mark"></span>Inside the Diagnosis</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
+<header class="topbar"><a class="brand" href="goal.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
 <div class="layout">
 <aside class="toc" id="toc" aria-label="Sections"></aside>
 <main>
 <section class="section story">
-  <div class="sec-head"><h2>A · All tests at once</h2></div>
-  <p class="lead-p">The model gets the patient and every recorded test result in <b>one message</b>, and answers once with a ranked list of diagnoses.</p>
+  <div class="sec-head"><h2>All tests at once: every result in one message</h2></div>
+  <p class="lead-p">The model gets the patient's presentation and the full list of recorded test results in a single message, and answers once with a ranked list of diagnoses. There is no interaction: nothing is requested, and nothing is added afterwards. A grammar enforces the shape of the JSON answer, and Python checks every field before it is used.</p>
 
   <div class="figure">
     <svg class="agent" viewBox="0 0 760 230" role="img" aria-label="All tests at once: patient information and test results both go into the Diagnosis model, which writes the output.">
@@ -37,10 +37,16 @@
       <path d="M206,55 C254,55 254,100 296,104" class="svg-line" marker-end="url(#ah-b)"/>
       <path d="M206,175 C254,175 254,130 296,126" class="svg-line" marker-end="url(#ah-b)"/>
       <line x1="480" y1="115" x2="570" y2="115" class="svg-line" marker-end="url(#ah-b)"/>
+      <g class="step-no"><circle cx="250" cy="76" r="12"/><text x="250" y="80" text-anchor="middle">1</text></g>
+      <g class="step-no"><circle cx="250" cy="154" r="12"/><text x="250" y="158" text-anchor="middle">2</text></g>
+      <g class="step-no"><circle cx="525" cy="115" r="12"/><text x="525" y="119" text-anchor="middle">3</text></g>
     </svg>
-
+    <ol class="arrow-legend">
+      <li><b>Presentation in.</b> The patient's information is written into the prompt.</li>
+      <li><b>All results in.</b> Every recorded test result is appended to the same prompt, at once.</li>
+      <li><b>Answer out.</b> The model writes up to five ranked diagnoses, each with a three-sentence rationale. We score the first three, so in practice the limit of five makes no difference.</li>
+    </ol>
   </div>
-
 
   <div class="io-head"><h4>Prompt → input → output</h4><span class="synth">Synthetic case · invented for illustration, not a real patient</span></div>
   <details class="prompt"><summary>Full prompt template (the real one, unchanged)</summary>
@@ -120,6 +126,7 @@ Return only JSON in this format:
     }
   ]
 }</pre>
+      <p class="figcap">Highlighted: the parts filled in for this patient. Everything else is the shared template.</p>
     </div>
     <div class="io-col"><h5>Model answers · JSON</h5>
 <pre class="code tall">{
@@ -138,12 +145,15 @@ Return only JSON in this format:
     }
   ]
 }</pre>
+      <p class="figcap">The grammar forces this shape; Python then validates it. Here the model gave three diagnoses, fewer than the allowed five.</p>
     </div>
   </div>
+
+  <p class="figcap" style="margin-top:22px">Part of Two agents. The other setup: <a class="xref" href="structure-stepwise.html">Stepwise</a>.</p>
 </section>
 </main>
 </div>
 <footer>CMPE492 · Aggregate results only. Data: DiagBench, used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/data.js?v=20261207b"></script><script src="assets/main.js?v=20261222x"></script><script src="assets/story.js?v=20261222s"></script><script src="assets/widgets.js?v=20261222x"></script>
+<script src="assets/data.js?v=20261207b"></script><script src="assets/main.js?v=20261222z"></script><script src="assets/story.js?v=20261222z"></script><script src="assets/widgets.js?v=20261222z"></script>
 </body>
 </html>

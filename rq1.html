@@ -6,31 +6,26 @@
 <title>RQ1 · Agent structure · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261222w">
+<link rel="stylesheet" href="assets/style.css?v=20261222z">
 </head>
 <body data-page="rq1.html" data-no-subnav>
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
 <div class="tooltip" id="tooltip" role="tooltip"></div>
-<header class="topbar"><a class="brand" href="goal.html"><span class="brand-mark"></span>Inside the Diagnosis</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
+<header class="topbar"><a class="brand" href="goal.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
 <div class="layout">
 <aside class="toc" id="toc" aria-label="Sections"></aside>
 <main>
 <section class="section story">
-  <div class="sec-head"><h2>RQ1: Diagnostic accuracy</h2></div>
+  <div class="sec-head"><h2>RQ1: Effects of the agent structure</h2></div>
   <div class="rq-text">
-    <p><b>How accurately does the model diagnose, and does the agent structure matter?</b></p>
-    <p>The model stays the same. Agent <b>A</b> sees all tests at once; agent <b>S</b> asks for them step by step.</p>
-    <p>The right diagnosis is among the first three for about <b>3 of 4</b> patients: 73.8% with A, 71.9% with S.</p>
-  </div>
-  <div class="go-grid">
-    <a class="go-card" href="structure-baseline.html"><b>A · All tests at once</b><span>one call with every test</span></a>
-    <a class="go-card" href="structure-stepwise.html"><b>S · Stepwise</b><span>asks for tests in up to 4 rounds</span></a>
-    <a class="go-card" href="results.html#accuracy"><b>Results: A against S</b><span>Top-1, Top-3, filtered or not</span></a>
+    <p><b>Does the way we run the model change how well it diagnoses?</b></p>
+    <p>The model always stays the same. What changes is the structure around it: whether it sees all test results at once or asks for tests step by step, how much it remembers from earlier steps, whether the work is split between several agents, and how the answer is written.</p>
+    <p>We want to find out which structure leads to the best diagnoses.</p>
   </div>
 </section>
 </main>
 </div>
 <footer>CMPE492 · Aggregate results only. Data: DiagBench, used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/main.js?v=20261222x"></script><script src="assets/story.js?v=20261222s"></script>
+<script src="assets/main.js?v=20261222z"></script><script src="assets/story.js?v=20261222z"></script>
 </body>
 </html>

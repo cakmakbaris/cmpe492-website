@@ -6,12 +6,12 @@
 <title>MedGemma and Qwen 4B · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261222w">
+<link rel="stylesheet" href="assets/style.css?v=20261222z">
 </head>
 <body data-page="early-4b.html">
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
 <div class="tooltip" id="tooltip" role="tooltip"></div>
-<header class="topbar"><a class="brand" href="goal.html"><span class="brand-mark"></span>Inside the Diagnosis</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
+<header class="topbar"><a class="brand" href="goal.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
 <div class="layout">
 <aside class="toc" id="toc" aria-label="Sections"></aside>
 <main>
@@ -29,13 +29,17 @@
   </div>
 
   <h3>The 4B diagnostic agent</h3>
-  <p>On Qwen3.5-4B we built the two setups that the main study still uses (see <a class="xref" href="structure-baseline.html">the two agents</a>), with up to two tests per turn and up to five diagnosis attempts.</p>
+  <p>On Qwen3.5-4B we built the two setups that the main study still uses (see <a class="xref" href="structure-baseline.html">Two agents</a>), with earlier settings: up to two tests per turn and up to five diagnosis attempts. We also tried a multi-agent version in which a Test agent chose tests and a Verifier agent checked the diagnosis for misreadings; it did not improve the answers and was dropped.</p>
   <div class="grid-4">
     <div class="tile"><div class="who">All-tests</div><div class="v">50.4<small>%</small></div><div class="l">Top-1 success</div></div>
     <div class="tile"><div class="who">All-tests</div><div class="v">67.6<small>%</small></div><div class="l">Top-3 success</div></div>
     <div class="tile"><div class="who">Stepwise</div><div class="v">48.3<small>%</small></div><div class="l">Top-1 success</div></div>
     <div class="tile"><div class="who">Stepwise</div><div class="v">64.4<small>%</small></div><div class="l">Top-3 success</div></div>
   </div>
+  <ul class="takeaways">
+    <li>As later on 9B, choosing tests step by step did not beat seeing all results at once.</li>
+    <li>The 9B model improved all-tests by 8 points at Top-1 and 6 at Top-3, which is why the main study moved to it.</li>
+  </ul>
   <details class="limits"><summary>Limitations</summary><ul>
     <li>The 4B all-tests labels come from a different labeller and an earlier run version than the 9B labels, so the comparison is approximate.</li>
   </ul></details>
@@ -43,6 +47,6 @@
 </main>
 </div>
 <footer>CMPE492 · Aggregate results only. Data: DiagBench, used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/data.js?v=20261129c"></script><script src="assets/main.js?v=20261222x"></script><script src="assets/widgets.js?v=20261222x"></script>
+<script src="assets/data.js?v=20261129c"></script><script src="assets/main.js?v=20261222z"></script><script src="assets/widgets.js?v=20261222z"></script>
 </body>
 </html>

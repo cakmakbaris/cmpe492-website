@@ -6,48 +6,26 @@
 <title>Goal of the project · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261222w">
+<link rel="stylesheet" href="assets/style.css?v=20261222z">
 </head>
 <body data-page="goal.html" data-no-subnav>
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
 <div class="tooltip" id="tooltip" role="tooltip"></div>
-<header class="topbar"><a class="brand" href="goal.html"><span class="brand-mark"></span>Inside the Diagnosis</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
+<header class="topbar"><a class="brand" href="goal.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
 <div class="layout">
 <aside class="toc" id="toc" aria-label="Sections"></aside>
 <main>
 <section class="section story">
-  <div class="sec-head"><h2>Inside the Diagnosis: Mechanistic Interpretability of LLMs for Clinical Decision Making</h2></div>
-  <p class="go-by"><b>Barış Çakmak</b> · Advisors: İnci M. Baytaş, Bahri Atay Özgövde · Computer Engineering, Boğaziçi University</p>
-  <p class="lead-p">A correct answer says little about <i>how</i> it was reached. We test how well <b>Qwen3.5-9B</b> diagnoses 679 real hospital admissions from <b>DiagBench</b>, and look <b>inside the model</b> while it decides.</p>
-
-  <h3>Research questions</h3>
-  <div class="go-grid three">
-    <a class="go-card" href="rq1.html"><b>RQ1</b><span>How accurately does the model diagnose, and does the agent structure matter?</span></a>
-    <a class="go-card" href="rq2.html"><b>RQ2</b><span>Is diagnostic information readable inside the model, and does the model <i>use</i> it?</span></a>
-    <a class="go-card" href="rq3.html"><b>RQ3</b><span>Can these internal signals improve the diagnosis?</span></a>
-  </div>
-
-  <h3>From the poster</h3>
-  <div class="go-grid">
-    <a class="go-card" href="dataset.html"><b>Dataset</b><span>679 DiagBench cases</span></a>
-    <a class="go-card" href="structure-baseline.html"><b>A · All tests at once</b><span>one call with every test</span></a>
-    <a class="go-card" href="structure-stepwise.html"><b>S · Stepwise</b><span>asks for tests in up to 4 rounds</span></a>
-    <a class="go-card" href="results.html#rubric"><b>Scoring rubric</b><span>F, P, R, U and Top-1 / Top-3</span></a>
-    <a class="go-card" href="results.html#accuracy"><b>Results: A against S</b><span>Top-1, Top-3, filtered or not</span></a>
-    <a class="go-card" href="probe-results.html#poster"><b>Correlation or causation?</b><span>probe, baselines, layer 15 against 24</span></a>
-    <a class="go-card" href="probe-steering.html#blocks"><b>A – Probe</b><span>choose any block and push size</span></a>
-    <a class="go-card" href="probe-steering.html#negative"><b>A – Probe / Negative direction</b><span>push away from cancer</span></a>
-    <a class="go-card" href="sae.html#a-sae"><b>A – SAE steering</b><span>one feature, 49560</span></a>
-    <a class="go-card" href="probe-steering.html#s-probe"><b>S – Probe</b><span>push in one round only</span></a>
-    <a class="go-card" href="probe-steering.html#s-continuous"><b>S – Continuous push</b><span>push from round 2 on, or in all rounds</span></a>
-    <a class="go-card" href="sae.html#s-sae"><b>S – SAE steering</b><span>feature 49560, one round only</span></a>
-    <a class="go-card" href="probe-steering.html#examples"><b>Steering examples</b><span>answers before and after</span></a>
-    <a class="go-card" href="conclusion.html"><b>Conclusion</b><span>the main results</span></a>
+  <div class="sec-head"><h2>Goal of the project</h2></div>
+  <div class="rq-text">
+    <p>In this project we evaluate how well a large language model can diagnose patients and reason about them. We use <b>Qwen3.5-9B</b>, an open-weight model, on real hospital admissions from the <b>DiagBench</b> dataset.</p>
+    <p>We do not only check whether its answers are right. We also look inside the model while it makes these decisions, to understand what it knows about the patient and how it reaches its diagnosis.</p>
+    <p>If we can, we will then use what we learn about the model's inside to make its diagnoses better.</p>
   </div>
 </section>
 </main>
 </div>
 <footer>CMPE492 · Aggregate results only. Data: DiagBench, used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/data.js?v=20261209rq2"></script><script src="assets/main.js?v=20261222x"></script><script src="assets/story.js?v=20261222s"></script><script src="assets/widgets.js?v=20261222x"></script>
+<script src="assets/data.js?v=20261209rq2"></script><script src="assets/main.js?v=20261222z"></script><script src="assets/story.js?v=20261222z"></script><script src="assets/widgets.js?v=20261222z"></script>
 </body>
 </html>

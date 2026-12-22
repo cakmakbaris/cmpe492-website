@@ -6,26 +6,26 @@
 <title>Conclusion · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261222w">
+<link rel="stylesheet" href="assets/style.css?v=20261222z">
 </head>
 <body data-page="conclusion.html" data-no-subnav>
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
 <div class="tooltip" id="tooltip" role="tooltip"></div>
-<header class="topbar"><a class="brand" href="goal.html"><span class="brand-mark"></span>Inside the Diagnosis</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
+<header class="topbar"><a class="brand" href="goal.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
 <div class="layout">
 <aside class="toc" id="toc" aria-label="Sections"></aside>
 <main>
 <section class="section story">
   <div class="sec-head"><h2>Conclusion</h2></div>
   <ul class="concl">
-    <li><b>The model is often right.</b> The right diagnosis is among its first three for about <b>3 of 4</b> patients (73.8% with A, 71.9% with S), and for 84.9% with A when filtered. <a href="results.html#accuracy">Accuracy</a></li>
-    <li><b>Seeing all tests at once is best at Top-1.</b> A puts the right diagnosis first for 58.4% of patients, S for 56.0%. <a href="results.html#accuracy">Accuracy</a></li>
-    <li><b>The cancer signal is readable inside the model.</b> A linear probe finds cancer patients about <b>15 points</b> better than keywords do. <a href="probe-results.html#poster">Probe results</a></li>
+    <li><b>The model is often right.</b> The right diagnosis is among its first three for about <b>3 of 4</b> patients (73.8% with all tests at once, 71.9% stepwise), and for 84.9% with all tests at once when filtered. <a href="results.html#accuracy">Accuracy</a></li>
+    <li><b>Seeing all tests at once is best at Top-1.</b> It puts the right diagnosis first for 58.4% of patients, the stepwise agent for 56.0%. <a href="results.html#accuracy">Accuracy</a></li>
+    <li><b>The cancer signal is readable inside the model.</b> A linear probe finds cancer patients about <b>15 points</b> better than keywords do. <a href="probe-results.html#groups">Probe results</a></li>
     <li><b>The model uses this signal.</b> Pushing along the cancer direction changes the diagnosis; a random push of the same size does not. <a href="probe-steering.html#checks">Checks</a></li>
-    <li><b>Middle layers suit steering best.</b> A push at layer 15 shifts the diagnosis and one at layer 24 does not, although the probe reads cancer even better there. <a href="probe-steering.html#blocks">Every block</a></li>
-    <li><b>Positive steering corrects missed cancers.</b> The right diagnosis comes first for <b>7 instead of 3</b> of 14 missed patients, and for 8 instead of 9 of 15 unrelated ones. It also makes up findings (4 → 10). <a href="probe-steering.html#blocks">A – Probe</a></li>
-    <li><b>SAE steering gets close, with far fewer made-up findings.</b> Right diagnosis first for <b>6 instead of 3</b> of 14, made-up findings 4 → 3, possibly because it changes only one sparse feature. <a href="sae.html#a-sae">A – SAE</a></li>
-    <li><b>In the stepwise agent, an early push works best.</b> At 30%, the right diagnosis comes first for 1 → <b>8</b> of 22 patients when round 2 is pushed and 1 → 3 when the final round is, likely because of anchoring. <a href="probe-steering.html#s-probe">S – Probe</a></li>
+    <li><b>Middle blocks suit steering best.</b> A push at block 15 shifts the diagnosis and one at block 24 does not, although the probe reads cancer even better there. <a href="probe-steering.html#blocks">Every block</a></li>
+    <li><b>Positive steering corrects missed cancers.</b> The right diagnosis comes first for <b>7 instead of 3</b> of 14 missed patients, and for 8 instead of 9 of 15 unrelated ones. It also makes up findings (4 → 10). <a href="probe-steering.html#blocks">Probe steering</a></li>
+    <li><b>SAE steering gets close, with far fewer made-up findings.</b> Right diagnosis first for <b>6 instead of 3</b> of 14, made-up findings 4 → 3, possibly because it changes only one sparse feature. <a href="sae.html#a-sae">SAE steering</a></li>
+    <li><b>In the stepwise agent, an early push works best.</b> At 30%, the right diagnosis comes first for 1 → <b>8</b> of 22 patients when round 2 is pushed and 1 → 3 when the final round is, likely because of anchoring. <a href="probe-steering.html#s-probe">Stepwise push</a></li>
   </ul>
 
   <h3>Future work</h3>
@@ -34,6 +34,6 @@
 </main>
 </div>
 <footer>CMPE492 · Aggregate results only. Data: DiagBench, used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/main.js?v=20261222x"></script><script src="assets/story.js?v=20261222s"></script>
+<script src="assets/main.js?v=20261222z"></script><script src="assets/story.js?v=20261222z"></script>
 </body>
 </html>

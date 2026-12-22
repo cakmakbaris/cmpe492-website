@@ -1162,19 +1162,9 @@ details.fold > .fold-in { padding: 0 0 16px 32px; }
 .rq-text { max-width: 80ch; }
 .rq-text p { font-size: 18.5px; line-height: 1.7; color: var(--ink); margin: 0 0 18px; }
 
-/* home and research-question pages: link cards to each part of the poster (22 Dec) */
-.go-by { color: var(--ink-2); margin: 4px 0 0; }
-.go-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin-top: 14px; }
-.go-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.go-card { display: grid; gap: 4px; align-content: start; padding: 15px 17px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--ink); text-decoration: none; }
-.go-card:hover, .go-card:focus-visible { border-color: var(--accent); outline: none; }
-.go-card b { font-size: 15.5px; }
-.go-card span { font-size: 14px; line-height: 1.4; color: var(--ink-2); }
 main h3[id] { scroll-margin-top: 84px; }
-@media (max-width: 860px) { .go-grid.three { grid-template-columns: 1fr; } }
 /* short texts run the full width of the page */
 .story > p, .story .exp > p, .story .lead-p, .story .why, .section > p, .rq-text { max-width: none; }
-.go-by { margin: 10px 0 14px; }
 
 /* conclusion page */
 .section > ul.concl { max-width: none; list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 18px; }

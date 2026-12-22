@@ -6,31 +6,26 @@
 <title>RQ2 · Inside the model · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261222w">
+<link rel="stylesheet" href="assets/style.css?v=20261222z">
 </head>
 <body data-page="rq2.html" data-no-subnav>
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
 <div class="tooltip" id="tooltip" role="tooltip"></div>
-<header class="topbar"><a class="brand" href="goal.html"><span class="brand-mark"></span>Inside the Diagnosis</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
+<header class="topbar"><a class="brand" href="goal.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
 <div class="layout">
 <aside class="toc" id="toc" aria-label="Sections"></aside>
 <main>
 <section class="section story">
-  <div class="sec-head"><h2>RQ2: Inside the model</h2></div>
+  <div class="sec-head"><h2>RQ2: What the model represents, from correlation to causation</h2></div>
   <div class="rq-text">
-    <p><b>Is diagnostic information readable inside the model, and does the model use it?</b></p>
-    <p><b>Readable:</b> a linear probe finds cancer patients with 79.8% accuracy at layer 15, 15 points above a word baseline.</p>
-    <p><b>Used:</b> pushing the activations toward cancer at layer 15 changes the diagnosis; the same push at layer 24 does not.</p>
-  </div>
-  <div class="go-grid">
-    <a class="go-card" href="probe-results.html#poster"><b>Correlation or causation?</b><span>probe results</span></a>
-    <a class="go-card" href="probe-steering.html"><b>Probe steering</b><span>push along the cancer direction</span></a>
-    <a class="go-card" href="sae.html"><b>SAE</b><span>push one sparse feature</span></a>
+    <p><b>What does the model know inside about the patient, and does it actually use it to make its diagnosis?</b></p>
+    <p>We look at the model's internal signals with probes and sparse autoencoders (SAEs). First we check what information these signals carry. This only shows a correlation.</p>
+    <p>Then we change the signals and see whether the diagnosis changes too. If it does, the model really relies on them, which shows causation.</p>
   </div>
 </section>
 </main>
 </div>
 <footer>CMPE492 · Aggregate results only. Data: DiagBench, used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/main.js?v=20261222x"></script><script src="assets/story.js?v=20261222s"></script>
+<script src="assets/main.js?v=20261222z"></script><script src="assets/story.js?v=20261222z"></script>
 </body>
 </html>

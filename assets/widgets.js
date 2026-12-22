@@ -22,58 +22,56 @@ function setDisabled(container, disabled) {
 
 /* ---------------- 02 · Accuracy bars ---------------- */
 const RUN_ORDER = ["all_tests", "thinking", "stepwise", "notes", "chat"];
-if (typeof RUNS !== "undefined") Object.entries({ all_tests: "A · All tests at once", thinking: "A + thinking", stepwise: "S · results only", notes: "S · results + notes", chat: "S · results + conversation" })
-  .forEach(([k, name]) => { if (RUNS[k]) RUNS[k].name = name; });   // A and S as on the poster
 // Same setups with the 88 patients labelled A (diagnosis cannot be known from the record,
 // failure-audit recheck of 9 Dec 2026) left out: [patients, Top-1 successes, Top-3 successes].
 const RUNS_NO_A = { all_tests: [583, 392, 495], thinking: [582, 371, 479], stepwise: [586, 340, 445], notes: [588, 372, 497], chat: [587, 369, 458] };
 (function () {
-  const el = document.getElementById("acc-all");
+  const el = document.getElementById("acc-chart");
   if (!el) return;
-  function draw() {
-    const keys = RUN_ORDER, nk = keys.length, name = k => RUNS[k].name;
-    const x0 = 210, pw = 250, gap = 64, bh = 20, inner = 4, row = 2 * bh + inner + 20, top = 44, W = x0 + 2 * pw + gap + 60;
-    let s = `<svg viewBox="0 0 ${W} ${top + row * nk + 20}" role="img" aria-label="Top-1 and Top-3 success by setup, for all patients and filtered">`;
-    [["Top-1", 1, x0], ["Top-3", 2, x0 + pw + gap]].forEach(([title, k, px]) => {
-      s += `<text x="${px}" y="22" class="svg-t">${title}</text>`;
-      [0, 25, 50, 75, 100].forEach(t => {
-        const x = px + pw * t / 100;
-        s += `<line x1="${x}" y1="${top - 6}" x2="${x}" y2="${top + row * nk - 12}" class="svg-grid"/><text x="${x}" y="${top + row * nk + 6}" text-anchor="middle" class="svg-s">${t}${t === 100 ? "%" : ""}</text>`;
-      });
-      keys.forEach((key, i) => {
-        const run = RUNS[key], y = top + i * row;
-        const full = [run.n, k === 1 ? run.top1 : run.top3], noA = [RUNS_NO_A[key][0], RUNS_NO_A[key][k]];
-        [[full, y, 1, "all patients"], [noA, y + bh + inner, 0.45, "filtered"]].forEach(([[n, c], yy, op, lab]) => {
-          const v = 100 * c / n;
-          s += `<rect x="${px}" y="${yy}" width="${pw * v / 100}" height="${bh}" rx="4" style="fill:${run.color};fill-opacity:${op}" data-tip="${name(key)} · ${title}, ${lab}: ${fmt(v)}% (${c} of ${n})"/>`;
-          s += `<text x="${px + pw * v / 100 + 6}" y="${yy + 15}" class="svg-val">${fmt(v)}</text>`;
-        });
-      });
+  const keys = RUN_ORDER, nk = keys.length;
+  const x0 = 250, pw = 230, gap = 64, bh = 18, inner = 4, row = 2 * bh + inner + 18, top = 44, W = x0 + 2 * pw + gap + 60;
+  let s = `<svg viewBox="0 0 ${W} ${top + row * nk + 20}" role="img" aria-label="Top-1 and Top-3 success for the five setups, with and without the A patients">`;
+  [["Top-1 success", 1, x0], ["Top-3 success", 2, x0 + pw + gap]].forEach(([title, k, px]) => {
+    s += `<text x="${px}" y="22" class="svg-t">${title}</text>`;
+    [0, 25, 50, 75, 100].forEach(t => {
+      const x = px + pw * t / 100;
+      s += `<line x1="${x}" y1="${top - 6}" x2="${x}" y2="${top + row * nk - 12}" class="svg-grid"/><text x="${x}" y="${top + row * nk + 6}" text-anchor="middle" class="svg-s">${t}${t === 100 ? "%" : ""}</text>`;
     });
     keys.forEach((key, i) => {
-      const y = top + i * row;
-      s += `<text x="${x0 - 12}" y="${y + 15}" text-anchor="end" class="svg-lbl">${name(key)}</text>`;
-      s += `<text x="${x0 - 12}" y="${y + bh + inner + 15}" text-anchor="end" class="svg-s">filtered</text>`;
+      const run = RUNS[key], y = top + i * row;
+      const full = [run.n, k === 1 ? run.top1 : run.top3], noA = [RUNS_NO_A[key][0], RUNS_NO_A[key][k]];
+      [[full, y, 1, "all patients"], [noA, y + bh + inner, 0.45, "without A patients"]].forEach(([[n, c], yy, op, lab]) => {
+        const v = 100 * c / n;
+        s += `<rect x="${px}" y="${yy}" width="${pw * v / 100}" height="${bh}" rx="4" style="fill:${run.color};fill-opacity:${op}" data-tip="${run.name} · ${title}, ${lab}: ${fmt(v)}% (${c} of ${n})"/>`;
+        s += `<text x="${px + pw * v / 100 + 6}" y="${yy + 13}" class="svg-val">${fmt(v)}</text>`;
+      });
     });
-    el.innerHTML = s + "</svg>";
-  }
-  draw();
+  });
+  keys.forEach((key, i) => {
+    const y = top + i * row;
+    s += `<text x="${x0 - 12}" y="${y + 13}" text-anchor="end" class="svg-lbl">${RUNS[key].name}</text>`;
+    s += `<text x="${x0 - 12}" y="${y + bh + inner + 13}" text-anchor="end" class="svg-s">without A patients</text>`;
+  });
+  el.innerHTML = s + "</svg>";
+  const note = document.getElementById("acc-note");
+  if (note) note.innerHTML = "Patients without any valid output, left out of the accuracy: " +
+    keys.map(k => `${RUNS[k].name} ${RUNS[k].no_output}`).join(", ") + " (of 679).";
 })();
 
 // A against S as on the poster: solid bar = all patients, light top = filtered
 (function () {
-  const el = document.getElementById("acc-chart");
+  const el = document.getElementById("acc-ab");
   if (!el) return;
   const W = 860, H = 400, x0 = 56, y0 = 56, y1 = 350, bw = 104, lo = 0, hi = 100;
   const y = v => y1 - (v - lo) / (hi - lo) * (y1 - y0);
   const COL = ["var(--m-at)", "var(--m-th)"];
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Top-1 and Top-3 accuracy of agent A and agent S, for all patients and filtered">`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Top-1 and Top-3 accuracy of both agents, for all patients and filtered">`;
   [["Top-1", 0, 1], ["Top-3", 1, 1], ["Top-1 filtered", 0, .3], ["Top-3 filtered", 1, .3]].forEach(([t, c, op], i) => {
     const x = x0 + 40 + i * 185;
     s += `<rect x="${x}" y="8" width="16" height="16" rx="4" style="fill:${COL[c]};fill-opacity:${op}"/><text x="${x + 24}" y="21" class="svg-lbl">${t}</text>`;
   });
   [0, 25, 50, 75, 100].forEach(t => { s += `<line x1="${x0}" x2="${W - 20}" y1="${y(t)}" y2="${y(t)}" class="svg-grid"/><text x="${x0 - 10}" y="${y(t) + 5}" text-anchor="end" class="svg-s">${t}%</text>`; });
-  [["all_tests", "A · All tests at once"], ["chat", "S · Stepwise"]].forEach(([key, name], g) => {
+  [["all_tests", "All tests at once"], ["chat", "Stepwise"]].forEach(([key, name], g) => {
     const run = RUNS[key], F = RUNS_NO_A[key], cx = x0 + (W - 20 - x0) * (g ? .74 : .26);
     [["Top-1", run.top1, F[1]], ["Top-3", run.top3, F[2]]].forEach(([t, c, f], k) => {
       const x = cx + (k ? 8 : -bw - 8), v = 100 * c / run.n, vf = 100 * f / F[0];
@@ -93,18 +91,18 @@ const RUNS_NO_A = { all_tests: [583, 392, 495], thinking: [582, 371, 479], stepw
   if (!el) return;
   const ctl = document.getElementById("dist-ctl");
   let mode = "top1_dist";
-  segmented(ctl, [{ v: "top1_dist", label: "First" }, { v: "best3_dist", label: "Best of top 3" }], mode, v => { mode = v; draw(); });
+  segmented(ctl, [{ v: "top1_dist", label: "First hypothesis" }, { v: "best3_dist", label: "Best of top 3" }], mode, v => { mode = v; draw(); });
   function draw() {
-    const keys = ["all_tests", "chat"], name = k => k === "chat" ? "S · Stepwise" : RUNS[k].name;   // the two agents on the poster
+    const keys = RUN_ORDER;
     const x0 = 250, w = 520, top = 10, row = 42;
     let s = `<svg viewBox="0 0 790 ${top + row * keys.length + 6}" role="img" aria-label="Share of each rubric category per setup">`;
     keys.forEach((key, i) => {
       const run = RUNS[key], d = run[mode], y = top + i * row;
-      s += `<text x="${x0 - 12}" y="${y + 18}" text-anchor="end" class="svg-lbl">${name(key)}</text>`;
+      s += `<text x="${x0 - 12}" y="${y + 18}" text-anchor="end" class="svg-lbl">${run.name}</text>`;
       let x = x0;
       "FPRU".split("").forEach(c => {
         const ww = w * d[c] / run.n;
-        s += `<rect x="${x}" y="${y}" width="${Math.max(ww - 2, 0)}" height="26" rx="3" class="cat-${c}" data-tip="${name(key)} · ${CAT[c]}: ${d[c]} (${pct(d[c], run.n)}%)"/>`;
+        s += `<rect x="${x}" y="${y}" width="${Math.max(ww - 2, 0)}" height="26" rx="3" class="cat-${c}" data-tip="${run.name} · ${CAT[c]}: ${d[c]} (${pct(d[c], run.n)}%)"/>`;
         if (ww > 38) s += `<text x="${x + ww / 2 - 1}" y="${y + 17}" text-anchor="middle" class="svg-inbar${c === "P" || c === "R" ? " dark" : ""}">${pct(d[c], run.n)}</text>`;
         x += ww;
       });
@@ -121,7 +119,7 @@ const RUNS_NO_A = { all_tests: [583, 392, 495], thinking: [582, 371, 479], stepw
   const selA = root.querySelector("[data-sel=a]"), selB = root.querySelector("[data-sel=b]");
   const opts = RUN_ORDER.map(k => `<option value="${k}">${RUNS[k].name}</option>`).join("");
   selA.innerHTML = opts; selB.innerHTML = opts;
-  selA.value = "all_tests"; selB.value = "chat";
+  selA.value = "all_tests"; selB.value = "thinking";
   let level = "top1";
   segmented(root.querySelector("[data-ctl=level]"), [{ v: "top1", label: "Top-1" }, { v: "top3", label: "Top-3" }], level, v => { level = v; draw(); });
   selA.onchange = selB.onchange = draw;

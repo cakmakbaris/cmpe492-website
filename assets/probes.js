@@ -5,7 +5,7 @@
   const RUN_NAME = { all_tests: "All-tests", thinking: "All-tests + thinking", stepwise: "Stepwise (results only)" };
   const TARGET_NAME = { ref_cancer: "Cancer", ref_infection: "Infection", success: "Answer correct" };
   const POS_NAME = { input_mean: "Input average", last_input: "Last input token" };
-  const SET_NAME = { baseline: "A · All tests at once", stepwise_all: "S · all rounds", stepwise_final: "S · final rounds" };
+  const SET_NAME = { baseline: "All-tests", stepwise_all: "Stepwise · all rounds", stepwise_final: "Stepwise · final rounds" };
   const REF_RUNS = { all_tests: "All-tests", stepwise: "Stepwise (results only)" };
   const CAT_NAME = {
     cause: { CAN: "Cancer / mass", INF: "Infection", TRA: "Trauma / fracture", VAS: "Vascular", INFL: "Inflammatory", MET: "Metabolic / toxic",
@@ -78,7 +78,9 @@
         `<table class="data pr-table pr-heatmap"><thead><tr><th>${axis === "cause" ? "Cause" : "Organ system"}</th>${runs.map(s => `<th class="num">${RUN_COLS[st.kind][s]}</th>`).join("")}</tr></thead><tbody>` +
         cats.map(c => { const any = LAYER_DATA.find(r => r.exp === st.kind && r.axis === axis && r.category === c);
           return `<tr><td>${catName(any)}</td>${runs.map(s => { const key = `${st.kind}|${s}|${axis}|${c}`; return heatTd(key, recOf(key)); }).join("")}</tr>`; }).join("") +
-        `</tbody></table>`;
+        `</tbody></table><p class="pr-tnote">` + (st.kind === "A"
+          ? `Every reference diagnosis was labelled by hand with one cause and one organ system, the same codes used for the model's answers. A category needs at least 40 patients. The strict cause label gives only 37 cancer patients, so the cancer row uses the earlier hand-checked label that also counts masses and treatment-related cases (57).`
+          : `Every answer of the model got one cause and one organ-system label, so any category can be probed. A dash means fewer than 40 patients had that category in that setup, too few to train on.`) + `</p>`;
     }
 
     function renderChart() {
@@ -141,7 +143,7 @@
         row("Length baseline", r.length.accuracy, r.length.accuracy_sd, r.length.precision, r.length.recall, r.length.auroc) +
         row("Random-label control", p.control[i], null, null, null, p.control_auroc[i]) +
         row("Majority baseline", 0.5, null, null, null, 0.5) +
-        `</tbody></table></div></div>` +
+        `</tbody></table><p class="pr-unit">F1 ${f3(p.f1[i])}. Mean over the 5 repeats (± sd). The majority baseline is 50% because both classes are equal in size.</p></div></div>` +
         `<p class="pr-read">At this block the probe is <b>${Math.abs(gain * 100).toFixed(1)} points ${gain >= 0 ? "above" : "below"}</b> the keyword baseline and <b>${((a - p.control[i]) * 100).toFixed(1)} points</b> above the random-label control. ` +
         (gain >= 0.05 ? "The activations carry something the input words alone do not give a simple classifier." : "Most of what the probe reads is also in the input words.") + `</p>`;
     }

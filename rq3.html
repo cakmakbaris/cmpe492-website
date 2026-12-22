@@ -6,31 +6,26 @@
 <title>RQ3 · Improving accuracy · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261222w">
+<link rel="stylesheet" href="assets/style.css?v=20261222z">
 </head>
 <body data-page="rq3.html" data-no-subnav>
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
 <div class="tooltip" id="tooltip" role="tooltip"></div>
-<header class="topbar"><a class="brand" href="goal.html"><span class="brand-mark"></span>Inside the Diagnosis</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
+<header class="topbar"><a class="brand" href="goal.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
 <div class="layout">
 <aside class="toc" id="toc" aria-label="Sections"></aside>
 <main>
 <section class="section story">
-  <div class="sec-head"><h2>RQ3: Improving the diagnosis</h2></div>
+  <div class="sec-head"><h2>RQ3: Can internal signals improve the diagnosis?</h2></div>
   <div class="rq-text">
-    <p><b>Can these internal signals improve the diagnosis?</b></p>
-    <p>Right diagnosis named first, in the 14 patients whose cancer the model had missed: <b>3 → 7</b> with the probe push, <b>3 → 6</b> with the SAE push.</p>
-    <p>The SAE push makes up far fewer findings: 3 against 10 in the same patients.</p>
-  </div>
-  <div class="go-grid">
-    <a class="go-card" href="probe-steering.html#examples"><b>Examples: probe steering</b><span>answers before and after</span></a>
-    <a class="go-card" href="sae.html#a-sae"><b>Examples: SAE steering</b><span>answers before and after</span></a>
-    <a class="go-card" href="probe-steering.html#s-probe"><b>Stepwise</b><span>which round should get the push?</span></a>
+    <p><b>If RQ2 finds strong causal signals, can we use them to make the diagnosis better?</b></p>
+    <p>A signal that the model really relies on can be used. For example, we could push the model along it toward the right answer, or use it to notice when the model is likely to be wrong and needs more help.</p>
+    <p>We will only count a method as useful if it does better than a simple approach that does not look inside the model.</p>
   </div>
 </section>
 </main>
 </div>
 <footer>CMPE492 · Aggregate results only. Data: DiagBench, used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/main.js?v=20261222x"></script><script src="assets/story.js?v=20261222s"></script>
+<script src="assets/main.js?v=20261222z"></script><script src="assets/story.js?v=20261222z"></script>
 </body>
 </html>

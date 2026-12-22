@@ -6,23 +6,23 @@
 <title>SAE · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261222w">
-<link rel="stylesheet" href="assets/steer-cancer.css?v=20261222s">
+<link rel="stylesheet" href="assets/style.css?v=20261222z">
+<link rel="stylesheet" href="assets/steer-cancer.css?v=20261222z">
 </head>
 <body data-page="sae.html" data-no-subnav>
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
 <div class="tooltip" id="tooltip" role="tooltip"></div>
-<header class="topbar"><a class="brand" href="goal.html"><span class="brand-mark"></span>Inside the Diagnosis</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
+<header class="topbar"><a class="brand" href="goal.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
 <div class="layout">
 <aside class="toc" id="toc" aria-label="Sections"></aside>
 <main>
 <section class="section story">
-  <div class="sec-head"><h2>SAE: single features inside the model</h2></div>
-  <p class="lead-p">A <b>sparse autoencoder</b> (SAE) splits an activation into many <b>features</b> that each tend to mean one thing. We look for features that see cancer, and push the model along one of them.</p>
+  <div class="sec-head"><h2>SAE: what single features inside the model see</h2></div>
+  <p class="lead-p">A probe reads one direction we choose. A <b>sparse autoencoder</b> (SAE) instead splits the model's activation into many small pieces, called <b>features</b>, that each tend to mean one thing. On this page we use a public SAE to find features that see a disease, and push the model along one of them.</p>
 
   <h3 id="what">What an SAE is</h3>
   <div class="sc-push sp2" id="sae-diag"></div>
-  <p>Of 65,536 features only the ~100 strongest stay on, so one feature often stands for one idea. Each feature is a direction we can push along.</p>
+  <p>The SAE spreads the 4,096 numbers of a block-15 activation over 65,536 features and keeps only the ~100 strongest. Because so few are on at a time, one feature often stands for one idea, such as a fracture or cancer. Each feature has a direction we can push the model along.</p>
   <p class="pop-line"><button type="button" class="pop-btn" data-pop="pop-sae">The SAE we used</button></p>
 
   <h3 id="experiments" data-nav="The three experiments">The three experiments</h3>
@@ -31,10 +31,16 @@
   <!-- ============================================================ 1 -->
   <div class="exp" data-exp="disease">
     <div class="exp-head"><span class="n">1</span><h3>Features named after a disease</h3></div>
-    <p class="why">Does a feature whose description names a disease fire for the patients who have it? (AUROC: 0.5 is chance, 1 is perfect.)</p>
+    <p class="why"><b>Question.</b> Does a feature whose description names a disease fire for the patients who have it? (AUROC: 0.5 is chance, 1 is perfect.)</p>
     <div class="figure">
       <div class="legend"><span><i style="background:var(--m-at)"></i>AUROC ≥ 0.80</span><span><i style="background:var(--axis)"></i>weaker</span><span><i style="background:var(--m-sw)"></i>cancer</span></div>
       <div id="sae-chart"></div>
+    </div>
+    <div class="exp-sec"><h4>What it means</h4>
+      <ul class="takeaways">
+        <li><strong>Many diseases have their own feature:</strong> fractures, seizures, pregnancy and biliary disease reach 0.95 to 0.98.</li>
+        <li><strong>Cancer is only moderate (0.80),</strong> and some common diagnoses, such as appendicitis, sepsis or kidney stones, have no good feature.</li>
+      </ul>
     </div>
     <p class="pop-line"><button type="button" class="pop-btn" data-pop="pop-parts">Cross-check: a dense probe by part of the input</button></p>
     <div class="exp-next">Next: <button type="button" class="btn-next" data-goto="cancer">2 · Cancer features →</button></div>
@@ -43,21 +49,43 @@
   <!-- ============================================================ 2 -->
   <div class="exp" data-exp="cancer" hidden>
     <div class="exp-head"><span class="n">2</span><h3>Cancer features</h3></div>
-    <p class="why">Which of all 65,536 features separate cancer patients best, on patients they were not chosen on?</p>
-    <div class="sae-fcards" id="sae-fcards"></div>
+    <p class="why"><b>Question.</b> Ignoring the descriptions: which of all 65,536 features separate cancer patients best, on patients they were not chosen on?</p>
+    <div class="exp-sec"><h4><small>What we found</small>Six cancer features</h4>
+      <ul class="takeaways">
+        <li><strong>49560</strong>: the best one (test AUROC 0.87); also fires when the model itself says cancer. Used for steering.</li>
+        <li><strong>15735, 5765</strong>: 0.83 and 0.82; also fire when the model says cancer.</li>
+        <li><strong>26167, 8829, 38203</strong>: 0.71–0.81; only the true diagnosis.</li>
+        <li><strong>54347</strong> (not in the six): fires on the word "cancer" itself; used as a comparison.</li>
+      </ul>
+      <div class="sae-fcards" id="sae-fcards"></div>
+    </div>
+    <div class="exp-sec"><h4>What it means</h4>
+      <ul class="takeaways">
+        <li><strong>A few features really track cancer</strong> and hold up on new patients (0.71 to 0.87).</li>
+        <li><strong>They do not just spot the word:</strong> the result stays the same when the words that name a cancer are left out.</li>
+        <li><strong>Three of them (5765, 15735, 49560) also fire when the model itself says cancer,</strong> and 1 to 5 features predict as well as a probe on all 4,096 numbers.</li>
+        <li><strong>They point elsewhere than the probe's cancer direction</strong> (cosine 0.03 to 0.16).</li>
+      </ul>
+    </div>
     <div class="exp-next">Next: <button type="button" class="btn-next" data-goto="steer">3 · Steering with a feature →</button></div>
   </div>
 
   <!-- ============================================================ 3 -->
   <div class="exp" data-exp="steer" hidden>
     <div class="exp-head"><span class="n">3</span><h3>Steering with a feature</h3></div>
-    <p class="why">Same push as in <a class="xref" href="probe-steering.html">probe steering</a> at layer 15, along one SAE feature instead of the probe direction.</p>
-    <div class="sc-sec-h" id="a-sae"><span>1</span><h4>A – SAE steering</h4></div>
+    <p class="why">Same push as on the <a class="xref" href="probe-steering.html#cancer">Steering page</a> (block 15), along one SAE feature instead of the probe direction.</p>
+    <div class="sc-sec-h" id="a-sae"><span>1</span><h4>Which feature, how strong (block 15)</h4></div>
     <div id="sae-view"></div>
     <div id="sae-steer"></div>
-    <div class="sc-sec-h" id="s-sae"><span>2</span><h4>S – SAE steering: feature 49560</h4></div>
-    <p class="sb-intro">Push in one round only. 22 patients whose cancer the model missed.</p>
+    <div class="sc-sec-h" id="s-sae"><span>2</span><h4>Feature 49560 in the stepwise agent</h4></div>
     <div id="sae-sw"></div>
+    <div class="exp-sec"><h4>What it means</h4>
+      <ul class="takeaways">
+        <li><strong>Feature 49560 at 11% is the best setting:</strong> Missed Group right diagnosis 1st 3 → 6 of 14, missed key findings 26 → 20; Unrelated Group barely moves.</li>
+        <li><strong>At 22% it breaks:</strong> Unrelated Group right diagnosis 1st 9 → 4 of 15, missed key findings 13 → 22.</li>
+        <li><strong>Combining the top 3 features gives nothing extra</strong> and leaks more into the Unrelated Group; 3 random features of the same size do nothing.</li>
+      </ul>
+    </div>
     <div class="exp-next">Back to the start: <button type="button" class="btn-next" data-goto="disease">1 · Features named after a disease</button></div>
   </div>
 
@@ -170,6 +198,7 @@
       <text x="633" y="78" text-anchor="middle" class="svg-s">3 · right way, too weak</text>
       <text x="666" y="42" class="svg-s">0 · enough</text>
     </svg>
+    <p class="figcap"><b>45 key tests</b> in 20 misread patients. Most key results barely change the model's preference; seven push it further towards its wrong answer, and none is enough on its own to make the reference win.</p>
   </div>
   <p>A second experiment looked the other way: patients who switched to an infection diagnosis during the stepwise run. Showing every subset of the newly revealed results (11 switches) found that in <b>4 switches a single result alone carried the change</b>, and the model's own stated reason pointed to that same result. In 3 switches no revealed result explained it.</p>
 
@@ -222,6 +251,6 @@ window.EXP_MAP = {
   ],
 };
 </script>
-<script src="assets/data.js?v=20261207b"></script><script src="assets/main.js?v=20261222x"></script><script src="assets/story.js?v=20261222s"></script><script src="assets/widgets.js?v=20261222x"></script><script src="assets/dec.js?v=20261207b"></script><script src="assets/steer-setups-data.js?v=20261222r"></script><script src="assets/steer-view.js?v=20261222s"></script><script src="assets/steer-setups.js?v=20261222s"></script><script src="assets/sae-steer.js?v=20261222s"></script><script src="assets/sae-page.js?v=20261209sae5"></script>
+<script src="assets/data.js?v=20261207b"></script><script src="assets/main.js?v=20261222z"></script><script src="assets/story.js?v=20261222z"></script><script src="assets/widgets.js?v=20261222z"></script><script src="assets/dec.js?v=20261207b"></script><script src="assets/steer-setups-data.js?v=20261222z"></script><script src="assets/steer-view.js?v=20261222z"></script><script src="assets/steer-setups.js?v=20261222z"></script><script src="assets/sae-steer.js?v=20261222z"></script><script src="assets/sae-page.js?v=20261209sae5"></script>
 </body>
 </html>
