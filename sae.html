@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css?v=20261209s1">
-<link rel="stylesheet" href="assets/steer-cancer.css?v=20261215j">
+<link rel="stylesheet" href="assets/steer-cancer.css?v=20261215l">
 </head>
 <body data-page="sae.html" data-no-subnav>
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
@@ -74,12 +74,17 @@
   <div class="exp" data-exp="steer" hidden>
     <div class="exp-head"><span class="n">3</span><h3>Steering with a feature</h3></div>
     <p class="why">Same push as on the <a class="xref" href="probe-steering.html#cancer">Steering page</a> (block 15), along one SAE feature instead of the probe direction.</p>
+    <div class="sc-sec-h"><span>1</span><h4>Which feature, how strong (block 15)</h4></div>
     <div id="sae-view"></div>
     <div id="sae-steer"></div>
+    <div class="sc-sec-h"><span>2</span><h4>Feature 49560 at 11%, pushed into other blocks</h4></div>
+    <div id="sae-blocks"></div>
+    <div class="sc-sec-h"><span>3</span><h4>Feature 49560 in the stepwise agent</h4></div>
+    <div id="sae-sw"></div>
     <div class="exp-sec"><h4>What it means</h4>
       <ul class="takeaways">
-        <li><strong>Feature 49560 at 11% is the best setting:</strong> Missed Group right diagnosis 1st 5 → 7 of 14, missed key findings 48 → 36; Unrelated Group barely moves.</li>
-        <li><strong>At 22% it breaks:</strong> Unrelated Group right diagnosis 1st 10 → 4 of 15, missed key findings 27 → 43.</li>
+        <li><strong>Feature 49560 at 11% is the best setting:</strong> Missed Group right diagnosis 1st 3 → 6 of 14, missed key findings 26 → 20; Unrelated Group barely moves.</li>
+        <li><strong>At 22% it breaks:</strong> Unrelated Group right diagnosis 1st 9 → 4 of 15, missed key findings 13 → 22.</li>
         <li><strong>Combining the top 3 features gives nothing extra</strong> and leaks more into the Unrelated Group; 3 random features of the same size do nothing.</li>
       </ul>
     </div>
@@ -135,7 +140,7 @@
           <tr><th scope="row">Unrelated Group (15)</th><td>0 / 0 / 0</td><td>0 / 0 / 0</td><td>0 / 2 / 1</td><td>2 / 3 / 1</td></tr>
           <tr><th scope="row">Cancer-like clue, no cancer (16)</th><td>0 / 5 / 2</td><td>0 / 4 / 1</td><td>0 / 8 / 1</td><td>3 / 10 / 5</td></tr>
         </tbody></table>
-        <p>The no-push answers were read blind again together with the pushed ones. On this reading 3 of the 14 Missed patients already name cancer first; the Steering page counts 1 from its earlier reading. Each comparison here uses the same reading for all arms.</p>
+        <p>The no-push answers were read blind again together with the pushed ones. On this reading 3 of the 14 Missed patients already name cancer first, the same count as on the Steering page. Each comparison here uses the same reading for all arms.</p>
         <table class="st-res"><thead><tr><th>Pilot, 5 missed cancers: first answer cancer</th><th>α = 4</th><th>8</th><th>16</th></tr></thead><tbody>
           <tr><th scope="row">Feature 5765</th><td>3</td><td>5</td><td>5</td></tr>
           <tr><th scope="row">Feature 8829</th><td>1</td><td>3</td><td>4</td></tr>
@@ -150,6 +155,7 @@
       <details><summary>Limitations of this experiment</summary><div><ul class="plain-list">
         <li>Only one feature, one strength and one block. The probe push that worked on the Steering page used +5 at every block from 15 to 31, so this is a same-size comparison, not one against the probe's best dose.</li>
         <li>45 patients, one reader.</li>
+        <li>In the Missed Group, right diagnosis 1st means that the first diagnosis names a cancer of the right organ (possible or suspected counts). In 2 of the 14 all-tests patients the main true diagnosis is another condition alongside a known cancer; naming only that condition counts as not right. The no-push grade is the same as on the Steering page. The SAE answers were read by a batch that counted made-up findings less strictly, so a drop below the no-push count is not an effect of the push.</li>
       </ul></div></details>
     </div>
     <details><summary>Before the SAE: where the model fails</summary><div>
@@ -247,6 +253,6 @@ window.EXP_MAP = {
   ],
 };
 </script>
-<script src="assets/data.js?v=20261207b"></script><script src="assets/main.js?v=20261209s1"></script><script src="assets/story.js?v=20261209s1"></script><script src="assets/widgets.js?v=20261209s1"></script><script src="assets/dec.js?v=20261207b"></script><script src="assets/steer-setups-data.js?v=20261215a"></script><script src="assets/steer-view.js?v=20261215c"></script><script src="assets/steer-setups.js?v=20261215b"></script><script src="assets/sae-steer.js?v=20261215a"></script><script src="assets/sae-page.js?v=20261209sae5"></script>
+<script src="assets/data.js?v=20261207b"></script><script src="assets/main.js?v=20261209s1"></script><script src="assets/story.js?v=20261209s1"></script><script src="assets/widgets.js?v=20261209s1"></script><script src="assets/dec.js?v=20261207b"></script><script src="assets/steer-setups-data.js?v=20261222r"></script><script src="assets/steer-view.js?v=20261220g"></script><script src="assets/steer-setups.js?v=20261220g"></script><script src="assets/sae-steer.js?v=20261222r"></script><script src="assets/sae-page.js?v=20261209sae5"></script>
 </body>
 </html>

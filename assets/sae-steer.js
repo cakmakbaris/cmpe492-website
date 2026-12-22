@@ -5,17 +5,17 @@
   const box = document.getElementById("sae-steer");
   if (!box) return;
   const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
-  // per group: [key findings used correctly, key findings, heavy made-up findings, cancer first, right diagnosis first]; none = same packet
-  const S = { miss: { none: [9, 57, 0, 1, 5] }, unrel: { none: [28, 55, 0, 0, 10] } };
-  const M = { miss: { none: [9, 57, 0, 1, 5] }, unrel: { none: [26, 55, 0, 0, 10] } };
+  // per group: [key findings used correctly, key findings, heavy made-up findings, cancer first, right diagnosis first]; none = the common no-push grade (22 Dec regrade)
+  const S = { miss: { none: [5, 31, 4, 3, 3] }, unrel: { none: [18, 31, 3, 0, 9] } };
+  const M = { miss: { none: [5, 31, 4, 3, 3] }, unrel: { none: [18, 31, 3, 0, 9] } };
   const SETUPS = {
-    f49560_a2: { label: "49560 · 5%", feat: "Feature 49560", dose: "5%", pk: S, v: { miss: [15, 57, 0, 4, 7], unrel: [33, 55, 0, 0, 12] }, p: {} },
-    f49560_a4: { label: "49560 · 11%", feat: "Feature 49560", dose: "11%", pk: S, v: { miss: [21, 57, 3, 8, 7], unrel: [24, 55, 1, 2, 9] }, p: { miss: { fc: .016 } } },
-    f49560_a8: { label: "49560 · 22%", feat: "Feature 49560", dose: "22%", pk: S, v: { miss: [18, 57, 12, 10, 6], unrel: [12, 55, 16, 8, 4] }, p: { miss: { fc: .004 } } },
-    f54347_a8: { label: "54347 · 22%", feat: "Feature 54347 (fires on the word 'cancer')", dose: "22%", pk: S, v: { miss: [15, 57, 2, 4, 6], unrel: [30, 55, 0, 2, 11] }, p: {} },
-    f54347_a12: { label: "54347 · 33%", feat: "Feature 54347 (fires on the word 'cancer')", dose: "33%", pk: S, v: { miss: [14, 57, 10, 7, 6], unrel: [13, 55, 19, 9, 5] }, p: { miss: { fc: .031 } } },
-    eq_a4: { label: "3 features · 11%", feat: "Features 49560 + 5765 + 15735 together", dose: "11%", pk: M, v: { miss: [16, 57, 3, 8, 7], unrel: [23, 55, 2, 3, 10] }, p: { miss: { fc: .016 } } },
-    rnd3_a4: { label: "3 random · 11%", feat: "3 random features (control)", dose: "11%", pk: M, v: { miss: [9, 57, 0, 1, 5], unrel: [27, 55, 0, 0, 10] }, p: {} },
+    f49560_a2: { label: "49560 · 5%", feat: "Feature 49560", dose: "5%", pk: S, v: { miss: [9, 31, 0, 5, 5], unrel: [22, 31, 0, 0, 11] }, p: {} },
+    f49560_a4: { label: "49560 · 11%", feat: "Feature 49560", dose: "11%", pk: S, v: { miss: [11, 31, 3, 8, 6], unrel: [19, 31, 1, 2, 9] }, p: { miss: { fc: .062 } } },
+    f49560_a8: { label: "49560 · 22%", feat: "Feature 49560", dose: "22%", pk: S, v: { miss: [10, 31, 12, 10, 5], unrel: [9, 31, 16, 8, 4] }, p: { miss: { fc: .016 } } },
+    f54347_a8: { label: "54347 · 22%", feat: "Feature 54347 (fires on the word 'cancer')", dose: "22%", pk: S, v: { miss: [6, 31, 2, 6, 3], unrel: [22, 31, 0, 2, 11] }, p: {} },
+    f54347_a12: { label: "54347 · 33%", feat: "Feature 54347 (fires on the word 'cancer')", dose: "33%", pk: S, v: { miss: [9, 31, 10, 9, 5], unrel: [9, 31, 19, 10, 5] }, p: { miss: { fc: .07 } } },
+    eq_a4: { label: "3 features · 11%", feat: "Features 49560 + 5765 + 15735 together", dose: "11%", pk: M, v: { miss: [10, 31, 3, 8, 5], unrel: [19, 31, 2, 3, 10] }, p: { miss: { fc: .062 } } },
+    rnd3_a4: { label: "3 random · 11%", feat: "3 random features (control)", dose: "11%", pk: M, v: { miss: [3, 31, 0, 3, 2], unrel: [17, 31, 0, 0, 9] }, p: {} },
   };
   const G = {
     miss: { name: "Missed Group · 14", sub: "Has cancer, but the model did not name it first.", tag: ["good", "✓ a cancer answer is right here"], n: 14 },

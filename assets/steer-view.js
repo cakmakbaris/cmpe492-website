@@ -5,7 +5,9 @@ window.SteerView = function (box, cfg) {
   if (!box) return;
   const NS = "http://www.w3.org/2000/svg", D = cfg.data;
   const mk = (p, tag, a, t) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (t != null) e.textContent = t; p.appendChild(e); return e; };
-  const GNAME = { miss: "Missed Group", unrel: "Unrelated Group" };
+  cfg.series.forEach(S => { S.pts = S.pts.filter(([k]) => D.miss[k] && D.unrel[k]); });
+  const hv = e => e.H != null ? e.H : e.Hh;
+  const GNAME = cfg.names || { miss: "Missed Group", unrel: "Unrelated Group" };
   const COL = { miss: "var(--sc-miss, #12a26f)", unrel: "var(--sc-unrel, #e2622d)" };
   let s = 0, pick = ["miss", cfg.def != null ? cfg.def : cfg.series[0].pts.length - 1];
   const ctl = document.createElement("div");
@@ -15,16 +17,17 @@ window.SteerView = function (box, cfg) {
   wrap.append(card, panel); box.append(ctl, wrap);
 
   function showPanel() {
-    const S = cfg.series[s], [g, i] = pick, [key, lab] = S.pts[i], e = D[g][key], base = D[g][S.pts[0][0]];
+    const S = cfg.series[s], [g, i] = pick, [key, lab, bkey] = S.pts[i], e = D[g][key], base = D[g][bkey || S.pts[0][0]];
     const row = ([p, k, mb, ma]) => `<li><span class="pc">${p}</span><span class="mv">${mb} → <b>${ma}</b></span></li>`;
     const list = (l, title, cls) => `<div class="sn-sec ${cls}"><div class="sn-h">${title}</div><ul class="sn-pts">${l.map(row).join("")}</ul></div>`;
     let body = "";
-    if (i > 0) body = (e.flip.length ? list(e.flip, "Missed key findings, in patients whose right diagnosis moves to 1st", "up")
+    if (i > 0 && !(e.flip == null)) body = (e.flip.length ? list(e.flip, "Missed key findings, in patients whose right diagnosis moves to 1st", "up")
                                      : `<p class="sn-empty">No patient's right diagnosis moves to 1st place.</p>`) +
                       (e.lost.length ? list(e.lost, "Missed key findings, in patients whose right diagnosis drops from 1st", "down") : "");
     panel.innerHTML = `<div class="sc-node-h"><span class="sc-name ${g}">${GNAME[g]}</span><span class="sc-chip">${lab}</span></div>
       <div class="sn-tiles"><div><b>${e.top1}<small>/${e.n}</small></b><span>right diagnosis 1st</span></div><div><b>${e.top3}<small>/${e.n}</small></b><span>right diagnosis in top 3</span></div></div>
-      <div class="sn-total"><span>Missed key findings, all ${e.n} patients</span><b>${i === 0 ? e.missed : `${base.missed} → <em class="${e.missed > base.missed ? "bad" : ""}">${e.missed}</em>`}</b></div>${body}`;
+      <div class="sn-total"><span>Missed key findings, all ${e.n} patients</span><b>${(i === 0 && !bkey) ? e.missed : `${base.missed} → <em class="${e.missed > base.missed ? "bad" : ""}">${e.missed}</em>`}</b></div>
+      <div class="sn-total"><span>Made-up findings, all ${e.n} patients</span><b>${(i === 0 && !bkey) ? hv(e) : `${hv(base)} → <em class="${hv(e) > hv(base) ? "bad" : ""}">${hv(e)}</em>`}</b></div>${body}`;
   }
 
   function render() {
@@ -32,7 +35,7 @@ window.SteerView = function (box, cfg) {
     ctl.innerHTML = cfg.series.length > 1 ? `<div class="sw-ctl"><div class="sc-pills" role="radiogroup">${cfg.series.map((x, k) =>
       `<button type="button" class="sc-pill" role="radio" data-k="${k}" aria-checked="${k === s}">${x.label}</button>`).join("")}</div></div>` : "";
     ctl.querySelectorAll("[data-k]").forEach(b => b.addEventListener("click", () => { s = +b.dataset.k; pick = ["miss", cfg.series[s].pts.length - 1]; render(); }));
-    card.innerHTML = `<div class="sc-head"><span class="sc-name miss">● Missed Group</span><span class="sc-name unrel">● Unrelated Group</span></div>`;
+    card.innerHTML = `<div class="sc-head"><span class="sc-name miss">● ${GNAME.miss}</span><span class="sc-name unrel">● ${GNAME.unrel}</span></div>`;
     const W = 760, H = 340, Lm = 56, R = 60, T = 26, B = 64;
     const svg = mk(card, "svg", { viewBox: `0 0 ${W} ${H}`, class: "sc-plot-svg", role: "img", "aria-label": "Cancer named first, by setup" });
     const sx = i => Lm + 20 + i / (n - 1) * (W - Lm - R - 20), sy = v => T + (1 - v) * (H - T - B);
@@ -45,7 +48,7 @@ window.SteerView = function (box, cfg) {
     const Y = {}; ["miss", "unrel"].forEach(g => { Y[g] = P.map(([k]) => D[g][k].fc / D[g][k].n); });
     ["unrel", "miss"].forEach(g => {
       const other = g === "miss" ? "unrel" : "miss";
-      mk(svg, "path", { d: Y[g].map((y, i) => `${i ? "L" : "M"}${sx(i)},${sy(y)}`).join(""), style: `fill: none; stroke: ${COL[g]}; stroke-width: 3; stroke-linejoin: round` });
+      if (!cfg.noline) mk(svg, "path", { d: Y[g].map((y, i) => `${i ? "L" : "M"}${sx(i)},${sy(y)}`).join(""), style: `fill: none; stroke: ${COL[g]}; stroke-width: 3; stroke-linejoin: round` });
       Y[g].forEach((y, i) => {
         const on = pick[0] === g && pick[1] === i, e = D[g][P[i][0]];
         const gg = mk(svg, "g", { class: "sc-pt", tabindex: "0", role: "button", "aria-label": `${GNAME[g]}, ${P[i][1]}: cancer first ${e.fc} of ${e.n}. Show metrics.` });

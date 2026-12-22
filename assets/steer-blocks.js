@@ -5,8 +5,9 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
   const D = window.SB_DATA || { miss: {}, unrel: {} }, NORM = window.SB_NORM || {};
-  const BLOCKS = Array.from({ length: 20 }, (_, i) => 12 + i);
-  const DOSES = ["none", "10", "20", "30"], DLAB = { none: "no push", 10: "10%", 20: "20%", 30: "30%" };
+  const BLOCKS = Array.from({ length: 32 }, (_, i) => i);
+  const DOSES_ALL = ["none", "10", "15", "20", "25", "30"], DLAB = { none: "no push", 10: "10%", 15: "15%", 20: "20%", 25: "25%", 30: "30%" };
+  let DOSES = ["none", "10", "20", "30"];
   const GNAME = { miss: "Missed Group", unrel: "Unrelated Group" }, GN = { miss: 14, unrel: 15 };
   const COL = { miss: "var(--sc-miss, #12a26f)", unrel: "var(--sc-unrel, #e2622d)" };
   const pct = (a, b) => Math.round(100 * a / b) + "%";
@@ -74,18 +75,22 @@
       panel.innerHTML = `<div class="sc-node-h"><span class="sc-name ${g}">${GNAME[g]}</span><span class="sc-chip">block ${L} · ${DLAB[DOSES[i]]}</span></div>
         <div class="sn-tiles"><div><b>${T[0]}<small>/${T[2]}</small></b><span>right diagnosis 1st</span></div>` +
         (T[1] != null ? `<div><b>${T[1]}<small>/${T[2]}</small></b><span>right diagnosis in top 3</span></div>` : "") + `</div>` +
-        `<div class="sn-total"><span>Missed key findings, all ${e.none[0]} patients</span><b>${i === 0 ? e.none[1] - e.none[2] : `${e.none[1] - e.none[2]} → <em class="${e[DOSES[i]][1] - e[DOSES[i]][2] > e.none[1] - e.none[2] ? "bad" : ""}">${e[DOSES[i]][1] - e[DOSES[i]][2]}</em>`}</b></div>${body}`;
+        `<div class="sn-total"><span>Missed key findings, all ${e.none[0]} patients</span><b>${i === 0 ? e.none[1] - e.none[2] : `${e.none[1] - e.none[2]} → <em class="${e[DOSES[i]][1] - e[DOSES[i]][2] > e.none[1] - e.none[2] ? "bad" : ""}">${e[DOSES[i]][1] - e[DOSES[i]][2]}</em>`}</b></div>` +
+        `<div class="sn-total"><span>Made-up findings, all ${e.none[0]} patients</span><b>${i === 0 ? e.none[5] : `${e.none[5]} → <em class="${e[DOSES[i]][5] > e.none[5] ? "bad" : ""}">${e[DOSES[i]][5]}</em>`}</b></div>${body}`;
     }
 
     function render() {
+      const prevKey = DOSES[pick[1]];
+      DOSES = DOSES_ALL.filter(r => r === "none" || ["miss", "unrel"].some(g => D[g][L] && D[g][L][r]));
+      pick[1] = DOSES.indexOf(prevKey) >= 0 ? DOSES.indexOf(prevKey) : DOSES.length - 1;
       stripBox.innerHTML = ""; stripBox.appendChild(blockStrip(L, v => { L = v; if (!D[pick[0]][L]) pick = ["miss", 3]; render(); }));
-      dose.innerHTML = `Push size at block ${L}: <b>10% = α ${alpha(L, 10)}</b> · <b>20% = α ${alpha(L, 20)}</b> · <b>30% = α ${alpha(L, 30)}</b>`;
+      dose.innerHTML = `Push size at block ${L}: ` + DOSES.filter(r => r !== "none").map(r => `<b>${r}% = α ${alpha(L, +r)}</b>`).join(" · ");
       const have = ["unrel", "miss"].filter(g => D[g][L]);
       card.innerHTML = `<div class="sc-head"><span class="sc-name miss">● Missed Group</span>` +
         (D.unrel[L] ? `<span class="sc-name unrel">● Unrelated Group</span>` : `<span class="sb-pending">Unrelated Group at block ${L}: run finishing, labels coming</span>`) + `</div>`;
       const W = 760, H = 350, Lm = 56, R = 40, T = 26, B = 66;
       const svg = mk(card, "svg", { viewBox: `0 0 ${W} ${H}`, class: "sc-plot-svg", role: "img", "aria-label": `Block ${L}: share of patients with cancer as first answer, by push size` });
-      const sx = i => Lm + i / 3 * (W - Lm - R), sy = v => T + (1 - v) * (H - T - B);
+      const sx = i => Lm + i / (DOSES.length - 1) * (W - Lm - R), sy = v => T + (1 - v) * (H - T - B);
       [0, .25, .5, .75, 1].forEach(t => {
         mk(svg, "line", { x1: Lm, x2: W - R, y1: sy(t), y2: sy(t), style: "stroke: var(--grid, #ddd); stroke-width: 1" });
         mk(svg, "text", { x: Lm - 8, y: sy(t) + 4, "text-anchor": "end", style: "fill: var(--muted, #888); font-size: 11px" }, Math.round(t * 100) + "%");
@@ -93,16 +98,17 @@
       DOSES.forEach((r, i) => mk(svg, "text", { x: sx(i), y: H - B + 42, "text-anchor": "middle", style: "fill: var(--ink-2, #555); font-size: 12px; font-family: var(--mono, monospace)" }, DLAB[r]));
       mk(svg, "text", { x: (Lm + W - R) / 2, y: H - 4, "text-anchor": "middle", style: "fill: var(--muted, #888); font-size: 11.5px" }, "push size, % of the activation size at this block");
       mk(svg, "text", { x: 12, y: (T + H - B) / 2, "text-anchor": "middle", style: "fill: var(--muted, #888); font-size: 11.5px", transform: `rotate(-90 12 ${(T + H - B) / 2})` }, "cancer named first");
-      const Y = {}; have.forEach(g => { Y[g] = DOSES.map(r => D[g][L][r][3] / D[g][L][r][0]); });
+      const Y = {}; have.forEach(g => { Y[g] = DOSES.map(r => D[g][L][r] ? D[g][L][r][3] / D[g][L][r][0] : null); });
       have.forEach(g => {
         const e = D[g][L], n = GN[g], ys = Y[g], other = have.find(h => h !== g);
-        mk(svg, "path", { d: ys.map((y, i) => `${i ? "L" : "M"}${sx(i)},${sy(y)}`).join(""), style: `fill: none; stroke: ${COL[g]}; stroke-width: 3; stroke-linejoin: round` });
+        mk(svg, "path", { d: ys.map((y, i) => [y, i]).filter(([y]) => y != null).map(([y, i], k) => `${k ? "L" : "M"}${sx(i)},${sy(y)}`).join(""), style: `fill: none; stroke: ${COL[g]}; stroke-width: 3; stroke-linejoin: round` });
         ys.forEach((y, i) => {
+          if (y == null) return;
           const on = pick[0] === g && pick[1] === i, k = e[DOSES[i]][3];
           const gg = mk(svg, "g", { class: "sc-pt", tabindex: "0", role: "button", "aria-label": `${GNAME[g]}, ${DLAB[DOSES[i]]}: cancer first ${k} of ${n}. Show finding metrics.` });
           mk(gg, "circle", { cx: sx(i), cy: sy(y), r: 14, style: "fill: transparent" });
           mk(gg, "circle", { cx: sx(i), cy: sy(y), r: on ? 8 : 6, style: `fill: ${COL[g]}; stroke: ${on ? "var(--ink, #111)" : "var(--surface, #fff)"}; stroke-width: ${on ? 2.5 : 2}` });
-          mk(gg, "text", { x: sx(i), y: sy(y) + ((other ? (y > Y[other][i] || (y === Y[other][i] && g === "miss")) : true) ? -12 : 21), "text-anchor": "middle", style: `fill: ${COL[g]}; font-size: 11.5px; font-weight: 700` }, `${k}/${n}`);
+          mk(gg, "text", { x: sx(i), y: sy(y) + ((other ? (Y[other][i] == null || y > Y[other][i] || (y === Y[other][i] && g === "miss")) : true) ? -12 : 21), "text-anchor": "middle", style: `fill: ${COL[g]}; font-size: 11.5px; font-weight: 700` }, `${k}/${n}`);
           const go = () => { pick = [g, i]; render(); };
           gg.addEventListener("click", go);
           gg.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); go(); } });
@@ -189,7 +195,7 @@
       ctl.innerHTML = "";
       const sel = document.createElement("label"); sel.className = "sc-select"; sel.innerHTML = `<span>Block</span>`;
       const s = document.createElement("select");
-      BLOCKS.forEach(b => { const o = document.createElement("option"); o.value = b; o.textContent = `block ${b}`; if (b === L) o.selected = true; s.appendChild(o); });
+      BLOCKS.filter(b => b >= 12).forEach(b => { const o = document.createElement("option"); o.value = b; o.textContent = `block ${b}`; if (b === L) o.selected = true; s.appendChild(o); });
       s.addEventListener("change", () => { L = +s.value; render(); });
       sel.appendChild(s); ctl.appendChild(sel);
       const dl = document.createElement("div"); dl.className = "sb-dosepick"; dl.innerHTML = `<span>Push size</span>`;

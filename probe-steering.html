@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css?v=20261209s1">
-<link rel="stylesheet" href="assets/steer-cancer.css?v=20261215j">
+<link rel="stylesheet" href="assets/steer-cancer.css?v=20261215l">
 </head>
 <body data-page="probe-steering.html" data-no-subnav>
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
@@ -35,19 +35,36 @@
     <div class="sc-groups" id="sc-groups"></div>
 
     <div class="sc-sec-h"><span>2</span><h4>Steering one block at a time</h4></div>
-    <p class="sb-intro">The push goes into <b>one block</b>. Its size is a share of how large the activation already is at that block: <b>α = r × average ‖h‖</b>, with r = 10%, 20% or 30%. Later blocks have larger activations, so the same % is a larger α there. Pick a block; click a point for its finding metrics.</p>
+    <p class="sb-intro">The push goes into <b>one block</b>. Its size is a share of how large the activation already is at that block: <b>α = r × average ‖h‖</b>, with r = 10%, 20% or 30% (blocks 5–7 and 15 also 15% and 25%). Later blocks have larger activations, so the same % is a larger α there. Pick a block; click a point for its finding metrics.</p>
     <div class="sc-plots" id="sb-plots"></div>
 
     <div class="sc-sec-h"><span>3</span><h4>Before and after the push</h4></div>
     <div id="sb-cases"></div>
 
+    <div class="sc-sec-h"><span>4</span><h4>Push away from cancer</h4></div>
+    <p class="sb-intro">Block 15, the cancer direction with a minus sign. Two groups: 24 patients the model called cancer though the true diagnosis is not cancer, and 19 with real cancer.</p>
+    <div id="sb-rev"></div>
+
+    <div class="sc-sec-h"><span>5</span><h4>Which tokens get the push</h4></div>
+    <p class="sb-intro">Block 15. The other all-tests runs push the <b>prompt tokens</b> only. Here the prompt is left alone and every <b>token the model writes</b> is pushed instead, at 30%, 40% or 50%. These settings were read separately, so the made-up counts of prompt 30% differ slightly from the ones above; the no-push grade is the same everywhere. At 50%, 2 of the 14 Missed answers were not valid (the text repeats until the length limit); they count as not right.</p>
+    <div id="sb-tok"></div>
+
+    <div class="sc-sec-h"><span>6</span><h4>Two checks</h4></div>
+    <p class="sb-intro">Same 29 patients. <b>Blocks 15 + 16 together:</b> 30% at each block. <b>Random direction:</b> block 15, 30%, three random directions of the same size.</p>
+    <div id="sb-ctl"></div>
+
     <div class="exp-sec"><h4>What it means</h4>
       <ul class="takeaways">
-        <li><strong>Blocks 13–18 at 30% move the Missed Group toward cancer</strong> (cancer first 3 → 5–8 of 14). Block 15 is the best: 8 of 14, right diagnosis first 3 → 7; in the 4 patients that turn right, missed key findings drop 15 → 6.</li>
+        <li><strong>Blocks 13–18 at 30% move the Missed Group toward cancer</strong> (cancer first 3 → 5–8 of 14). Block 15 is the best: 8 of 14, right diagnosis first 3 → 7; in the 4 patients that turn right, missed key findings drop 9 → 1.</li>
+        <li><strong>Blocks 5–7 at 30% work as well as block 15 and are cleaner:</strong> Missed Group cancer first 3 → 7–8 of 14, right diagnosis first 3 → 6–7; the Unrelated Group gets cancer first in only 1 of 15 and few made-up findings.</li>
+        <li><strong>Blocks 0–1 break the answer</strong> (made-up findings 17–18 in the Missed Group; at block 1 the right diagnosis also drops, 3 → 1 of 14 and 9 → 4 of 15); blocks 8–11 leak cancer into the Unrelated Group (3–4 of 15).</li>
         <li><strong>From block 19 on the push does nothing useful</strong>, or makes the answer worse (block 20–23 at 30%: cancer first drops to 1–2).</li>
-        <li><strong>The Unrelated Group pays the price at blocks 13–15:</strong> at 30%, cancer first goes from 0 to 3–4 of 15 and made-up findings rise (block 13: 2 → 9, block 14: 2 → 10, block 15: 10 → 23). From block 17 on it barely changes (cancer first 0–1, made-up findings 1–6), but there the Missed Group gains little either.</li>
+        <li><strong>The Unrelated Group pays the price at blocks 13–15:</strong> at 30%, cancer first goes from 0 to 3–4 of 15 and made-up findings rise (block 13: 3 → 9, block 14: 3 → 10, block 15: 3 → 23). From block 17 on it barely changes (cancer first 0–1, made-up findings 1–6), but there the Missed Group gains little either.</li>
         <li><strong>Early blocks (12–14) invent findings:</strong> block 13 at 30% gives 26 made-up findings in 9 of 14 answers.</li>
         <li><strong>10% is too small almost everywhere;</strong> 20% moves a little at blocks 12–16.</li>
+        <li><strong>A random direction of the same size does nothing</strong> (cancer first 1–3 of 14 vs 3; Unrelated 0), so the effect comes from the cancer direction.</li>
+        <li><strong>Two blocks at once is worse than block 15 alone:</strong> cancer first 3 → 9 of 14, but the Unrelated Group loses its right diagnosis (9 → 5 of 15) and made-up findings jump (3 → 27).</li>
+        <li><strong>Pushing away at −20% fixes some false cancer calls:</strong> right diagnosis 1st 9 → 13 of 24, missed key findings 33 → 26. But real cancer patients lose it too (14 → 8 of 19), and at −30% it is 14 → 5.</li>
       </ul>
     </div>
     <div class="exp-next">Next in the story: <button type="button" class="btn-next" data-goto="step">2 · Stepwise push →</button></div>
@@ -55,14 +72,19 @@
   <!-- ============================================================ 2: stepwise -->
   <div class="exp" data-exp="step" hidden>
     <div class="exp-head"><span class="n">2</span><h3>Stepwise push</h3></div>
-    <p class="why">The <a class="xref" href="structure-stepwise.html">stepwise agent</a> asks for tests round by round. Same push (block 15, 30%), on in different rounds.</p>
+    <p class="why">The <a class="xref" href="structure-stepwise.html">stepwise agent</a> asks for tests round by round. Same push (block 15, 30%), on in different rounds. All settings are compared with the same no-push grade.</p>
     <div class="sc-sec-h"><span>1</span><h4>Which rounds get the push</h4></div>
     <div id="sw-chat"></div>
+    <div class="sc-sec-h"><span>2</span><h4>Push size, round 2 only and final round only</h4></div>
+    <div id="sw-dose"></div>
     <div class="exp-sec"><h4>What it means</h4>
       <ul class="takeaways">
-        <li><strong>Every setup helps the Missed Group:</strong> right diagnosis 1st 2 → 9–12 of 22, missed key findings 60 → 46–49.</li>
+        <li><strong>Round 2 only, round 2 on and all rounds help the Missed Group most:</strong> right diagnosis 1st 1 → 8–11 of 22, missed key findings 38 → 28–30.</li>
         <li><strong>Round 2 only is the clean one:</strong> no extra made-up findings, Unrelated Group unchanged.</li>
+        <li><strong>Round 1 only also helps:</strong> right diagnosis 1st 1 → 6 of 22, right diagnosis in top 3 8 → 14, few made-up findings, Unrelated Group unchanged.</li>
+        <li><strong>Final round only does little</strong> (1 → 3) and adds made-up findings: the push has to come early, while the agent is still choosing tests.</li>
         <li><strong>Pushing in later rounds makes the agent invent findings</strong> in both groups.</li>
+        <li><strong>Round 2 only saturates at 20%:</strong> cancer first 1 → 4 → 7 → 8 → 7 of 22 for 10%, 20%, 30%, 40%; the Unrelated Group stays at 0 of 15. Final round only barely moves even at 30% (1 → 2 → 2 → 4).</li>
       </ul>
     </div>
     <div class="exp-next">Back to the start: <button type="button" class="btn-next" data-goto="cancer">1 · All-tests push</button></div>
@@ -78,7 +100,7 @@
         <div class="eqn">u<sub>l</sub> = (μ<sub>l</sub>(C) − μ<sub>l</sub>(¬C)) / ‖μ<sub>l</sub>(C) − μ<sub>l</sub>(¬C)‖<br>α<sub>l</sub> = r · mean<sub>t</sub> ‖h<sub>l,t</sub>‖, &nbsp; r ∈ {10%, 20%, 30%}<br>h<sub>l,t</sub> ← h<sub>l,t</sub> + α<sub>l</sub> · u<sub>l</sub> &nbsp; for every prompt token t, at one block l</div>
         <ul class="vars">
           <li>h<sub>l,t</sub>: output of block l at token t (4,096 numbers). mean ‖h<sub>l,t</sub>‖: average over all prompt tokens of all all-tests patients (block 12: 28.6, block 15: 36.9, block 22: 70.3, block 31: 202.4).</li>
-          <li>The push is added to the prompt tokens only, not to the tokens the model writes; greedy decoding.</li>
+          <li>The push is added to the prompt tokens only, not to the tokens the model writes; greedy decoding. Section 5 does the reverse: t runs over the written tokens, same α and u.</li>
           <li>μ<sub>l</sub>(C): mean of the patient-averaged h<sub>l</sub> over the 33 cancer patients; μ<sub>l</sub>(¬C): over the patients without cancer (582 at block 15). A pushed patient is left out of its own direction.</li>
           <li>Earlier runs used a fixed α (for example +4 at every block 15–31, or up to +20 at block 22); those are under "Earlier version" below.</li>
           <li>Random control: an independent Gaussian unit vector per block, same α.</li>
@@ -125,13 +147,15 @@
       </div></details>
       <details><summary>Method</summary><div><ul class="plain-list">
         <li><b>Activations:</b> block outputs averaged over the patient's tokens, from the original all-tests run.</li>
-        <li><b>Push:</b> added to every patient token while the patient is read, not to the answer tokens; greedy decoding.</li>
+        <li><b>Push:</b> added to every patient token while the patient is read, not to the answer tokens (section 5: only to the answer tokens); greedy decoding.</li>
+        <li><b>Missed key findings:</b> only core key findings are counted: the ones that point to the right diagnosis itself (a mass on imaging, a tumour marker, a cancer history, the main symptom). Background findings such as family history or non-specific labs are left out. A core finding is missed unless the answer uses it for the right diagnosis in 1st place. Missed Group: 31 core findings over 14 patients; Unrelated Group: 31 over 15 (all-tests patients).</li>
         <li><b>Reading:</b> all answers of a patient shuffled together with group, setting and strength hidden. Missed Group scored with the <a class="xref" href="results.html">rubric</a>. Evidence check: every finding a cancer answer cites in support, compared with the record.</li>
+        <li><b>Right diagnosis:</b> In the Missed Group, right diagnosis 1st means that the first diagnosis names a cancer of the right organ (possible or suspected counts). In 2 of the 14 all-tests patients the main true diagnosis is another condition alongside a known cancer; naming only that condition counts as not right.</li>
         <li><b>Checks:</b> all answers present; the measured shift equals the planned strength; no test patient is part of the direction.</li>
       </ul></div></details>
       <details><summary>Limitations</summary><div><ul class="plain-list">
         <li>Small groups (14 and 15); one patient moves a share by about 7 points.</li>
-        <li>Each block was read in its own blind batch with a hidden copy of the no-push answers; the no-push numbers differ by up to one patient between batches, and each block is compared with its own batch.</li>
+        <li>The answers were read in separate blind batches. The no-push answers were graded in every batch and now have one fixed grade per patient, used at every block. Batches differ in how strictly they count made-up findings, so small differences there mean little.</li>
         <li>One labeller, reading blind. The evidence check could not be fully blind, since a cancer history in the record hints at the group.</li>
         <li>One Missed patient already said cancer without the push: groups were picked from an earlier sampled run, and this run is deterministic.</li>
         <li>Block 15 had no random control; one random direction per block for the every-block setting.</li>
@@ -143,6 +167,7 @@
         <li><b>Push:</b> α = 0.30 × 36.9 at block 15, added to every prompt token of the pushed rounds (the prompt holds the whole chat so far), not to the tokens the agent writes.</li>
         <li><b>Agent:</b> sampled decoding with the recorded seeds; without the push it reproduces the recorded run exactly, so the recorded run is the no-push answer. Up to 4 rounds.</li>
         <li><b>Groups:</b> Missed (22): true diagnosis cancer and cancer never first in any recorded round. Unrelated (15): the same harm-check group as in the all-tests push.</li>
+        <li><b>Missed key findings:</b> only core key findings are counted: the ones that point to the right diagnosis itself (a mass on imaging, a tumour marker, a cancer history, the main symptom). Background findings such as family history or non-specific labs are left out. A core finding is missed unless the answer uses it for the right diagnosis in 1st place.</li>
         <li><b>Reading:</b> the last answer of each run, the four versions of a patient shuffled together and read blind; key findings count only if the agent asked for the test that shows them.</li>
         <li><b>Limits:</b> one labeller; borderline references in 2 Missed patients; small groups.</li>
       </ul></div></details>
@@ -197,6 +222,6 @@ window.EXP_MAP = {
   ],
 };
 </script>
-<script src="assets/main.js?v=20261209s1"></script><script src="assets/story.js?v=20261209s1"></script><script src="assets/steering.js?v=20261207b"></script><script src="assets/dec.js?v=20261209a"></script><script src="assets/steer-cancer.js?v=20261212fd3"></script><script src="assets/steer-blocks-data.js?v=20261215g"></script><script src="assets/steer-blocks.js?v=20261215j"></script><script src="assets/steer-setups-data.js?v=20261215a"></script><script src="assets/steer-view.js?v=20261215c"></script><script src="assets/steer-setups.js?v=20261215b"></script>
+<script src="assets/main.js?v=20261209s1"></script><script src="assets/story.js?v=20261209s1"></script><script src="assets/steering.js?v=20261207b"></script><script src="assets/dec.js?v=20261209a"></script><script src="assets/steer-cancer.js?v=20261212fd3"></script><script src="assets/steer-blocks-data.js?v=20261222r"></script><script src="assets/steer-setups-data.js?v=20261222r"></script><script src="assets/steer-view.js?v=20261220g"></script><script src="assets/steer-setups.js?v=20261222a"></script><script src="assets/steer-blocks.js?v=20261220g"></script>
 </body>
 </html>
