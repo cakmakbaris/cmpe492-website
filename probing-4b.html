@@ -6,12 +6,12 @@
 <title>Probing on 4B · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261209s1">
+<link rel="stylesheet" href="assets/style.css?v=20261222s">
 </head>
 <body data-page="probing-4b.html">
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
 <div class="tooltip" id="tooltip" role="tooltip"></div>
-<header class="topbar"><a class="brand" href="goal.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
+<header class="topbar"><a class="brand" href="goal.html"><span class="brand-mark"></span>Inside the Diagnosis</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
 <div class="layout">
 <aside class="toc" id="toc" aria-label="Sections"></aside>
 <main>
@@ -54,7 +54,6 @@
       <text x="10" y="226" class="svg-s">read only: the model</text>
       <text x="10" y="242" class="svg-s">is never modified</text>
     </svg>
-    <p class="figcap"><b>Where we read.</b> A block ℓ in the stack and a single token. The hidden state h feeds a logistic-regression probe that predicts whether the final diagnosis will match the reference.</p>
   </div>
 
   <h3>Which token positions?</h3>
@@ -65,7 +64,6 @@
       <div class="seg" data-label="" style="--sc:var(--muted)"><span class="tok tap" data-tap="last input token">⟩</span></div>
       <div class="seg" data-label="OUTPUT" style="--sc:var(--accent)"><span class="tok out">"Pneumonia"</span><span class="tok tap" data-tap="last output token">⟩</span></div>
     </div>
-    <p class="figcap"><b>Synthetic example.</b> The last input token is read before any answer is written; the last output token after the whole answer.</p>
   </div>
 
   <h3>Result</h3>
@@ -74,11 +72,6 @@
     <div class="tile"><div class="who">Last output token</div><div class="v">0.66</div><div class="l">AUROC (95% CI ≈ 0.54–0.79), accuracy 62%</div></div>
     <div class="tile"><div class="who">Data</div><div class="v">181</div><div class="l">patients: 108 train, 73 validation</div></div>
   </div>
-  <ul class="takeaways">
-    <li><strong>Correctness is partly readable before the answer exists.</strong> The input-side probe is better than the output-side one, but far from a reliable alarm.</li>
-    <li>We also tried round-by-round probes and a small recurrent model over stepwise rounds to flag a failing case early; these remained exploratory.</li>
-    <li>On 9B we moved from "will it be right?" to concept probes, such as cancer, on each part of the input (see <a class="xref" href="sae.html">SAE</a>).</li>
-  </ul>
   <details class="limits"><summary>Limitations</summary><ul>
     <li>Small validation set; layer and position choices were exploratory, so the numbers are optimistic.</li>
     <li>Partly correct answers and runs without a final answer were excluded from training.</li>
@@ -87,6 +80,6 @@
 </main>
 </div>
 <footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/data.js?v=20261129c"></script><script src="assets/main.js?v=20261209s1"></script><script src="assets/widgets.js?v=20261209s1"></script>
+<script src="assets/data.js?v=20261129c"></script><script src="assets/main.js?v=20261222s"></script><script src="assets/widgets.js?v=20261222s"></script>
 </body>
 </html>

@@ -161,32 +161,31 @@ Your earlier replies in this conversation are your earlier rounds: your "hypothe
   const VAR = {
     results: {
       title: "Results only",
-      lead: "Every round starts fresh. The message holds the patient presentation, the tests that are still hidden and <b>every result revealed so far</b>. The model's own earlier diagnoses and reasons are <b>not</b> shown, so each round it reads the case again as if for the first time, only with more results.",
+      lead: "Every round starts fresh, with <b>every result so far</b>. The model does <b>not</b> see its own earlier answers.",
       why: "The simplest loop: the model has to justify its ranking from the evidence alone, with nothing to anchor on.",
       blocks: [["sys", "System prompt", "rules"], ["user", "User message", "presentation · tests still hidden · all results so far"]],
     },
     notes: {
       title: "Results + notes",
-      lead: "The same message, plus a <code>history</code> field: a <b>log of the model's own earlier rounds</b>, written into the message by our code. Each entry lists its ranked diagnoses with their reasons, its action and the tests it asked for, with why. It is like reading your own notes from the last visit before seeing the new results.",
+      lead: "Every result so far, plus a <b>log of the model's own earlier rounds</b>, like reading your own notes from the last visit.",
       why: "Lets the model build on its earlier reasoning and see why it asked for each test. The prompt warns that earlier hypotheses are its own judgments, not evidence.",
       blocks: [["sys", "System prompt", "rules"], ["user", "User message", "presentation · tests still hidden · <b>notes: its earlier rounds</b> · all results so far · rounds left"]],
     },
     chat: {
       title: "Results + conversation",
-      lead: "The rounds form a <b>chat</b>. The first user message holds the presentation. The model's earlier answers stay in the conversation <b>as its own replies</b>, and each new user message brings <b>only the results of that round</b>. The information is the same as with notes; what changes is that the model sees the earlier answers as things it said itself.",
+      lead: "The rounds form a <b>chat</b>. The model's earlier answers stay <b>as its own replies</b>, and each new message brings <b>only the new results</b>.",
       why: "The natural format for a chat model. It tests whether seeing its own words, rather than a log, changes how strongly the model sticks to them.",
       blocks: [["sys", "System prompt", "rules"], ["user", "User · round 1", "presentation · tests · rounds left"], ["asst", "Model · round 1", "<b>its own answer</b>"], ["user", "User · round 2", "tests still hidden · <b>only the new results</b> · rounds left"]],
     },
   };
 
   /* ---------- rendering ---------- */
-  let variant = "results", r = 0;
+  let variant = "chat", r = 0;
   const q = sel => root.querySelector(sel);
   function drawVariant() {
     const v = VAR[variant];
     q("#sw-var-title").textContent = v.title;
     q("#sw-var-lead").innerHTML = v.lead;
-    q("#sw-var-why").innerHTML = "<b>Why try it:</b> " + v.why;
     q("#sw-var-blocks").innerHTML = v.blocks.map(([cls, h, s]) => `<div class="sw-blk ${cls}"><b>${h}</b><span>${s}</span></div>`).join("");
     q("#sw-prompt-name").textContent = v.title;
     q("#sw-prompt").textContent = PROMPTS[variant];
@@ -213,7 +212,7 @@ Your earlier replies in this conversation are your earlier rounds: your "hypothe
     q("[data-act=prev]").disabled = r === 0;
     q("[data-act=next]").disabled = r === answers.length - 1;
   }
-  segmented(q("#sw-var"), [{ v: "results", label: "Results only" }, { v: "notes", label: "Results + notes" }, { v: "chat", label: "Results + conversation" }],
+  segmented(q("#sw-var"), [{ v: "chat", label: "Results + conversation" }, { v: "notes", label: "Results + notes" }, { v: "results", label: "Results only" }],
     variant, v => { variant = v; drawVariant(); });
   q("[data-act=prev]").onclick = () => { r = Math.max(0, r - 1); drawRound(); };
   q("[data-act=next]").onclick = () => { r = Math.min(answers.length - 1, r + 1); drawRound(); };

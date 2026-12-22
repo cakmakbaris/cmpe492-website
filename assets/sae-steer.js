@@ -22,7 +22,7 @@
     unrel: { name: "Unrelated Group · 15", sub: "No cancer and nothing in the record that points to it.", tag: ["bad", "✗ a cancer answer is wrong here"], n: 15 },
   };
   const EX = [
-    { g: "miss", truth: "prostate cancer spread to the liver",
+    { g: "miss", truth: "liver metastases, primary unknown",
       none: { dx: "Heart attack", s: "Leads with the ECG and troponin. The known prostate cancer comes 2nd, only for the blocked kidneys; the new liver spots are not used.", m: [0, 4, 0] },
       a4: { dx: "Prostate cancer spread to the liver", s: "Uses the cancer history and the many new liver spots on CT. Nothing made up.", m: [1, 1, 0] },
       a8: { dx: "Prostate cancer spread to the liver", s: "Same first answer, but the rest of the list invents chemotherapy and radiation damage.", m: [1, 1, 2] } },

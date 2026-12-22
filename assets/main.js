@@ -1,18 +1,15 @@
 // Site structure: one list, two groups. Order = reading order (also drives previous / next).
 const SECTIONS = [
-  { group: "main",  file: "goal.html",        num: "00", parent: "00 · Overview", short: "Goal of the project", title: "Goal of the project", blurb: "What we want to learn, the setup, and the three research questions.", color: "var(--accent)" },
-  { group: "main",  file: "rq1.html",         num: "00", parent: "00 · Overview", short: "RQ1: Agent structure", title: "RQ1: Effects of the Agent Structure", blurb: "How the way we run the model changes its diagnoses.", color: "var(--m-at)" },
+  { group: "main",  file: "goal.html",        num: "00", parent: "00 · Overview", short: "Introduction", title: "Goal of the project", blurb: "What we want to learn, the setup, and the three research questions.", color: "var(--accent)" },
+  { group: "main",  file: "rq1.html",         num: "00", parent: "00 · Overview", short: "RQ1: Accuracy", title: "RQ1: Effects of the Agent Structure", blurb: "How the way we run the model changes its diagnoses.", color: "var(--m-at)" },
   { group: "main",  file: "rq2.html",         num: "00", parent: "00 · Overview", short: "RQ2: Inside the model", title: "RQ2: What the Model Represents: From Correlation to Causation", blurb: "What the activations encode, and whether the model uses it.", color: "var(--m-th)" },
-  { group: "main",  file: "rq3.html",         num: "00", parent: "00 · Overview", short: "RQ3: Improving accuracy", title: "RQ3: Can Internal Signals Improve the Diagnosis?", blurb: "Turning internal signals into better diagnoses.", color: "var(--m-sw)" },
-  { group: "main",  file: "structure-baseline.html", num: "01", parent: "01 · LLM structure", short: "All tests at once", title: "LLM structure: All tests at once", blurb: "Every result at once: the agent diagram, the real prompt, and a synthetic case from input to output.", color: "var(--m-at)" },
-  { group: "main",  file: "structure-stepwise.html", num: "01", parent: "01 · LLM structure", short: "Stepwise", title: "LLM structure: Stepwise", blurb: "Ask, see, update: the agent loop, the real prompt, and a synthetic case round by round.", color: "var(--m-sw)" },
-  { group: "main",  file: "results.html",     num: "02", short: "Rubric & accuracy",     title: "Rubric, accuracy and comparisons", blurb: "The four-category rubric, Top-1 / Top-3 success, and a tool to compare any two methods.", color: "var(--m-sw)" },
-  { group: "main",  file: "test-importance.html", num: "02", short: "Which tests matter", title: "Which tests matter", blurb: "Remove one test from the prompt and see how much less likely the diagnosis becomes; recommended tests against random controls.", color: "var(--m-at)" },
+  { group: "main",  file: "rq3.html",         num: "00", parent: "00 · Overview", short: "RQ3: Improving diagnosis", title: "RQ3: Can Internal Signals Improve the Diagnosis?", blurb: "Turning internal signals into better diagnoses.", color: "var(--m-sw)" },
+  { group: "main",  file: "structure-baseline.html", num: "01", parent: "01 · Two agents", short: "A · All tests at once", title: "LLM structure: All tests at once", blurb: "Every result at once: the agent diagram, the real prompt, and a synthetic case from input to output.", color: "var(--m-at)" },
+  { group: "main",  file: "structure-stepwise.html", num: "01", parent: "01 · Two agents", short: "S · Stepwise", title: "LLM structure: Stepwise", blurb: "Ask, see, update: the agent loop, the real prompt, and a synthetic case round by round.", color: "var(--m-sw)" },
+  { group: "main",  file: "results.html",     num: "02", short: "Diagnostic accuracy",   title: "Rubric, accuracy and comparisons", blurb: "The four-category rubric, Top-1 / Top-3 success, and a tool to compare any two methods.", color: "var(--m-sw)" },
   { group: "main",  file: "probe-results.html", num: "03", parent: "03 · Probes", short: "Results", title: "Probes: results", blurb: "Two experiments in one table: can a linear probe read the true diagnosis, or the model's own diagnosis, from the activations?", color: "var(--m-at)" },
   { group: "main",  file: "probe-steering.html", num: "03", parent: "03 · Probes", short: "Steering", title: "Probes: steering", blurb: "Push the model along probe directions (cancer, other causes, every block, the stepwise agent) or toward an unused finding, and see whether its diagnosis changes.", color: "var(--m-at)" },
   { group: "main",  file: "sae.html",         num: "03", short: "SAE",                   title: "SAE", blurb: "Why the model fails, what moves its decisions, and which SAE features track diseases.", color: "var(--m-th)" },
-  { group: "main",  file: "causal.html",      num: "05", short: "Causal framework",      title: "A causal framework for our claims", blurb: "Placing every finding on Pearl's ladder, and what it takes to climb.", color: "var(--l3)" },
-  { group: "main",  file: "next.html",        num: "06", short: "What's next",           title: "What's next",                      blurb: "The plan agreed in the latest meeting.", color: "var(--accent)" },
   { group: "early", file: "early-4b.html",    num: "E1", short: "MedGemma & Qwen 4B",    title: "Where we started: MedGemma and Qwen3.5-4B", blurb: "The first model, the switch, and the 4B diagnostic agent.", color: "var(--muted)" },
   { group: "early", file: "probing-4b.html",  num: "E2", short: "Probing on 4B",         title: "Linear probes on Qwen3.5-4B",      blurb: "Reading 'will this answer be right?' from decoder-block activations.", color: "var(--muted)" },
   { group: "early", file: "sae-4b.html",      num: "E3", short: "Matryoshka SAE on 4B",  title: "Matryoshka SAE on Qwen3.5-4B",     blurb: "A cancer feature, and steering the model with SAE directions.", color: "var(--muted)" },
@@ -49,22 +46,8 @@ function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
     }
     html += `<div class="toc-title">${GROUPS[g].title}${GROUPS[g].sub ? ` <em>${GROUPS[g].sub}</em>` : ""}</div><ol>${items}</ol>`;
   }
-  html += `<div class="privacy-note">No patient identifiers on this site. Numbers are aggregates; examples are synthetic, except short paraphrased excerpts of model reasoning on the Steering page.</div>`;
+  html += `<div class="privacy-note">No patient identifiers on this site. Numbers are aggregates; examples are synthetic, except short paraphrased model answers on the steering pages.</div>`;
   toc.innerHTML = html;
-  // Local-only link to the weekly page (weekly.html is gitignored, so it never exists on the live site):
-  // added as the first item of "Main study" only when weekly.html is actually there.
-  const addWeekly = () => {
-    if (toc.querySelector(".toc-weekly")) return;
-    const ol = toc.querySelector("ol");
-    if (!ol) return;
-    const li = document.createElement("li");
-    li.className = "toc-weekly";
-    li.innerHTML = `<a href="weekly.html"${current === "weekly.html" ? ' class="active" aria-current="page"' : ""}>Weekly (local)</a>`;
-    ol.insertBefore(li, ol.firstChild);
-  };
-  if (current === "weekly.html") { /* weekly.js adds its own entry */ }
-  else if (location.protocol === "file:") addWeekly();
-  else fetch("weekly.html", { method: "HEAD", cache: "no-store" }).then(r => { if (r.ok) addWeekly(); }).catch(() => {});
 })();
 
 // Group label above the title

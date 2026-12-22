@@ -171,12 +171,16 @@
     }
     // "next experiment" buttons inside panels
     $$("[data-goto]").forEach(b => b.addEventListener("click", () => { select(b.dataset.goto); const p = $(`.exp[data-exp="${b.dataset.goto}"]`); if (p) p.scrollIntoView({ block: "start" }); }));
-    const fromHash = location.hash.slice(1);
+    let fromHash = location.hash.slice(1);
+    const target = !nodeEls[fromHash] && fromHash && document.getElementById(fromHash);
+    const host = target && target.closest(".exp[data-exp]");
+    if (host) fromHash = host.dataset.exp;
     select(nodeEls[fromHash] ? fromHash : cfg.nodes[0].key);
     // arriving from another page with #experiment: bring that experiment into view once
-    if (nodeEls[fromHash] && document.referrer && !document.referrer.includes(location.pathname)) {
+    if (host) setTimeout(() => target.scrollIntoView({ block: "start", behavior: "instant" }), 120);
+    else if (nodeEls[fromHash] && document.referrer && !document.referrer.includes(location.pathname)) {
       const p = $(`.exp[data-exp="${fromHash}"]`);
-      if (p) setTimeout(() => p.scrollIntoView({ block: "start" }), 60);
+      if (p) setTimeout(() => p.scrollIntoView({ block: "start", behavior: "instant" }), 60);
     }
   }
   if (window.EXP_MAP) expMap(window.EXP_MAP);
@@ -286,13 +290,4 @@
       r.bars.map(b => `<div class="pbars-b" data-tip="${esc(r.label)} · ${esc(b.text)}: ${b.k} of ${b.n}"><span class="pbars-t">${esc(b.text)}</span><span class="pbars-track"><span class="pbars-fill sb-${b.cls}" style="width:${(100 * b.k / b.n / max).toFixed(1)}%"></span></span><span class="pbars-v"><b>${b.k}</b> of ${b.n}</span></div>`).join("") +
       `</div></div>`).join("") + `</div>`;
   };
-})();
-
-// RQ1 page: accuracy of the five setups
-(function () {
-  if (!document.getElementById("rq1-bars")) return;
-  const rows = [["All tests at once", 58.4, 73.8], ["All tests + thinking", 56.7, 74.5], ["Stepwise · results only", 52.2, 70.0], ["Stepwise · results + notes", 57.0, 77.9], ["Stepwise · conversation", 56.0, 71.9]];
-  window.pairBars("rq1-bars", { max: 1, rows: rows.map(([l, a, b]) => ({ label: l, bars: [{ k: a, n: 100, cls: "dir", text: "Top-1" }, { k: b, n: 100, cls: "rand", text: "Top-3" }] })) });
-  document.querySelectorAll("#rq1-bars .pbars-v").forEach(v => { v.innerHTML = "<b>" + Number(v.querySelector("b").textContent).toFixed(1) + "%</b>"; });
-  document.querySelectorAll("#rq1-bars [data-tip]").forEach(b => { b.setAttribute("data-tip", b.getAttribute("data-tip").replace(/: ([\d.]+) of 100$/, (m, v) => ": " + Number(v).toFixed(1) + "%")); });
 })();

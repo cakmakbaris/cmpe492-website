@@ -5,7 +5,7 @@
   const RUN_NAME = { all_tests: "All-tests", thinking: "All-tests + thinking", stepwise: "Stepwise (results only)" };
   const TARGET_NAME = { ref_cancer: "Cancer", ref_infection: "Infection", success: "Answer correct" };
   const POS_NAME = { input_mean: "Input average", last_input: "Last input token" };
-  const SET_NAME = { baseline: "All-tests", stepwise_all: "Stepwise · all rounds", stepwise_final: "Stepwise · final rounds" };
+  const SET_NAME = { baseline: "A · All tests at once", stepwise_all: "S · all rounds", stepwise_final: "S · final rounds" };
   const REF_RUNS = { all_tests: "All-tests", stepwise: "Stepwise (results only)" };
   const CAT_NAME = {
     cause: { CAN: "Cancer / mass", INF: "Infection", TRA: "Trauma / fracture", VAS: "Vascular", INFL: "Inflammatory", MET: "Metabolic / toxic",
@@ -16,6 +16,7 @@
   const CAT_ORDER = { cause: ["INF", "VAS", "STR", "TRA", "MET", "FUN", "CAN", "INFL", "OTH"], system: ["GI", "NEU", "CV", "MSK", "REN", "RES", "SKN", "END", "HEM", "OBG", "PSY", "SYS", "OTH"] };
   const f3 = v => (v === null || v === undefined || Number.isNaN(v)) ? "–" : v.toFixed(3).replace(/^0\./, ".").replace(/^-0\./, "−.");
   const pct = v => (v === null || v === undefined) ? "–" : (v * 100).toFixed(1) + "%";
+  const gainOf = (a, k) => (Math.round(a * 1000) - Math.round(k * 1000)) / 1000;
   const pts = v => `${v >= 0 ? "+" : "−"}${Math.abs(v * 100).toFixed(1)}`;
   const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 
@@ -58,7 +59,7 @@
 
     function heatTd(key, r) {
       if (!r) return `<td class="pr-heat-none" data-tip="Fewer than 40 patients in this setup, so no probe was trained">–</td>`;
-      const i = li(r), d = r[st.pos], a = d.accuracy[i], g = a - r.keywords.accuracy, level = Math.max(0, Math.min(1, (a - 0.5) / 0.45));
+      const i = li(r), d = r[st.pos], a = d.accuracy[i], g = gainOf(a, r.keywords.accuracy), level = Math.max(0, Math.min(1, (a - 0.5) / 0.45));
       return `<td class="pr-heat pr-pick${key === st.pick ? " on" : ""}" style="--lvl:${level.toFixed(2)}" data-key="${key}" tabindex="0" role="button" aria-pressed="${key === st.pick}"` +
         ` data-tip="${esc(`Block ${st.layer} · accuracy ${pct(a)} · keywords ${pct(r.keywords.accuracy)} · random labels ${pct(d.control[i])} · click for the layer curve`)}">` +
         `<b>${pct(a)}</b><small class="${g < 0 ? "neg" : ""}">${pts(g)} vs words</small></td>`;
@@ -77,9 +78,7 @@
         `<table class="data pr-table pr-heatmap"><thead><tr><th>${axis === "cause" ? "Cause" : "Organ system"}</th>${runs.map(s => `<th class="num">${RUN_COLS[st.kind][s]}</th>`).join("")}</tr></thead><tbody>` +
         cats.map(c => { const any = LAYER_DATA.find(r => r.exp === st.kind && r.axis === axis && r.category === c);
           return `<tr><td>${catName(any)}</td>${runs.map(s => { const key = `${st.kind}|${s}|${axis}|${c}`; return heatTd(key, recOf(key)); }).join("")}</tr>`; }).join("") +
-        `</tbody></table><p class="pr-tnote">` + (st.kind === "A"
-          ? `Every reference diagnosis was labelled by hand with one cause and one organ system, the same codes used for the model's answers. A category needs at least 40 patients. The strict cause label gives only 37 cancer patients, so the cancer row uses the earlier hand-checked label that also counts masses and treatment-related cases (57).`
-          : `Every answer of the model got one cause and one organ-system label, so any category can be probed. A dash means fewer than 40 patients had that category in that setup, too few to train on.`) + `</p>`;
+        `</tbody></table>`;
     }
 
     function renderChart() {
@@ -128,7 +127,7 @@
     function renderDetail() {
       const r = recOf(st.pick);
       if (!r) { detail.innerHTML = ""; return; }
-      const d = describe(r), i = li(r), p = r[st.pos], a = p.accuracy[i], gain = a - r.keywords.accuracy;
+      const d = describe(r), i = li(r), p = r[st.pos], a = p.accuracy[i], gain = gainOf(a, r.keywords.accuracy);
       const [tp, fp, fn, tn] = p.confusion[i];
       const row = (name, acc, sd, prec, rec, auc, cls) => `<tr class="${cls || ""}"><td>${name}</td><td class="num">${pct(acc)}${sd != null ? ` <small>± ${(sd * 100).toFixed(1)}</small>` : ""}</td><td class="num">${prec == null ? "–" : pct(prec)}</td><td class="num">${rec == null ? "–" : pct(rec)}</td><td class="num">${auc == null ? "–" : f3(auc)}</td></tr>`;
       detail.innerHTML = `<h4 class="pr-dhead">Block ${st.layer} · ${POS_NAME[st.pos]}</h4>` +
@@ -142,7 +141,7 @@
         row("Length baseline", r.length.accuracy, r.length.accuracy_sd, r.length.precision, r.length.recall, r.length.auroc) +
         row("Random-label control", p.control[i], null, null, null, p.control_auroc[i]) +
         row("Majority baseline", 0.5, null, null, null, 0.5) +
-        `</tbody></table><p class="pr-unit">F1 ${f3(p.f1[i])}. Mean over the 5 repeats (± sd). The majority baseline is 50% because both classes are equal in size.</p></div></div>` +
+        `</tbody></table></div></div>` +
         `<p class="pr-read">At this block the probe is <b>${Math.abs(gain * 100).toFixed(1)} points ${gain >= 0 ? "above" : "below"}</b> the keyword baseline and <b>${((a - p.control[i]) * 100).toFixed(1)} points</b> above the random-label control. ` +
         (gain >= 0.05 ? "The activations carry something the input words alone do not give a simple classifier." : "Most of what the probe reads is also in the input words.") + `</p>`;
     }

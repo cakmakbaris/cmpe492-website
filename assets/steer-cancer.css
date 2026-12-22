@@ -517,3 +517,15 @@
 .sn-total em.bad { color: var(--sc-no); }
 .sb-strip .sb-blk b { font-size: 10.5px; }
 .sn-total + .sn-total { margin-top: -8px; }
+
+/* poster-style panels (22 Dec) */
+.sv-ctl { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; max-width: 1100px; margin-bottom: 12px; }
+.made-up { color: var(--sc-no); text-decoration-color: var(--sc-no); text-underline-offset: 3px; font-weight: 600; }
+.sc-sec-h[id] { scroll-margin-top: 84px; }
+.pp-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.pp-card { display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+.pp-card h4 { margin: 0; font-size: 15px; }
+.pp-card svg { width: 100%; height: auto; display: block; font-family: var(--font); }
+.pp-card .dx-key { margin: 0; }
+.pp-claim { margin: auto 0 0; font-weight: 700; color: var(--sc-miss); text-align: center; }
+@media (max-width: 1000px) { .pp-row { grid-template-columns: 1fr; } }

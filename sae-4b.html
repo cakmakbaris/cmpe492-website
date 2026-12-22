@@ -6,12 +6,12 @@
 <title>Matryoshka SAE on 4B · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261209s1">
+<link rel="stylesheet" href="assets/style.css?v=20261222s">
 </head>
 <body data-page="sae-4b.html">
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
 <div class="tooltip" id="tooltip" role="tooltip"></div>
-<header class="topbar"><a class="brand" href="goal.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
+<header class="topbar"><a class="brand" href="goal.html"><span class="brand-mark"></span>Inside the Diagnosis</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
 <div class="layout">
 <aside class="toc" id="toc" aria-label="Sections"></aside>
 <main>
@@ -52,7 +52,6 @@
       <rect x="654" y="62" width="96" height="56" rx="10" class="svg-box"/>
       <text x="702" y="88" text-anchor="middle" class="svg-t">ĥ ≈ h</text><text x="702" y="106" text-anchor="middle" class="svg-s">reconstruction</text>
     </svg>
-    <p class="figcap"><b>Nested dictionary.</b> Each prefix is trained to reconstruct h by itself; only about 100 features are active per token.</p>
   </div>
 
   <h3>A cancer feature</h3>
@@ -60,7 +59,6 @@
   <div class="figure">
     <div class="controls"><div class="opt"><span>Patients</span><div id="f6324-ctl"></div></div><div class="opt"><span>Ratio</span><b id="f6324-ratio" style="font-size:18px"></b></div></div>
     <div id="f6324"></div>
-    <p class="figcap">Mean activation (×10⁻³), zeros included.</p>
   </div>
 
   <h3>Steering: pushing on a feature</h3>
@@ -76,11 +74,6 @@
     <tr><td>Two other cancer-labelled features</td><td>Any disease</td><td><span class="mark-bad">✕</span> Topic changed, but not to cancer</td></tr>
     <tr><td>A cancer feature at the last token only</td><td>A synthetic injury case</td><td><span class="mark-bad">✕</span> No change in the diagnosis</td></tr>
   </table>
-  <ul class="takeaways">
-    <li><strong>Some features steer reliably on toy prompts</strong>, which makes them candidates for the patient-level <a class="xref" href="next.html">steering proof of concept</a>.</li>
-    <li>Strong steering degrades the text, and a feature's description does not guarantee it will steer.</li>
-    <li>These indices belong to the 4B SAE only; on 9B we use a different SAE (see <a class="xref" href="sae.html">SAE</a>).</li>
-  </ul>
   <details class="limits"><summary>Limitations</summary><ul>
     <li>Feature descriptions come from an online catalogue and were not verified locally.</li>
     <li>Single prompts, a few strengths, greedy decoding: this shows the topic can be moved, not medical accuracy or selective control.</li>
@@ -89,6 +82,6 @@
 </main>
 </div>
 <footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/data.js?v=20261129c"></script><script src="assets/main.js?v=20261209s1"></script><script src="assets/widgets.js?v=20261209s1"></script>
+<script src="assets/data.js?v=20261129c"></script><script src="assets/main.js?v=20261222s"></script><script src="assets/widgets.js?v=20261222s"></script>
 </body>
 </html>

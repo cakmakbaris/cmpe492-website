@@ -6,18 +6,18 @@
 <title>Stepwise · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=20261209s1">
+<link rel="stylesheet" href="assets/style.css?v=20261222s">
 </head>
 <body data-page="structure-stepwise.html">
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
 <div class="tooltip" id="tooltip" role="tooltip"></div>
-<header class="topbar"><a class="brand" href="goal.html"><span class="brand-mark"></span>Inside a Diagnostic LLM</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
+<header class="topbar"><a class="brand" href="goal.html"><span class="brand-mark"></span>Inside the Diagnosis</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
 <div class="layout">
 <aside class="toc" id="toc" aria-label="Sections"></aside>
 <main>
 <section class="section story">
-  <div class="sec-head"><h2>Stepwise: ask, see, update</h2></div>
-  <p class="lead-p">The model starts from the presentation only. In each round it ranks its diagnoses and either requests up to <b>three tests</b> from the catalog of still-hidden tests, or gives a final diagnosis; Python returns the exact recorded results and the next round begins. There are at most <b>four rounds</b>. We ran this loop in <b>three variants</b> that differ only in what the model is shown about earlier rounds.</p>
+  <div class="sec-head"><h2>S · Stepwise: ask, see, update</h2></div>
+  <p class="lead-p">The model starts without any test result. In each round it ranks its diagnoses and asks for up to <b>three tests</b>, or gives its final diagnosis. There are at most <b>four rounds</b>.</p>
 
   <div class="figure">
     <svg class="agent" viewBox="0 0 760 290" role="img" aria-label="Stepwise: patient information goes into the Diagnosis model; the model and the test lookup exchange requests and results for up to four rounds; finally the model writes the output.">
@@ -40,23 +40,14 @@
       <path d="M345,114 L345,196" class="svg-line" marker-end="url(#ah-s)"/>
       <path d="M415,200 L415,118" class="svg-line" marker-end="url(#ah-s)"/>
       <line x1="470" y1="79" x2="570" y2="79" class="svg-line" marker-end="url(#ah-s)"/>
-      <g class="step-no"><circle cx="220" cy="79" r="12"/><text x="220" y="83" text-anchor="middle">1</text></g>
-      <g class="step-no"><circle cx="345" cy="157" r="12"/><text x="345" y="161" text-anchor="middle">2</text></g>
-      <g class="step-no"><circle cx="415" cy="157" r="12"/><text x="415" y="161" text-anchor="middle">3</text></g>
-      <g class="step-no"><circle cx="548" cy="79" r="12"/><text x="548" y="83" text-anchor="middle">4</text></g>
-      <text x="335" y="176" text-anchor="end" class="svg-s">request ≤ 3 tests</text>
+      <text x="335" y="176" text-anchor="end" class="svg-s">≤ 3 tests</text>
       <text x="425" y="176" class="svg-s">exact results</text>
     </svg>
-    <ol class="arrow-legend">
-      <li><b>Start.</b> Round 1 contains the presentation and the catalog of available test names, but no results.</li>
-      <li><b>Request.</b> The model ranks its diagnoses and sets <code>action: request_tests</code> with one to three test IDs, each with a reason. Python checks that every ID is in the current catalog.</li>
-      <li><b>Results back.</b> Python looks up the exact recorded value of each requested test, and the revealed tests leave the catalog. What else the next round shows about earlier rounds depends on the variant (below). Steps 2 and 3 repeat.</li>
-      <li><b>Finish.</b> When the model sets <code>action: final_diagnosis</code> (no requests), its first diagnosis is the final answer. If the model still asks for tests in round 4, the run stops at the round limit and the ranking from round 4 is scored.</li>
-    </ol>
+
   </div>
 
   <h3>Three ways to remember earlier rounds</h3>
-  <p>When round 2 starts, what does the model know about round 1? It always gets the new results. The variants differ in whether, and how, it also sees <b>its own earlier answer</b>: the diagnoses it ranked, why, and which tests it asked for.</p>
+  <p>We ran three variants. The poster and all steering experiments use <b>results + conversation</b>.</p>
   <div id="sw-page">
     <div class="sw-pick"><div id="sw-var" aria-label="Stepwise variant"></div></div>
     <div class="sw-card">
@@ -64,7 +55,6 @@
       <p id="sw-var-lead"></p>
       <div class="sw-blocks-h">What the model reads at the start of round 2</div>
       <div class="sw-blocks" id="sw-var-blocks"></div>
-      <p class="sw-why" id="sw-var-why"></p>
     </div>
 
     <div class="pr-table-wrap">
@@ -80,10 +70,8 @@
         </tbody>
       </table>
     </div>
-    <p class="figcap">Accuracy on the patients with an output (674, 675 and 675 of 679; the others produced no valid answer: 5, 4 and 4). Scored with the <a class="xref" href="results.html">four-category rubric</a>, where all five setups are compared.</p>
 
     <div class="io-head"><h4>Prompt → input → output, round by round</h4><span class="synth">Synthetic case · invented for illustration, not a real patient</span></div>
-    <p>The same invented patient in the selected variant. The model's answers are kept the same in all three so that only the input changes. The two variants that see their earlier answers are asked to say how the newest results changed the ranking, so that sentence is added for them.</p>
     <details class="prompt"><summary>Full system prompt of <span id="sw-prompt-name"></span> (the real one, unchanged; identical in every round)</summary>
 <pre class="code" id="sw-prompt"></pre>
     </details>
@@ -94,11 +82,8 @@
         <div class="io-col"><h5>Model answers · JSON</h5><pre class="code tall" data-slot="out"></pre></div>
       </div>
       <div class="walk-after" data-slot="after"></div>
-      <p class="figcap">Messages are shown with line breaks for reading; the model receives the JSON on one line. Results that are new in this round are highlighted.</p>
     </div>
   </div>
-  
-  <p class="figcap" style="margin-top:22px">Part of LLM structure. The other setup: <a class="xref" href="structure-baseline.html">All tests at once</a>.</p>
   <div class="addl">
     <h3 id="addl">Additional information</h3>
     <details><summary>Setting details</summary><div>
@@ -117,6 +102,6 @@
 </main>
 </div>
 <footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/data.js?v=20261207b"></script><script src="assets/main.js?v=20261209s1"></script><script src="assets/story.js?v=20261209s1"></script><script src="assets/widgets.js?v=20261209s1"></script><script src="assets/stepwise.js?v=20261207b"></script>
+<script src="assets/data.js?v=20261207b"></script><script src="assets/main.js?v=20261222s"></script><script src="assets/story.js?v=20261222s"></script><script src="assets/widgets.js?v=20261222s"></script><script src="assets/stepwise.js?v=20261222s"></script>
 </body>
 </html>

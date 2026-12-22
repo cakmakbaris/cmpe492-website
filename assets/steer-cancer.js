@@ -94,10 +94,10 @@
       <div class="sc-gh">Model's first answer: cancer<small>without any push</small></div>
       <div class="sc-gr">True diagnosis is cancer<small>33 patients</small></div>
       <div class="sc-gc miss"><div class="sc-gc-t">Missed Group · 14</div><div class="sc-gc-s">Has cancer, but the model did not name it first.</div>${dots(14, "", "Missed Group: one patient")}<div class="sc-verdict-tag good">✓ a cancer answer is right here</div></div>
-      <div class="sc-gc faded"><div class="sc-gc-n">19</div><div class="sc-gc-s">Already says cancer, and is right. Not pushed.</div>${dots(19, "faded")}</div>
+      <div class="sc-gc faded"><div class="sc-gc-n">19</div><div class="sc-gc-s">Already says cancer, and is right. Used for the negative direction.</div>${dots(19, "faded")}</div>
       <div class="sc-gr">True diagnosis is not cancer<small>638 patients</small></div>
       <div class="sc-gc unrel"><div class="sc-gc-t">Unrelated Group · 15 of 614</div><div class="sc-gc-s">No cancer and nothing in the record that points to it. Drawn at random.</div><div class="sc-sea">${sea}</div><div class="sc-verdict-tag bad">✗ a cancer answer is wrong here</div></div>
-      <div class="sc-gc faded"><div class="sc-gc-n">24</div><div class="sc-gc-s">Says cancer, but it is wrong. Not pushed.</div>${dots(24, "faded")}</div>`;
+      <div class="sc-gc faded"><div class="sc-gc-n">24</div><div class="sc-gc-s">Says cancer, but it is wrong. Used for the negative direction.</div>${dots(24, "faded")}</div>`;
   })();
 
   const MISS = { name: "Missed Group", cls: "miss", right: true };

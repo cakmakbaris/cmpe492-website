@@ -22,40 +22,46 @@ function setDisabled(container, disabled) {
 
 /* ---------------- 02 · Accuracy bars ---------------- */
 const RUN_ORDER = ["all_tests", "thinking", "stepwise", "notes", "chat"];
+if (typeof RUNS !== "undefined") Object.entries({ all_tests: "A · All tests at once", thinking: "A + thinking", stepwise: "S · results only", notes: "S · results + notes", chat: "S · results + conversation" })
+  .forEach(([k, name]) => { if (RUNS[k]) RUNS[k].name = name; });   // A and S as on the poster
 // Same setups with the 88 patients labelled A (diagnosis cannot be known from the record,
 // failure-audit recheck of 9 Dec 2026) left out: [patients, Top-1 successes, Top-3 successes].
 const RUNS_NO_A = { all_tests: [583, 392, 495], thinking: [582, 371, 479], stepwise: [586, 340, 445], notes: [588, 372, 497], chat: [587, 369, 458] };
 (function () {
   const el = document.getElementById("acc-chart");
   if (!el) return;
-  const keys = RUN_ORDER, nk = keys.length;
-  const x0 = 250, pw = 230, gap = 64, bh = 18, inner = 4, row = 2 * bh + inner + 18, top = 44, W = x0 + 2 * pw + gap + 60;
-  let s = `<svg viewBox="0 0 ${W} ${top + row * nk + 20}" role="img" aria-label="Top-1 and Top-3 success for the five setups, with and without the A patients">`;
-  [["Top-1 success", 1, x0], ["Top-3 success", 2, x0 + pw + gap]].forEach(([title, k, px]) => {
-    s += `<text x="${px}" y="22" class="svg-t">${title}</text>`;
-    [0, 25, 50, 75, 100].forEach(t => {
-      const x = px + pw * t / 100;
-      s += `<line x1="${x}" y1="${top - 6}" x2="${x}" y2="${top + row * nk - 12}" class="svg-grid"/><text x="${x}" y="${top + row * nk + 6}" text-anchor="middle" class="svg-s">${t}${t === 100 ? "%" : ""}</text>`;
-    });
-    keys.forEach((key, i) => {
-      const run = RUNS[key], y = top + i * row;
-      const full = [run.n, k === 1 ? run.top1 : run.top3], noA = [RUNS_NO_A[key][0], RUNS_NO_A[key][k]];
-      [[full, y, 1, "all patients"], [noA, y + bh + inner, 0.45, "without A patients"]].forEach(([[n, c], yy, op, lab]) => {
-        const v = 100 * c / n;
-        s += `<rect x="${px}" y="${yy}" width="${pw * v / 100}" height="${bh}" rx="4" style="fill:${run.color};fill-opacity:${op}" data-tip="${run.name} · ${title}, ${lab}: ${fmt(v)}% (${c} of ${n})"/>`;
-        s += `<text x="${px + pw * v / 100 + 6}" y="${yy + 13}" class="svg-val">${fmt(v)}</text>`;
+  // the poster shows the two agents used in the steering experiments; the other three setups are one click away
+  const SETS = { poster: ["all_tests", "chat"], all: RUN_ORDER };
+  let set = "poster";
+  function draw() {
+    const keys = SETS[set], nk = keys.length, name = k => set === "poster" && k === "chat" ? "S · Stepwise" : RUNS[k].name;
+    const x0 = 210, pw = 250, gap = 64, bh = 20, inner = 4, row = 2 * bh + inner + 20, top = 44, W = x0 + 2 * pw + gap + 60;
+    let s = `<svg viewBox="0 0 ${W} ${top + row * nk + 20}" role="img" aria-label="Top-1 and Top-3 success by setup, for all patients and filtered">`;
+    [["Top-1", 1, x0], ["Top-3", 2, x0 + pw + gap]].forEach(([title, k, px]) => {
+      s += `<text x="${px}" y="22" class="svg-t">${title}</text>`;
+      [0, 25, 50, 75, 100].forEach(t => {
+        const x = px + pw * t / 100;
+        s += `<line x1="${x}" y1="${top - 6}" x2="${x}" y2="${top + row * nk - 12}" class="svg-grid"/><text x="${x}" y="${top + row * nk + 6}" text-anchor="middle" class="svg-s">${t}${t === 100 ? "%" : ""}</text>`;
+      });
+      keys.forEach((key, i) => {
+        const run = RUNS[key], y = top + i * row;
+        const full = [run.n, k === 1 ? run.top1 : run.top3], noA = [RUNS_NO_A[key][0], RUNS_NO_A[key][k]];
+        [[full, y, 1, "all patients"], [noA, y + bh + inner, 0.45, "filtered"]].forEach(([[n, c], yy, op, lab]) => {
+          const v = 100 * c / n;
+          s += `<rect x="${px}" y="${yy}" width="${pw * v / 100}" height="${bh}" rx="4" style="fill:${run.color};fill-opacity:${op}" data-tip="${name(key)} · ${title}, ${lab}: ${fmt(v)}% (${c} of ${n})"/>`;
+          s += `<text x="${px + pw * v / 100 + 6}" y="${yy + 15}" class="svg-val">${fmt(v)}</text>`;
+        });
       });
     });
-  });
-  keys.forEach((key, i) => {
-    const y = top + i * row;
-    s += `<text x="${x0 - 12}" y="${y + 13}" text-anchor="end" class="svg-lbl">${RUNS[key].name}</text>`;
-    s += `<text x="${x0 - 12}" y="${y + bh + inner + 13}" text-anchor="end" class="svg-s">without A patients</text>`;
-  });
-  el.innerHTML = s + "</svg>";
-  const note = document.getElementById("acc-note");
-  if (note) note.innerHTML = "Patients without any valid output, left out of the accuracy: " +
-    keys.map(k => `${RUNS[k].name} ${RUNS[k].no_output}`).join(", ") + " (of 679).";
+    keys.forEach((key, i) => {
+      const y = top + i * row;
+      s += `<text x="${x0 - 12}" y="${y + 15}" text-anchor="end" class="svg-lbl">${name(key)}</text>`;
+      s += `<text x="${x0 - 12}" y="${y + bh + inner + 15}" text-anchor="end" class="svg-s">filtered</text>`;
+    });
+    el.innerHTML = s + "</svg>";
+  }
+  segmented(document.getElementById("acc-ctl"), [{ v: "poster", label: "A and S" }, { v: "all", label: "All five setups" }], set, v => { set = v; draw(); });
+  draw();
 })();
 
 /* ---------------- 02 · Rubric distribution ---------------- */
@@ -64,7 +70,7 @@ const RUNS_NO_A = { all_tests: [583, 392, 495], thinking: [582, 371, 479], stepw
   if (!el) return;
   const ctl = document.getElementById("dist-ctl");
   let mode = "top1_dist";
-  segmented(ctl, [{ v: "top1_dist", label: "First hypothesis" }, { v: "best3_dist", label: "Best of top 3" }], mode, v => { mode = v; draw(); });
+  segmented(ctl, [{ v: "top1_dist", label: "First" }, { v: "best3_dist", label: "Best of top 3" }], mode, v => { mode = v; draw(); });
   function draw() {
     const keys = RUN_ORDER;
     const x0 = 250, w = 520, top = 10, row = 42;
@@ -92,7 +98,7 @@ const RUNS_NO_A = { all_tests: [583, 392, 495], thinking: [582, 371, 479], stepw
   const selA = root.querySelector("[data-sel=a]"), selB = root.querySelector("[data-sel=b]");
   const opts = RUN_ORDER.map(k => `<option value="${k}">${RUNS[k].name}</option>`).join("");
   selA.innerHTML = opts; selB.innerHTML = opts;
-  selA.value = "all_tests"; selB.value = "thinking";
+  selA.value = "all_tests"; selB.value = "chat";
   let level = "top1";
   segmented(root.querySelector("[data-ctl=level]"), [{ v: "top1", label: "Top-1" }, { v: "top3", label: "Top-3" }], level, v => { level = v; draw(); });
   selA.onchange = selB.onchange = draw;
