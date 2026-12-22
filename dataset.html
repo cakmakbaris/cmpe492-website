@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dataset · CMPE492</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=20261222w">
+</head>
+<body data-page="dataset.html" data-no-subnav>
+<div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+<div class="tooltip" id="tooltip" role="tooltip"></div>
+<header class="topbar"><a class="brand" href="goal.html"><span class="brand-mark"></span>Inside the Diagnosis</a><button class="theme-toggle" id="theme-toggle" type="button">◐ Theme</button></header>
+<div class="layout">
+<aside class="toc" id="toc" aria-label="Sections"></aside>
+<main>
+<section class="section story">
+  <div class="sec-head"><h2>Dataset: DiagBench</h2></div>
+  <p class="lead-p"><b>DiagBench</b> is a benchmark for step-by-step diagnosis, built from real, deidentified hospital admissions. Each case is one patient with one reference diagnosis.</p>
+
+  <h3>What one case holds</h3>
+  <div class="figure">
+    <svg viewBox="0 0 912 186" role="img" aria-label="One DiagBench case: presentation, test list and recorded results can be seen by the model; the reference diagnosis is used only for scoring.">
+      <rect x="8" y="34" width="668" height="144" rx="18" class="svg-box-dash"/>
+      <text x="342" y="22" text-anchor="middle" class="svg-lbl">the model can see</text>
+      <text x="798" y="22" text-anchor="middle" class="svg-lbl">only for scoring</text>
+      <rect x="24" y="58" width="200" height="104" rx="12" class="svg-box"/>
+      <text x="124" y="92" text-anchor="middle" class="svg-t">Presentation</text>
+      <text x="124" y="118" text-anchor="middle" class="svg-s">age, sex, complaint,</text>
+      <text x="124" y="138" text-anchor="middle" class="svg-s">medical history</text>
+      <rect x="242" y="58" width="200" height="104" rx="12" class="svg-box"/>
+      <text x="342" y="92" text-anchor="middle" class="svg-t">Test list</text>
+      <text x="342" y="118" text-anchor="middle" class="svg-s">names of the tests</text>
+      <text x="342" y="138" text-anchor="middle" class="svg-s">recorded for the patient</text>
+      <rect x="460" y="58" width="200" height="104" rx="12" class="svg-box"/>
+      <text x="560" y="92" text-anchor="middle" class="svg-t">Test results</text>
+      <text x="560" y="118" text-anchor="middle" class="svg-s">about 28 per case,</text>
+      <text x="560" y="138" text-anchor="middle" class="svg-s">as text</text>
+      <rect x="698" y="58" width="200" height="104" rx="12" class="svg-box-hl"/>
+      <text x="798" y="92" text-anchor="middle" class="svg-t">Reference diagnosis</text>
+      <text x="798" y="118" text-anchor="middle" class="svg-s">never shown</text>
+      <text x="798" y="138" text-anchor="middle" class="svg-s">to the model</text>
+    </svg>
+  </div>
+
+  <h3>Cases we use</h3>
+  <p>We leave out cases whose presentation already gives the diagnosis or that have no test results. <b>Filtered</b> results also leave out 88 cases whose reference diagnosis cannot be reached from the record.</p>
+  <div class="figure">
+    <svg viewBox="0 0 912 146" role="img" aria-label="750 cases in DiagBench, 679 used, 591 after filtering">
+      <text x="300" y="29" text-anchor="end" class="svg-lbl">DiagBench</text>
+      <rect x="312" y="8" width="480" height="30" rx="4" style="fill:var(--m-at);fill-opacity:0.35"/>
+      <text x="802" y="29" class="svg-val">750</text>
+      <text x="300" y="77" text-anchor="end" class="svg-lbl">used in this project</text>
+      <rect x="312" y="56" width="435" height="30" rx="4" style="fill:var(--m-at);fill-opacity:1"/>
+      <text x="757" y="77" class="svg-val">679</text>
+      <text x="300" y="125" text-anchor="end" class="svg-lbl">filtered</text>
+      <rect x="312" y="104" width="378" height="30" rx="4" style="fill:var(--m-at);fill-opacity:0.6"/>
+      <text x="700" y="125" class="svg-val">591</text>
+    </svg>
+  </div>
+</section>
+</main>
+</div>
+<footer>CMPE492 · Aggregate results only. Data: DiagBench, used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
+<script src="assets/main.js?v=20261222x"></script><script src="assets/story.js?v=20261222s"></script>
+</body>
+</html>

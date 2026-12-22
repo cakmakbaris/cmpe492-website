@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rubric and accuracy · CMPE492</title>
+<title>Results: A against S · CMPE492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css?v=20261222w">
@@ -16,7 +16,7 @@
 <aside class="toc" id="toc" aria-label="Sections"></aside>
 <main>
 <section class="section story">
-  <div class="sec-head"><h2>Diagnostic accuracy</h2></div>
+  <div class="sec-head"><h2>Results: A against S</h2></div>
 
   <h3 id="rubric">Scoring rubric</h3>
   <p>Each of the first three diagnoses is compared with the reference. Example reference: <i>community-acquired pneumonia</i>.</p>
@@ -30,11 +30,8 @@
   <p style="margin-top:14px"><b>Top-1</b>: the first diagnosis succeeds. <b>Top-3</b>: any of the first three does.</p>
 
   <h3 id="accuracy">Accuracy</h3>
-  <p>In 88 of the 679 patients the reference diagnosis cannot be reached from the record; the <b>filtered</b> bars leave them out.</p>
-  <div class="figure">
-    <div class="controls"><div class="opt"><span>Show</span><div id="acc-ctl"></div></div></div>
-    <div id="acc-chart"></div>
-  </div>
+  <p><b>A</b> sees all tests at once; <b>S</b> is the stepwise agent with <b>results + conversation</b>. In 88 of the 679 patients the reference diagnosis cannot be reached from the record; the light <b>filtered</b> tops show the accuracy without them.</p>
+  <div class="figure"><div id="acc-chart"></div></div>
 
   <h3>What the failures look like</h3>
   <div class="figure">
@@ -57,6 +54,7 @@
 
   <div class="addl">
     <h3 id="addl">Additional information</h3>
+    <details><summary>Accuracy of all five setups</summary><div><div id="acc-all"></div></div></details>
     <details><summary>Limitations</summary><div><ul>
     <li>Accuracy is on patients with an output (670 to 675 of 679; 582 to 588 when filtered). The 88 filtered patients were picked from the failures of A, so the gain is largest for A by construction.</li>
     <li>Labels come from one AI-assisted labeller looking at names only; borderline calls exist and were not adjudicated.</li>
@@ -68,7 +66,7 @@
 </section>
 </main>
 </div>
-<footer>CMPE492 · Aggregate results only. Data: DiagBench (MIMIC-IV), used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
-<script src="assets/data.js?v=20261207b"></script><script src="assets/main.js?v=20261222t"></script><script src="assets/story.js?v=20261222s"></script><script src="assets/widgets.js?v=20261222t"></script>
+<footer>CMPE492 · Aggregate results only. Data: DiagBench, used under its data-use agreement; no records, identifiers or patient text are published here.</footer>
+<script src="assets/data.js?v=20261207b"></script><script src="assets/main.js?v=20261222x"></script><script src="assets/story.js?v=20261222s"></script><script src="assets/widgets.js?v=20261222x"></script>
 </body>
 </html>
