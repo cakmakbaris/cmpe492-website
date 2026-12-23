@@ -375,12 +375,12 @@
     $("sum-table").innerHTML = `<table><thead><tr><th></th><th colspan="2" style="color:${G}">Patients we try to help</th><th colspan="2" style="color:var(--soft)">Patients who should not change</th></tr><tr><th>Experiment</th><th>Key findings used</th><th>Made-up findings</th><th>Key findings used</th><th>Made-up findings</th></tr></thead><tbody>${R.map(q => `<tr><td><b>${q[0]}</b><small>${q[1]}</small></td>${td(q[4][2], q[5][2], 1)}${td(q[4][3], q[5][3], -1)}${td(q[8][2], q[9][2], 1)}${td(q[8][3], q[9][3], -1)}</tr>`).join("")}</tbody></table>`;
   })();
 
-  /* ================================================== the author's photo ends where the text ends, always 4 : 5 */
+  /* ================================================== the author's photo ends where the text ends, always 3 : 4 */
   (function () {
     const n = document.querySelector(".note"), tx = n.lastElementChild, fit = () => {
       if (innerWidth <= 900) return n.style.removeProperty("--pw");
       let a = 160, b = n.clientWidth * .55;
-      for (let i = 0; i < 12; i++) { const w = (a + b) / 2; n.style.setProperty("--pw", w + "px"); if (tx.offsetHeight > w * 1.25) a = w; else b = w; }
+      for (let i = 0; i < 12; i++) { const w = (a + b) / 2; n.style.setProperty("--pw", w + "px"); if (tx.offsetHeight > w * 4 / 3) a = w; else b = w; }
       n.style.setProperty("--pw", Math.round(b) + "px");
     };
     onWidth(n, fit); if (document.fonts) document.fonts.ready.then(fit);
