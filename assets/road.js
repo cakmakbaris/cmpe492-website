@@ -17,6 +17,19 @@
   // rebuild a widget without losing the keyboard focus
   const keep = (box, draw) => { const a = document.activeElement, k = box.contains(a) && a.dataset.f; draw(); if (k) { const n = box.querySelector(`[data-f="${k}"]`); if (n) n.focus({ preventScroll: true }); } };
 
+  // phones: 32 layers as a strip, ten in view. It starts at 10-19 and slides by itself when the chosen layer is outside
+  function reel(host) {
+    host.innerHTML = `<div class="rs"><div class="ri"></div>${[0, 10, 20, 22].map(f => `<i style="left:${f * 10}%"></i>`).join("")}</div><div class="rg">${[[0, "0–9"], [10, "10–19"], [20, "20–29"], [22, "22–31"]].map(([f, n]) => `<button type="button" data-fr="${f}" aria-label="Layers ${n}">${n}</button>`).join("")}</div>`;
+    const sc = host.querySelector(".rs"), ri = host.querySelector(".ri"), bs = [...host.querySelectorAll("[data-fr]")]; let first = 10, w = 0;
+    const paint = () => { const k = first <= 5 ? 0 : first <= 15 ? 1 : first < 21.5 ? 2 : 3; bs.forEach((b, i) => b.setAttribute("aria-pressed", i === k)); };
+    const go = (f, soft) => { const left = f / 10 * sc.clientWidth; sc.scrollTo({ left, behavior: soft && !still.matches ? "smooth" : "instant" }); };
+    sc.addEventListener("scroll", () => { if (!w || sc.clientWidth !== w) return; first = sc.scrollLeft / w * 10; paint(); }, { passive: true });
+    new ResizeObserver(() => { const n = sc.clientWidth; if (n && n !== w) { const f = first; w = 0; go(f); w = n; first = f; paint(); } }).observe(sc);
+    host.addEventListener("click", e => { const b = e.target.closest("[data-fr]"); if (b) go(+b.dataset.fr, true); });
+    paint();
+    return { width: () => sc.clientWidth, show: html => { ri.innerHTML = html; }, see: L => { if (L < first - .4 || L > first + 9.4) go(L >= 30 ? 22 : Math.floor(L / 10) * 10, true); } };
+  }
+
   /* ================================================== the walk */
   (function () {
     const walk = $("walk"), svg = $("road"), bot = $("bot"), nav = $("nav"), steps = [...document.querySelectorAll(".step")];
@@ -247,8 +260,8 @@
     const ORD = { cause: ["CAN", "INF", "VAS", "STR", "TRA", "MET", "FUN", "INFL", "OTH"], system: ["GI", "NEU", "CV", "MSK", "REN", "RES", "SKN", "END", "HEM", "OBG", "PSY", "SYS", "OTH"] };
     const st = { axis: "cause", run: "baseline", cat: "CAN", layer: 15, pos: "input_mean" };
     const rec = (run, cat) => D.find(r => r.run === run && r.axis === st.axis && r.category === cat), p1 = v => (100 * v).toFixed(1);
-    box.innerHTML = views([["t", "All probes"], ["l", "Every layer"], ["d", "Numbers"]], "t") + `<div class="ctl" data-r="c" data-p="t"></div><div class="card heat" data-r="t" data-p="t"></div><div class="card plot" data-r="l" data-p="l" style="margin-top:16px"></div><div class="pr-d" data-r="d" data-p="d"></div>`;
-    viewBox(box, "t");
+    box.innerHTML = `<div class="ctl" data-r="c"></div><div class="card heat" data-r="t"></div><div class="card plot" data-r="l" style="margin-top:16px"></div><div class="pr-d" data-r="d"></div>`;
+    let rl = null;
     const part = k => box.querySelector(`[data-r=${k}]`);
     function table() {
       part("c").innerHTML = seg("axis", "Group the diagnoses by", [["cause", "Cause"], ["system", "Organ system"]], st.axis);
@@ -258,7 +271,22 @@
         const i = r.layers.indexOf(st.layer), a = r[st.pos].accuracy[i], g = a - r.keywords.accuracy, lv = Math.max(.08, Math.min(1, (a - .5) / .42)), on = run === st.run && c === st.cat;
         return `<td class="h"><button type="button" class="${lv > .88 ? "dk" : ""}" style="--l:${lv.toFixed(2)}" data-run="${run}" data-cat="${c}" data-f="h-${run}-${c}" aria-pressed="${on}" aria-label="${NAME[c]}, ${RUN[run]}: ${p1(a)}%, ${p1(g)} points against words"><b>${p1(a)}%</b><small>${g >= 0 ? "+" : "−"}${p1(Math.abs(g))}</small></button></td>`; }).join("")}</tr>`).join("")}</tbody></table>`;
     }
+    // the same curve on a phone: the axis stays, the layers slide
+    function slide() {
+      const r = rec(st.run, st.cat), el = part("l"), Ls = r.layers, A = r[st.pos].accuracy, kw = r.keywords.accuracy, best = A.indexOf(Math.max(...A)), i = Ls.indexOf(st.layer);
+      if (!rl) { el.innerHTML = `<div data-r="lh"></div><div class="rx"><svg data-r="la" width="38" height="236" aria-hidden="true"></svg><div class="rl"></div></div>`; rl = reel(el.querySelector(".rl")); }
+      part("lh").innerHTML = `<p class="ttl">${NAME[st.cat]}, ${RUN[st.run]}</p><div class="hd"><button type="button" data-go="-1" data-f="g-1" aria-label="Previous layer">‹</button><b>Layer ${st.layer}<span class="ac">${p1(A[i])}%</span></b><button type="button" data-go="1" data-f="g1" aria-label="Next layer">›</button></div><div class="leg"><span><i class="ln" style="background:${G}"></i>Probe (best: ${p1(A[best])}% at layer ${Ls[best]})</span><span><i class="ln" style="background:${ACC}"></i>Words ${p1(kw)}%</span><span><i class="ln" style="background:var(--soft)"></i>Chance 50%</span></div>`;
+      const F = rl.width() || 280, cw = F / 10, W = cw * 32, H = 236, t = 28, b = 42, lo = .45, hi = Math.min(1, Math.ceil((Math.max(...A, kw) + .03) * 20) / 20), x = L => cw * (L + .5), y = v => t + (hi - v) / (hi - lo) * (H - t - b);
+      const lf = st.layer % 10 === 0 || st.layer === 22, rt = st.layer % 10 === 9 || st.layer === 31; // the label stays inside its frame
+      let ax = "", s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="group" aria-label="Probe accuracy at every layer">`;
+      for (let v = .5; v <= hi + 1e-9; v += .1) { s += `<line class="gr" x1="0" x2="${W}" y1="${y(v)}" y2="${y(v)}"/>`; ax += `<text class="ax" x="32" y="${y(v) + 5}" text-anchor="end">${Math.round(v * 100)}%</text>`; }
+      s += `<rect x="${x(st.layer) - cw / 2 + 1}" y="4" width="${cw - 2}" height="${H - 24}" rx="9" style="fill:var(--acc-p)"/><line x1="0" x2="${W}" y1="${y(kw)}" y2="${y(kw)}" style="stroke:var(--acc)" stroke-width="2.500" stroke-dasharray="7 6"/><line x1="0" x2="${W}" y1="${y(.5)}" y2="${y(.5)}" style="stroke:var(--soft)" stroke-width="2" stroke-dasharray="2 5"/><polyline points="${Ls.map((L, k) => `${x(L)},${y(A[k])}`)}" fill="none" style="stroke:${G}" stroke-width="3" stroke-linejoin="round"/>`;
+      Ls.forEach((L, k) => { const on = L === st.layer; s += `<circle cx="${x(L)}" cy="${y(A[k])}" r="${on ? 9 : 6.5}" style="fill:${on ? ACC : G};stroke:var(--card)" stroke-width="2.200"/><text class="${on ? "lb" : "ax"}" x="${x(L)}" y="${H - 26}" text-anchor="middle">${L}</text><rect class="hot" x="${x(L) - cw / 2}" y="0" width="${cw}" height="${H}" fill="transparent" data-layer="${L}" data-f="n-${L}" tabindex="${on ? 0 : -1}" role="button" aria-label="Layer ${L}: ${p1(A[k])}%"/>`; });
+      rl.show(s + `<text class="vl" x="${x(st.layer) + (lf ? -cw / 2 + 2 : rt ? cw / 2 - 2 : 0)}" y="${y(A[i]) - 16}" text-anchor="${lf ? "start" : rt ? "end" : "middle"}" style="fill:var(--acc-d)">${p1(A[i])}%</text></svg>`); part("la").innerHTML = ax; rl.see(st.layer);
+    }
     function curve() {
+      if (PH.matches) return slide();
+      rl = null;
       const r = rec(st.run, st.cat), el = part("l"), W = Math.max(270, el.clientWidth - (el.clientWidth < 500 ? 32 : 48)), sm = W < 560, H = PH.matches ? 240 : sm ? 270 : 330, l = 42, rt = 10, t = 14, b = 44, Ls = r.layers, A = r[st.pos].accuracy, kw = r.keywords.accuracy;
       const lo = .45, hi = Math.min(1, Math.ceil((Math.max(...A, kw) + .03) * 20) / 20), x = L => l + L / 31 * (W - l - rt), y = v => t + (hi - v) / (hi - lo) * (H - t - b), best = A.indexOf(Math.max(...A));
       let s = `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Probe accuracy at every layer">`;
@@ -268,7 +296,8 @@
       s += `<line x1="${l}" x2="${W - rt}" y1="${y(kw)}" y2="${y(kw)}" style="stroke:var(--acc)" stroke-width="2.500" stroke-dasharray="7 6"/><line x1="${l}" x2="${W - rt}" y1="${y(.5)}" y2="${y(.5)}" style="stroke:var(--soft)" stroke-width="2" stroke-dasharray="2 5"/>`;
       s += `<line x1="${x(st.layer)}" x2="${x(st.layer)}" y1="${t}" y2="${H - b}" style="stroke:var(--sky)" stroke-width="${sm ? 9 : 20}" stroke-linecap="round"/><polyline points="${Ls.map((L, i) => `${x(L)},${y(A[i])}`)}" fill="none" style="stroke:${G}" stroke-width="3" stroke-linejoin="round"/>`;
       Ls.forEach((L, i) => { const on = L === st.layer; s += `<circle cx="${x(L)}" cy="${y(A[i])}" r="${on ? 8 : sm ? 3.6 : 5}" style="fill:${on ? ACC : "var(--card)"};stroke:${on ? "#fff" : G}" stroke-width="2.200"/><rect class="hot" x="${x(L) - (W - l) / 64}" y="${t}" width="${(W - l) / 32}" height="${H - t - b}" fill="transparent" data-layer="${L}" data-f="n-${L}" tabindex="${on ? 0 : -1}" role="button" aria-label="Layer ${L}: ${p1(A[i])}%" data-tip="Layer ${L}: ${p1(A[i])}%"/>`; });
-      el.innerHTML = `<p class="ttl">${NAME[st.cat]}, ${RUN[st.run]}: every layer</p><div class="hd"><button type="button" data-go="-1" data-f="g-1" aria-label="Previous layer">‹</button><b>Layer ${st.layer}</b><button type="button" data-go="1" data-f="g1" aria-label="Next layer">›</button></div><div class="leg"><span><i class="ln" style="background:${G}"></i>Probe (best: ${p1(A[best])}% at layer ${Ls[best]})</span><span><i class="ln" style="background:${ACC}"></i>Words ${p1(kw)}%</span><span><i class="ln" style="background:var(--soft)"></i>Chance 50%</span></div>${s}</svg>`;
+      { const v = A[Ls.indexOf(st.layer)]; s += `<text class="vl" x="${Math.max(l + 22, Math.min(W - 24, x(st.layer)))}" y="${y(v) - 15}" text-anchor="middle" style="fill:var(--acc-d);pointer-events:none">${p1(v)}%</text>`; }
+      el.innerHTML = `<p class="ttl">${NAME[st.cat]}, ${RUN[st.run]}: every layer</p><div class="hd"><button type="button" data-go="-1" data-f="g-1" aria-label="Previous layer">‹</button><b>Layer ${st.layer}<span class="ac">${p1(A[Ls.indexOf(st.layer)])}%</span></b><button type="button" data-go="1" data-f="g1" aria-label="Next layer">›</button></div><div class="leg"><span><i class="ln" style="background:${G}"></i>Probe (best: ${p1(A[best])}% at layer ${Ls[best]})</span><span><i class="ln" style="background:${ACC}"></i>Words ${p1(kw)}%</span><span><i class="ln" style="background:var(--soft)"></i>Chance 50%</span></div>${s}</svg>`;
     }
     function detail() {
       const r = rec(st.run, st.cat), i = r.layers.indexOf(st.layer), p = r[st.pos], [tp, fp, fn, tn] = p.confusion[i], c = NAME[st.cat].toLowerCase(), k = r.keywords;
@@ -279,7 +308,7 @@
     const all = () => keep(box, () => { table(); curve(); detail(); });
     box.addEventListener("click", e => {
       const h = e.target.closest("[data-cat]"), n = e.target.closest("[data-layer]"), a = e.target.closest("[data-ctl=axis] button");
-      if (h) { st.cat = h.dataset.cat; st.run = h.dataset.run; all(); view(box, "l"); }
+      if (h) { st.cat = h.dataset.cat; st.run = h.dataset.run; all(); if (PH.matches) { const pg = box.closest(".pg"); pg.scrollTo({ top: pg.scrollTop + part("l").getBoundingClientRect().top - pg.getBoundingClientRect().top - 12, behavior: still.matches ? "instant" : "smooth" }); } }
       else if (n) { st.layer = +n.dataset.layer; all(); }
       else if (e.target.closest("[data-go]")) { st.layer = Math.max(0, Math.min(31, st.layer + +e.target.closest("[data-go]").dataset.go)); all(); }
       else if (a && a.dataset.v !== st.axis) { st.axis = a.dataset.v; st.cat = ORD[st.axis][0]; st.run = "baseline"; all(); }
@@ -289,7 +318,7 @@
       const s = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (!s) return;
       e.preventDefault(); st.layer = Math.max(0, Math.min(31, st.layer + s)); all(); box.querySelector(`[data-f="n-${st.layer}"]`).focus({ preventScroll: true });
     });
-    table(); detail(); onWidth(part("l"), curve);
+    table(); detail(); onWidth(part("l"), curve); PH.addEventListener("change", curve);
   })();
   $("quiz").addEventListener("click", e => {
     const b = e.target.closest("[data-a]"); if (!b) return;
@@ -362,8 +391,8 @@
   const TRY = `<div class="try"><svg width="46" height="46" viewBox="0 0 46 46" fill="none" stroke="#A44A28" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 40V6M10 19L23 6l13 13"/></svg><div><h4>Try it yourself!</h4><p><span class="w">Click</span><span class="m">Tap</span> any point in the plot to see one patient of that group, before and after the push.</p></div></div>`;
   function lab(box, X, st) {
     const TWO = Object.keys(X).length;
-    box.innerHTML = `<div class="tabs" style="${TWO === 2 ? "--k:2" : "--k:4"}" data-r="tabs"></div><p class="ldesc" data-r="desc"></p><div class="ctl" data-r="ctl"></div><div class="card strip" data-r="strip"></div><div class="grp" data-r="gd"></div>${views([["plot", "Right diagnosis"], ["table", "Findings"]], "plot")}<div class="lgrid"><div class="card pl" data-p="plot"><p class="ttl">Right diagnosis named first</p><p class="m hint">Tap a point to see one patient</p><div data-r="plot"></div></div><div class="card tbl" data-r="table" data-p="table"></div></div>${TWO > 1 ? TRY : TRY.replace("one patient of that group, before and after the push", "how the answer for one patient changes with that feature")}<div class="exb" data-r="ex" aria-live="polite"></div>`;
-    viewBox(box, "plot");
+    box.innerHTML = `<div class="tabs" style="${TWO === 2 ? "--k:2" : "--k:4"}" data-r="tabs"></div><p class="ldesc" data-r="desc"></p><div class="ctl" data-r="ctl"></div><div class="card strip" data-r="strip"></div><div class="grp" data-r="gd"></div><div class="lgrid"><div class="card pl"><p class="ttl">Right diagnosis named first</p><p class="m hint">Tap a point to see one patient</p><div data-r="plot"></div></div><div class="card tbl" data-r="table"></div></div>${TWO > 1 ? TRY : TRY.replace("one patient of that group, before and after the push", "how the answer for one patient changes with that feature")}<p class="m defs"><b>Key findings</b>: facts in the record that point to the right diagnosis. <b>Made-up findings</b>: facts in the answer that are not in the record. All answers were graded without knowing which push produced them.</p><div class="exb" data-r="ex" aria-live="polite"></div>`;
+    let rl = null;
     const part = k => box.querySelector(`[data-r=${k}]`);
     const e = () => X[st.e], ids = () => Object.keys(e().g), get = k => e().g[k].get(st.s, st.L), doses = () => Object.keys(e().dose).filter(d => ids().some(k => get(k)[d])), col = i => i ? GREY : G;
     function fix() {
@@ -381,10 +410,16 @@
     function table() {
       const d = ["none", ...doses()];
       part("table").innerHTML = `<table><thead><tr><th>Findings</th>${d.map(k => `<th>${name(k)}</th>`).join("")}</tr></thead>${ids().map((k, i) => { const q = e().g[k], T = get(k);
-        return `<tbody><tr class="gh"><th colspan="${d.length + 1}" style="color:${i ? "var(--soft)" : G}">${q.name}${q.key ? ` · ${q.key} key findings` : ""}</th></tr>${[["Key findings used", 2, 1], ["Made-up findings", 3, -1]].map(([n, c, up]) => `<tr><td>${n}</td>${d.map(x => { if (!T[x]) return "<td>–</td>"; const v = T[x][c], f = v - T.none[c]; return `<td class="${k === st.g && x === st.d ? "sel" : ""}">${v}${x === "none" ? "" : `<small class="${!f ? "eq" : f * up > 0 ? "up" : "dn"}">${f ? (f > 0 ? "▲" : "▼") + Math.abs(f) : "same"}</small>`}</td>`; }).join("")}</tr>`).join("")}</tbody>`; }).join("")}</table><p class="m defs"><b>Key findings</b>: facts in the record that point to the right diagnosis. <b>Made-up findings</b>: facts in the answer that are not in the record. All answers were graded without knowing which push produced them.</p>`;
+        return `<tbody><tr class="gh"><th colspan="${d.length + 1}" style="color:${i ? "var(--soft)" : G}">${q.name}${q.key ? ` · ${q.key} key findings` : ""}</th></tr>${[["Key findings used", 2, 1], ["Made-up findings", 3, -1]].map(([n, c, up]) => `<tr><td>${n}</td>${d.map(x => { if (!T[x]) return "<td>–</td>"; const v = T[x][c], f = v - T.none[c]; return `<td class="${k === st.g && x === st.d ? "sel" : ""}">${v}${x === "none" ? "" : `<small class="${!f ? "eq" : f * up > 0 ? "up" : "dn"}">${f ? (f > 0 ? "▲" : "▼") + Math.abs(f) : "same"}</small>`}</td>`; }).join("")}</tr>`).join("")}</tbody>`; }).join("")}</table>`;
     }
     function strip() {
       const el = part("strip"); el.hidden = !e().layers; if (el.hidden) return;
+      if (PH.matches) {
+        if (!rl) { el.innerHTML = `<div data-r="sh"></div><div class="rl"></div>`; rl = reel(el.querySelector(".rl")); }
+        part("sh").innerHTML = `<div class="hd"><button type="button" data-step="-1" data-f="s-1" aria-label="Previous layer">‹</button><b>Layer ${st.L}</b><button type="button" data-step="1" data-f="s1" aria-label="Next layer">›</button></div><p>Missed patients with the right diagnosis first at 30%, out of 14</p>`;
+        rl.show(`<div class="bars">${Array.from({ length: 32 }, (_, L) => { const v = sb("miss", L).r30[0]; return `<button type="button" data-l="${L}" data-f="l-${L}" aria-pressed="${L === st.L}" aria-label="Layer ${L}: ${v} of 14"><em>${v}</em><i style="height:${Math.max(3, v / 8 * 56)}%"></i><small>${L}</small></button>`; }).join("")}</div>`); rl.see(st.L); return;
+      }
+      rl = null;
       el.innerHTML = `<div class="hd"><button type="button" data-step="-1" data-f="s-1" aria-label="Previous layer">‹</button><b>Layer ${st.L}</b><button type="button" data-step="1" data-f="s1" aria-label="Next layer">›</button><p>Bar: missed patients with the right diagnosis first at 30%</p></div><div class="bars">${Array.from({ length: 32 }, (_, L) => { const v = sb("miss", L).r30[0]; return `<button type="button" data-l="${L}" data-f="l-${L}" aria-pressed="${L === st.L}" aria-label="Layer ${L}: ${v} of 14" data-tip="Layer ${L}: ${v} of 14"><i style="height:${Math.max(3, v / 8 * 78)}%"></i><small>${L % 5 === 0 || L === st.L && L % 5 > 1 && L % 5 < 4 ? L : ""}</small></button>`; }).join("")}</div>`;
     }
     function example(pop) {
@@ -414,7 +449,7 @@
       all(true); if (b.dataset.pt) sheet(part("ex").innerHTML);
     });
     box.addEventListener("keydown", enter);
-    all(false); onWidth(part("plot"), plot);
+    all(false); onWidth(part("plot"), plot); PH.addEventListener("change", strip);
   }
   lab($("lab-probe"), LABS.probe, { e: "a", g: "miss", s: "", L: 15, d: "r30" });
   lab($("lab-word"), DUEL, { e: "a", g: "word", s: "", L: 15, d: "r11" });
