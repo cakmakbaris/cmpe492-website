@@ -23,7 +23,8 @@
       `<path d="M5 24h30M25 12l12 12-12 12M44 8v32"/>`,
       `<circle cx="10" cy="10" r="4"/><circle cx="24" cy="10" r="4"/><circle cx="38" cy="10" r="4"/><circle cx="10" cy="24" r="4"/><circle cx="24" cy="24" r="6" fill="currentColor"/><circle cx="38" cy="24" r="4"/><circle cx="10" cy="38" r="4"/><circle cx="24" cy="38" r="4"/><circle cx="38" cy="38" r="4"/>`,
       `<path d="M5 44h40M11 44V28M23 44V16M35 44V6"/>`,
-      `<path d="M14 6h20v14a10 10 0 01-20 0zM14 10H6c0 8 3 12 9 12M34 10h8c0 8-3 12-9 12M24 30v8M15 44h18l-3-6H18z"/>`];
+      `<path d="M14 6h20v14a10 10 0 01-20 0zM14 10H6c0 8 3 12 9 12M34 10h8c0 8-3 12-9 12M24 30v8M15 44h18l-3-6H18z"/>`,
+      `<path d="M8 40l3-11L33 7l8 8-22 22zM28 12l8 8M8 44h32"/>`];
     nav.innerHTML = steps.map((s, i) => `<a href="#${s.id}" aria-label="Step ${i + 1}: ${esc(s.dataset.name)}"><i>${i + 1}</i><span>${esc(s.dataset.name)}</span></a>`).join("");
     bot.innerHTML = `<div class="bub"></div><svg viewBox="0 0 74 92">
       <g class="lg" id="leg1"><path d="M30 66v17" stroke="#2C6350" stroke-width="7.500" stroke-linecap="round"/><path d="M28 86h9" stroke="#0F172A" stroke-width="7" stroke-linecap="round"/></g>
@@ -59,11 +60,13 @@
       const vh = innerHeight, max = document.documentElement.scrollHeight - vh;
       keys = [];
       lanes.forEach((l, i) => { keys.push([i ? l.y - vh * .66 : 0, l.a], [Math.max(l.y - vh * .24, i ? 0 : 60), l.b]); });
+      // the last lane may be too close to the end of the page: leave room to walk down to the flag
+      const lk = keys.length, lim = max - Math.min(170, vh * .2); if (keys[lk - 1][0] > lim) { keys[lk - 1][0] = lim; keys[lk - 2][0] = Math.min(keys[lk - 2][0], lim - vh * .3); }
       keys.push([max - 4, total]);
       const pos = l => l.right ? xl + (small ? 60 : 210) : xr - (small ? 60 : 210), r = small ? 19 : 27, sc = small ? .8 : 1.15;
       svg.innerHTML = `<path class="r-base" d="${d}"/><path class="r-done" d="${d}" stroke-dasharray="${total} ${total + 99}"/><path class="r-mid" d="${d}"/>` +
         lanes.map((l, i) => { const x = pos(l), ix = l.right ? xr - (small ? 92 : 250) : xl + (small ? 54 : 195); return `<g class="ic" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" transform="translate(${ix},${l.y - (small ? 60 : 88)}) scale(${sc})">${ICON[i]}</g><g class="st"><circle cx="${x}" cy="${l.y}" r="${r}"/><text x="${x}" y="${l.y + (small ? 6 : 8)}">${i + 1}</text></g>`; }).join("") +
-        `<g transform="translate(${steps.length % 2 ? xr : xl},${H - (small ? 60 : 90)})"><path d="M0 0V${small ? -98 : -130}" stroke="#0F172A" stroke-width="4"/><path transform="translate(0 ${small ? -42 : -74})" d="M2-56h30l-8 10 8 10H2z" fill="#BC5A35" stroke="none" style="fill:#BC5A35"/></g>`;
+        `<g transform="translate(${steps.length % 2 ? xr : xl},${H - (small ? 60 : 90)})"><path d="M0 0V${small ? -98 : -130}" stroke="#0F172A" stroke-width="4"/><path transform="translate(0 ${small ? -42 : -74}) scale(${steps.length % 2 ? -1 : 1} 1)" d="M2-56h30l-8 10 8 10H2z" fill="#BC5A35" stroke="none" style="fill:#BC5A35"/></g>`;
       [base, done] = svg.querySelectorAll("path"); sts = [...svg.querySelectorAll(".st")];
       lanes.forEach(l => { l.st = l.a + Math.abs(pos(l) - (l.right ? xl : xr)); });
       cur = target(); place(cur, 0); kick();
@@ -107,6 +110,8 @@
   /* ================================================== tooltip */
   (function () {
     const tip = $("tip");
+    addEventListener("pointerdown", () => { tip.hidden = true; document.body.classList.remove("kb"); });
+    addEventListener("keydown", e => { if (e.key === "Tab" || e.key.startsWith("Arrow")) document.body.classList.add("kb"); });
     addEventListener("pointermove", e => {
       const el = e.pointerType === "mouse" && e.target.closest && e.target.closest("[data-tip]");
       tip.hidden = !el; if (!el) return;
@@ -132,13 +137,13 @@
     const R = [["All-tests", G, [671, 392, 495], [583, 392, 495]], ["Stepwise, notes", "var(--acc)", [675, 385, 526], [588, 372, 497]], ["Stepwise, conversation", "#D99A7E", [675, 378, 485], [587, 369, 458]]];
     const box = $("acc");
     function draw() {
-      const W = Math.max(280, box.clientWidth - 48), sm = W < 560, H = sm ? 300 : 330, t = 26, b = 34, l = 40, gw = (W - l) / 2, bw = Math.min(sm ? 38 : 96, gw / 3.7), y = v => t + (100 - v) / 100 * (H - t - b);
+      const W = Math.max(280, box.clientWidth - 48), sm = W < 560, H = sm ? 300 : 330, t = 26, b = 34, l = 40, gw = (W - l) / 2, bw = Math.min(sm ? 38 : 96, gw / 3.7), y = v => t + (90 - v) / 50 * (H - t - b);
       let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Top-1 and Top-3 accuracy of the three agents">`;
-      for (const v of [0, 25, 50, 75, 100]) s += `<line class="gr" x1="${l}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${l - 8}" y="${y(v) + 5}" text-anchor="end">${v}%</text>`;
+      for (const v of [40, 50, 60, 70, 80, 90]) s += `<line class="gr" x1="${l}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${l - 8}" y="${y(v) + 5}" text-anchor="end">${v}%</text>`;
       ["Top-1", "Top-3"].forEach((n, g) => {
         const cx = l + gw * (g + .5), gap = sm ? 5 : 8;
         R.forEach(([name, col, all, fil], i) => { const v = 100 * all[g + 1] / all[0], f = 100 * fil[g + 1] / fil[0], x = cx + (i - 1) * (bw + gap) - bw / 2, fs = sm ? ` style="font-size:${bw < 36 ? 13 : 14}px"` : "";
-          s += `<g data-tip="${name}, ${n}: ${all[g + 1]} of ${all[0]} patients, filtered ${fil[g + 1]} of ${fil[0]}"><rect x="${x}" y="${y(f)}" width="${bw}" height="${y(0) - y(f)}" rx="6" style="fill:${col}" opacity=".26"/><rect x="${x}" y="${y(v)}" width="${bw}" height="${y(0) - y(v)}" rx="6" style="fill:${col}"/><text class="vl fa" x="${x + bw / 2}" y="${y(f) - 7}" text-anchor="middle"${fs}>${f.toFixed(1)}</text><text class="vl${i < 2 ? " in" : ""}" x="${x + bw / 2}" y="${y(v) + 21}" text-anchor="middle"${fs}>${v.toFixed(1)}</text></g>`; });
+          s += `<g data-tip="${name}, ${n}: ${all[g + 1]} of ${all[0]} patients, filtered ${fil[g + 1]} of ${fil[0]}"><rect x="${x}" y="${y(f)}" width="${bw}" height="${y(40) - y(f)}" rx="6" style="fill:${col}" opacity=".26"/><rect x="${x}" y="${y(v)}" width="${bw}" height="${y(40) - y(v)}" rx="6" style="fill:${col}"/><text class="vl fa" x="${x + bw / 2}" y="${y(f) - 7}" text-anchor="middle"${fs}>${f.toFixed(1)}</text><text class="vl${i < 2 ? " in" : ""}" x="${x + bw / 2}" y="${y(v) + 21}" text-anchor="middle"${fs}>${v.toFixed(1)}</text></g>`; });
         s += `<text class="lb" x="${cx}" y="${H - 8}" text-anchor="middle">${n}</text>`;
       });
       box.innerHTML = `<div class="leg">${R.map(r => `<span><i style="background:${r[1]}"></i>${r[0]}</span>`).join("")}</div><div class="leg"><span><i style="background:#5B6169"></i>All patients (679)</span><span><i style="background:#5B6169;opacity:.28"></i>Filtered set (591)</span></div>${s}</svg>`;
@@ -176,7 +181,7 @@
       s += `<line x1="${l}" x2="${W - rt}" y1="${y(kw)}" y2="${y(kw)}" style="stroke:var(--acc)" stroke-width="2.500" stroke-dasharray="7 6"/><line x1="${l}" x2="${W - rt}" y1="${y(.5)}" y2="${y(.5)}" style="stroke:var(--soft)" stroke-width="2" stroke-dasharray="2 5"/>`;
       s += `<line x1="${x(st.layer)}" x2="${x(st.layer)}" y1="${t}" y2="${H - b}" style="stroke:var(--sky)" stroke-width="${sm ? 9 : 20}" stroke-linecap="round"/><polyline points="${Ls.map((L, i) => `${x(L)},${y(A[i])}`)}" fill="none" style="stroke:${G}" stroke-width="3" stroke-linejoin="round"/>`;
       Ls.forEach((L, i) => { const on = L === st.layer; s += `<circle cx="${x(L)}" cy="${y(A[i])}" r="${on ? 8 : sm ? 3.6 : 5}" style="fill:${on ? ACC : "var(--card)"};stroke:${on ? "#fff" : G}" stroke-width="2.200"/><rect class="hot" x="${x(L) - (W - l) / 64}" y="${t}" width="${(W - l) / 32}" height="${H - t - b}" fill="transparent" data-layer="${L}" data-f="n-${L}" tabindex="${on ? 0 : -1}" role="button" aria-label="Layer ${L}: ${p1(A[i])}%" data-tip="Layer ${L}: ${p1(A[i])}%"/>`; });
-      el.innerHTML = `<p class="ttl">${NAME[st.cat]}, ${RUN[st.run]}: every layer</p><div class="leg"><span><i class="ln" style="background:${G}"></i>Probe (best: ${p1(A[best])}% at layer ${Ls[best]})</span><span><i class="ln" style="background:${ACC}"></i>Words ${p1(kw)}%</span><span><i class="ln" style="background:var(--soft)"></i>Chance 50%</span></div>${s}</svg>`;
+      el.innerHTML = `<p class="ttl">${NAME[st.cat]}, ${RUN[st.run]}: every layer</p><div class="hd"><button type="button" data-go="-1" data-f="g-1" aria-label="Previous layer">‹</button><b>Layer ${st.layer}</b><button type="button" data-go="1" data-f="g1" aria-label="Next layer">›</button></div><div class="leg"><span><i class="ln" style="background:${G}"></i>Probe (best: ${p1(A[best])}% at layer ${Ls[best]})</span><span><i class="ln" style="background:${ACC}"></i>Words ${p1(kw)}%</span><span><i class="ln" style="background:var(--soft)"></i>Chance 50%</span></div>${s}</svg>`;
     }
     function detail() {
       const r = rec(st.run, st.cat), i = r.layers.indexOf(st.layer), p = r[st.pos], [tp, fp, fn, tn] = p.confusion[i], c = NAME[st.cat].toLowerCase(), k = r.keywords;
@@ -187,8 +192,9 @@
     const all = () => keep(box, () => { table(); curve(); detail(); });
     box.addEventListener("click", e => {
       const h = e.target.closest("[data-cat]"), n = e.target.closest("[data-layer]"), a = e.target.closest("[data-ctl=axis] button");
-      if (h) { st.cat = h.dataset.cat; st.run = h.dataset.run; all(); const q = part("l").getBoundingClientRect(); if (q.top > innerHeight - 260) scrollBy({ top: q.top - innerHeight * .3, behavior: still.matches ? "auto" : "smooth" }); }
+      if (h) { st.cat = h.dataset.cat; st.run = h.dataset.run; all(); }
       else if (n) { st.layer = +n.dataset.layer; all(); }
+      else if (e.target.closest("[data-go]")) { st.layer = Math.max(0, Math.min(31, st.layer + +e.target.closest("[data-go]").dataset.go)); all(); }
       else if (a && a.dataset.v !== st.axis) { st.axis = a.dataset.v; st.cat = ORD[st.axis][0]; st.run = "baseline"; all(); }
     });
     box.addEventListener("keydown", e => {
@@ -201,31 +207,31 @@
   $("quiz").addEventListener("click", e => {
     const b = e.target.closest("[data-a]"); if (!b) return;
     $("qa").hidden = false;
-    $("qa").innerHTML = `${b.dataset.a === "y" ? "That is what we thought too." : "Good instinct."} The layer where a signal is easiest to read is not always the layer where a push changes the answer. We tested both. <a href="#steering">See what happened ↓</a>`;
+    $("qa").innerHTML = `${b.dataset.a === "y" ? "That is what we thought too." : "Good instinct."} The layer where a signal is easiest to read is not always the layer where a push changes the answer. We tested both. The next step shows what happened.`;
   });
 
   /* ================================================== line chart shared by the steering parts */
   // y is the share of the group, labels are patient counts. series: [{ id, name, col, n, v: [counts or null] }], xs: labels
   // opt: { max, sel: [series, x], hot, label }
   function lines(W, H, xs, series, opt) {
-    const l = 46, r = 12, t = 26, b = 34, cw = (W - l - r) / xs.length, x = i => l + cw * (i + .5), mx = opt.max, y = v => t + (mx - v) / mx * (H - t - b), pc = (q, i) => q.v[i] == null ? null : 100 * q.v[i] / q.n, [sk, si] = opt.sel || [];
+    const l = 46, r = 12, t = 26, b = 34, cw = (W - l - r) / xs.length, x = i => l + cw * (i + .5), mx = opt.max, y = v => t + (mx - v) / mx * (H - t - b), pc = (q, i) => q.v[i] == null ? null : 100 * q.v[i] / q.n, [sk, si] = opt.sel || [], dg = series.length > 1 ? Math.min(15, cw * .23) : 0, X = (i, k) => x(i) + (k ? dg : -dg);
     let s = `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(opt.label)}">`, hot = "";
     if (si != null) s += `<rect x="${x(si) - cw / 2 + 3}" y="${t - 20}" width="${cw - 6}" height="${H - t + 16}" rx="12" style="fill:var(--acc-p)"/>`;
     for (let v = 0; v <= mx; v += 25) s += `<line class="gr" x1="${l}" x2="${W - r}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${l - 8}" y="${y(v) + 5}" text-anchor="end">${v}%</text>`;
-    series.slice().reverse().forEach(q => {
-      const at = xs.map((_, i) => i).filter(i => q.v[i] != null), gap = at.some((i, k) => k && i - at[k - 1] > 1);
-      s += `<polyline points="${at.map(i => `${x(i)},${y(pc(q, i))}`).join(" ")}" fill="none" style="stroke:${q.col}" stroke-width="3.500" stroke-linejoin="round" stroke-linecap="round"${gap ? ' stroke-dasharray="3 9"' : ""}/>`;
+    series.map((q, k) => [q, k]).reverse().forEach(([q, k]) => {
+      const at = xs.map((_, i) => i).filter(i => q.v[i] != null), gap = at.some((i, j) => j && i - at[j - 1] > 1);
+      s += `<polyline points="${at.map(i => `${X(i, k)},${y(pc(q, i))}`).join(" ")}" fill="none" style="stroke:${q.col}" stroke-width="3.500" stroke-linejoin="round" stroke-linecap="round"${gap ? ' stroke-dasharray="3 9"' : ""}/>`;
     });
     xs.forEach((n0, i) => {
       const ys = series.map(q => pc(q, i) == null ? null : y(pc(q, i)));
       series.map((q, k) => [q, k]).reverse().forEach(([q, k]) => {
         const yy = ys[k], o = ys[1 - k]; if (yy == null) return;
-        const same = o != null && Math.abs(o - yy) < 1, upper = o == null || yy < o - 1 || same && k === 0, on = k === sk && i === si, low = !upper && yy + 30 > H - b, side = low && o != null && yy - o < 44;
-        s += `<circle cx="${x(i)}" cy="${yy}" r="${on ? 10 : same && k ? 9 : 6.5}" style="fill:${on ? ACC : q.col};stroke:var(--card)" stroke-width="${on ? 3 : 2}"/>`;
-        if (!(same && k)) s += `<text class="vl" x="${x(i) + (side ? 20 : 0)}" y="${yy + (side ? 5 : upper || low ? -14 : 27)}" text-anchor="middle" style="fill:${on ? "var(--acc-d)" : q.ink || q.col}">${q.v[i]}</text>`;
-        if (opt.hot) { // each point owns the part of its column that is nearest to it
-          const mid = o == null ? 0 : same ? yy : (o + yy) / 2, top = o == null || (same ? k === 0 : yy < o) ? 0 : mid, end = o == null || (same ? k === 1 : yy > o) ? H : mid;
-          hot += `<rect class="hot" x="${x(i) - cw / 2}" y="${top}" width="${cw}" height="${Math.max(0, end - top)}" fill="transparent" data-pt="${q.id},${i}" data-f="p-${q.id}-${i}" tabindex="0" role="button" aria-pressed="${on}" aria-label="${q.name}, ${n0}: ${q.v[i]} of ${q.n}" data-tip="${q.name}, ${n0}: ${q.v[i]} of ${q.n}"/>`;
+        const on = k === sk && i === si, same = o != null && Math.abs(yy - o) <= 1, up = o == null || (same ? k === 0 : yy < o) || yy + 34 > H - b;
+        s += `<circle cx="${X(i, k)}" cy="${yy}" r="${on ? 11 : 8.5}" style="fill:${on ? ACC : q.col};stroke:var(--card)" stroke-width="${on ? 3 : 2}"/>`;
+        s += `<text class="vl" x="${X(i, k)}" y="${yy + (up ? -16 : 28)}" text-anchor="middle" style="fill:${on ? "var(--acc-d)" : q.ink || q.col}">${q.v[i]}</text>`;
+        if (opt.hot) { // each point owns half of its column: side by side when the two are close, otherwise above and below
+          const near = o != null && Math.abs(o - yy) < 90, mid = o == null || near ? 0 : (o + yy) / 2, top = mid && yy > o ? mid : 0, end = mid && yy < o ? mid : H, x0 = near && k ? x(i) : x(i) - cw / 2, w0 = near ? cw / 2 : cw;
+          hot += `<rect class="hot" x="${x0}" y="${top}" width="${w0}" height="${end - top}" fill="transparent" data-pt="${q.id},${i}" data-f="p-${q.id}-${i}" tabindex="0" role="button" aria-pressed="${on}" aria-label="${q.name}, ${n0}: ${q.v[i]} of ${q.n}"/>`;
         }
       });
       s += `<text class="${i === si ? "lb" : "ax"}" x="${x(i)}" y="${H - 9}" text-anchor="middle">${n0}</text>`;
@@ -255,6 +261,10 @@
       s: { tab: "S – SAE", sub: "Stepwise agent", desc: "The same feature in <b>one round</b> of the stepwise agent.", dose: S5, last: true, set: { r1only: "Round 1 only", r2only: "Round 2 only", final: "Final round only" }, g: stepGroups(ROAD_T.saeS, "sae_s") } },
   };
   // one patient, before and after
+  // the same 14 missed patients, pushed with one feature or the other
+  const DUEL = { a: { desc: "", dose: { r5: "5.5%", r11: "11%" }, who: "The same patient, pushed with", g: {
+    ours: { name: "Feature 49560", desc: "Our feature. It follows the meaning of cancer.", n: 14, key: 31, get: () => { const { none, r5, r11 } = ROAD_T.saeA.miss.d; return { none, r5, r11 }; }, ex: "sae_a_miss" },
+    word: { name: "Feature 54347", desc: "The feature described as cancer online. It fires on the word itself.", n: 14, key: 31, get: () => ROAD_T.word.d, ex: "sae_word" } } } };
   const ORDN = ["Not in the list", "1st", "2nd", "3rd", "4th", "5th"];
   function card(cls, k, a, q) {
     const ok = a[2] === 1;
@@ -262,11 +272,9 @@
   }
   const pair = (q, arm, label, last, pop) => `<div class="pt"><p><b>The patient:</b> ${esc(q.who)}</p><p><b>Right diagnosis:</b> ${esc(q.ref)}</p>${last ? "<p>Both answers are from the last round.</p>" : ""}</div><div class="ba${pop ? " pop" : ""}">${card("before", "No push", q.none, q)}${ARW}${card("after", label, q.arms[arm], q)}</div>`;
   const TRY = `<div class="try"><svg width="46" height="46" viewBox="0 0 46 46" fill="none" stroke="#A44A28" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 40V6M10 19L23 6l13 13"/></svg><div><h4>Try it yourself!</h4><p>Click any point in the plot to see one patient of that group, before and after the push.</p></div></div>`;
-  // after a click, bring the patient on screen if it is below the fold
-  const reveal = el => { const q = el.getBoundingClientRect(), over = Math.min(q.bottom - innerHeight + 24, q.top - innerHeight * .42); if (q.top > innerHeight * .62 && over > 0) scrollBy({ top: over, behavior: still.matches ? "auto" : "smooth" }); };
   function lab(box, X, st) {
     const TWO = Object.keys(X).length;
-    box.innerHTML = `<div class="tabs" style="${TWO === 2 ? "--k:2" : "--k:4"}" data-r="tabs"></div><p class="ldesc" data-r="desc"></p><div class="ctl" data-r="ctl"></div><div class="card strip" data-r="strip"></div><div class="grp" data-r="gd"></div><div class="lgrid"><div class="card pl"><p class="ttl">Right diagnosis named first</p><div data-r="plot"></div></div><div class="card tbl" data-r="table"></div></div>${TRY}<div data-r="ex" aria-live="polite"></div>`;
+    box.innerHTML = `<div class="tabs" style="${TWO === 2 ? "--k:2" : "--k:4"}" data-r="tabs"></div><p class="ldesc" data-r="desc"></p><div class="ctl" data-r="ctl"></div><div class="card strip" data-r="strip"></div><div class="grp" data-r="gd"></div><div class="lgrid"><div class="card pl"><p class="ttl">Right diagnosis named first</p><div data-r="plot"></div></div><div class="card tbl" data-r="table"></div></div>${TWO > 1 ? TRY : TRY.replace("one patient of that group, before and after the push", "how the answer for one patient changes with that feature")}<div data-r="ex" aria-live="polite"></div>`;
     const part = k => box.querySelector(`[data-r=${k}]`);
     const e = () => X[st.e], ids = () => Object.keys(e().g), get = k => e().g[k].get(st.s, st.L), doses = () => Object.keys(e().dose).filter(d => ids().some(k => get(k)[d])), col = i => i ? GREY : G;
     function fix() {
@@ -279,7 +287,7 @@
       const d = ["none", ...doses()], W = Math.max(250, part("plot").clientWidth);
       const ser = ids().map((k, i) => ({ id: k, name: e().g[k].name, col: col(i), ink: i ? "var(--soft)" : G, n: e().g[k].n, v: d.map(x => get(k)[x] ? get(k)[x][0] : null) }));
       const few = ids().filter(k => doses().filter(x => get(k)[x]).length === 1).map(k => e().g[k].name);
-      part("plot").innerHTML = lines(W, W < 420 ? 290 : 330, d.map(name), ser, { max: e().last ? 75 : 100, sel: [ids().indexOf(st.g), d.indexOf(st.d)], hot: true, label: "Share of patients with the right diagnosis first" }) + `<p style="margin:4px 0 0">Labels are numbers of patients.${few.length ? ` ${few.length === 2 ? "This setting" : few[0]}: run at 30% only.` : ""}</p>`;
+      part("plot").innerHTML = lines(W, W < 420 ? 290 : 330, d.map(name), ser, { max: e().last ? 75 : 100, sel: [ids().indexOf(st.g), d.indexOf(st.d)], hot: true, label: "Share of patients with the right diagnosis first" }) + `<p style="margin:4px 0 0">Labels are numbers of patients${TWO === 1 ? ", out of 14 missed" : ""}.${few.length ? ` ${few.length === 2 ? "This setting" : few[0]}: run at 30% only.` : ""}</p>`;
     }
     function table() {
       const d = ["none", ...doses()];
@@ -292,17 +300,18 @@
     }
     function example(pop) {
       const q = e().g[st.g], where = e().layers ? `Layer ${st.L}` : e().set ? e().set[st.s] : "Layer 15";
-      part("ex").innerHTML = `<p class="who"><i style="background:${col(ids().indexOf(st.g))}"></i>One patient from the group <b>${q.name}</b></p>` + pair(ROAD_EX[q.ex], (e().layers ? `L${st.L}_` : e().set ? st.s + "_" : "") + st.d, `${where}, ${e().dose[st.d]} push`, e().last, pop);
+      part("ex").innerHTML = `<p class="who"><i style="background:${col(ids().indexOf(st.g))}"></i>${e().who || "One patient from the group"} <b>${q.name}</b></p>` + pair(ROAD_EX[q.ex], (e().layers ? `L${st.L}_` : e().set ? st.s + "_" : "") + st.d, `${where}, ${e().dose[st.d]} push`, e().last, pop);
     }
     function all(pop) {
       fix();
       keep(box, () => {
-        part("tabs").innerHTML = Object.entries(X).map(([k, v]) => `<button type="button" data-e="${k}" data-f="e-${k}" aria-pressed="${k === st.e}"><b>${v.tab}</b><small>${v.sub}</small></button>`).join("");
+        part("tabs").hidden = part("desc").hidden = TWO === 1;
+        if (TWO > 1) part("tabs").innerHTML = Object.entries(X).map(([k, v]) => `<button type="button" data-e="${k}" data-f="e-${k}" aria-pressed="${k === st.e}"><b>${v.tab}</b><small>${v.sub}</small></button>`).join("");
         part("desc").innerHTML = e().desc;
         part("ctl").hidden = !e().set;
         part("ctl").innerHTML = e().set ? seg("s", "Which rounds do we push?", Object.entries(e().set), st.s) : "";
         part("ctl").querySelectorAll("button").forEach(b => { b.dataset.f = "c-" + b.dataset.v; });
-        part("gd").innerHTML = ids().map((k, i) => `<p><i style="background:${col(i)}"></i><b>${e().g[k].name} (${e().g[k].n})</b> ${e().g[k].desc}</p>`).join("");
+        part("gd").innerHTML = ids().map((k, i) => `<p><i style="background:${col(i)}"></i><b>${e().g[k].name}${TWO > 1 ? ` (${e().g[k].n})` : ""}</b> ${e().g[k].desc}</p>`).join("");
         strip(); plot(); table(); example(pop);
       });
     }
@@ -313,12 +322,13 @@
       else if (b.dataset.step) st.L = Math.max(0, Math.min(31, st.L + +b.dataset.step));
       else if (b.dataset.pt) { const [k, i] = b.dataset.pt.split(","); st.g = k; if (+i) st.d = doses()[i - 1]; }
       else st[b.closest("[data-ctl]").dataset.ctl] = b.dataset.v;
-      all(true); if (b.dataset.pt) reveal(part("ex"));
+      all(true);
     });
     box.addEventListener("keydown", enter);
     all(false); onWidth(part("plot"), plot);
   }
   lab($("lab-probe"), LABS.probe, { e: "a", g: "miss", s: "", L: 15, d: "r30" });
+  lab($("lab-word"), DUEL, { e: "a", g: "word", s: "", L: 15, d: "r11" });
   lab($("lab-sae"), LABS.sae, { e: "a", g: "miss", s: "", L: 15, d: "r11" });
 
   /* ================================================== step 6: SAE */
@@ -342,16 +352,16 @@
       ["S – SAE", "round 1 only, 22%", "Missed", 22, T.saeS.miss.none, T.saeS.miss.r1only.r22, "Unrelated", 15, T.saeS.unrel.none, T.saeS.unrel.r1only.r22, "sae_s_miss", "sae_s_unrel", "r1only_r22", "Round 1 only, 22% push"]];
     const box = $("sum-plot"), sel = [0, 0];
     const draw = () => keep(box, () => {
-      const W = Math.max(270, box.clientWidth - (box.clientWidth < 500 ? 32 : 48)), sm = W < 640, l = sm ? 6 : 268, r = 34, rh = sm ? 104 : 78, t = 8, H = t + R.length * rh + 40, x = v => l + v / 100 * (W - l - r);
+      const W = Math.max(270, box.clientWidth - (box.clientWidth < 500 ? 32 : 48)), sm = W < 640, l = sm ? 6 : 268, r = 34, rh = sm ? 126 : 100, t = 8, H = t + R.length * rh + 40, x = v => l + v / 100 * (W - l - r);
       let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Share of patients with the right diagnosis first, before and after the push">`;
       for (const v of [0, 25, 50, 75, 100]) s += `<line class="gr" x1="${x(v)}" x2="${x(v)}" y1="${t}" y2="${H - 34}"/><text class="ax" x="${x(v)}" y="${H - 12}" text-anchor="middle">${v}%</text>`;
       R.forEach((q, i) => {
         const y0 = t + i * rh, dy = sm ? 26 : 0;
-        s += sm ? `<text class="lb" x="${l}" y="${y0 + 20}">${q[0]}</text>` : `<text class="lb" x="0" y="${y0 + 31}">${q[0]}</text><text class="ax" x="0" y="${y0 + 52}">${q[1]}</text>`;
-        [[q[2], q[3], q[4], q[5], G, 24, 7.5, 0], [q[6], q[7], q[8], q[9], "#9AA0A6", 52, 5.5, 1]].forEach(([n, k, a, b, col, yy, rad, gi]) => {
+        s += sm ? `<text class="lb" x="${l}" y="${y0 + 20}">${q[0]}</text>` : `<text class="lb" x="0" y="${y0 + 44}">${q[0]}</text><text class="ax" x="0" y="${y0 + 65}">${q[1]}</text>`;
+        [[q[2], q[3], q[4], q[5], G, 28, 8.5, 0], [q[6], q[7], q[8], q[9], "#9AA0A6", 70, 7, 1]].forEach(([n, k, a, b, col, yy, rad, gi]) => {
           const xa = x(100 * a[0] / k), xb = x(100 * b[0] / k), y = y0 + dy + yy, d = Math.sign(xb - xa);
           const on = sel[0] === i && sel[1] === gi, c0 = on ? ACC : col, x0 = Math.min(xa, xb) - 16, x1 = Math.max(xa, xb) + 122;
-          s += `<g class="hot" data-row="${i},${gi}" data-f="r-${i}-${gi}" tabindex="0" role="button" aria-pressed="${on}" aria-label="${q[0]}, ${n}: ${a[0]} to ${b[0]} of ${k}" data-tip="${q[0]}, ${n}: ${a[0]} → ${b[0]} of ${k}"><rect x="${x0}" y="${y - 14}" width="${x1 - x0}" height="28" rx="14" style="fill:${on ? "var(--acc-p)" : "transparent"}"/><line x1="${xa}" x2="${xb}" y1="${y}" y2="${y}" style="stroke:${c0}" stroke-width="${rad * .75}"/><circle cx="${xa}" cy="${y}" r="${rad}" style="fill:var(--card);stroke:${c0}" stroke-width="3"/><circle cx="${xb}" cy="${y}" r="${rad + 1}" style="fill:${c0}"/><text class="vl" x="${d < 0 ? Math.max(xa, xb) + 14 : xb + 14}" y="${y + 5.5}" style="fill:${on ? "var(--acc-d)" : col === G ? G : "var(--soft)"}${col === G ? "" : ";font-size:15px"}">${a[0]} → ${b[0]} of ${k}</text></g>`;
+          s += `<g class="hot" data-row="${i},${gi}" data-f="r-${i}-${gi}" tabindex="0" role="button" aria-pressed="${on}" aria-label="${q[0]}, ${n}: ${a[0]} to ${b[0]} of ${k}"><rect x="${x0}" y="${y - 14}" width="${x1 - x0}" height="28" rx="14" style="fill:${on ? "var(--acc-p)" : "transparent"}"/><rect x="${l}" y="${y - 21}" width="${W - l}" height="42" fill="transparent"/><line x1="${xa}" x2="${xb}" y1="${y}" y2="${y}" style="stroke:${c0}" stroke-width="${rad * .75}"/><circle cx="${xa}" cy="${y}" r="${rad}" style="fill:var(--card);stroke:${c0}" stroke-width="3"/><circle cx="${xb}" cy="${y}" r="${rad + 1}" style="fill:${c0}"/><text class="vl" x="${d < 0 ? Math.max(xa, xb) + 14 : xb + 14}" y="${y + 5.5}" style="fill:${on ? "var(--acc-d)" : col === G ? G : "var(--soft)"}${col === G ? "" : ";font-size:15px"}">${a[0]} → ${b[0]} of ${k}</text></g>`;
         });
         if (i) s += `<line x1="0" x2="${W}" y1="${y0}" y2="${y0}" class="gr"/>`;
       });
@@ -359,9 +369,20 @@
     });
     const ex = pop => { const q = R[sel[0]], g = sel[1]; $("sum-ex").innerHTML = `<p class="who"><i style="background:${g ? GREY : G}"></i>${q[0]}: one patient from the group <b>${q[g ? 6 : 2]}</b></p>` + pair(ROAD_EX[q[10 + g]], q[12], q[13], sel[0] > 2, pop); };
     $("sum-try").innerHTML = TRY; onWidth(box, draw); ex(false);
-    box.addEventListener("click", ev => { const b = ev.target.closest("[data-row]"); if (!b) return; [sel[0], sel[1]] = b.dataset.row.split(",").map(Number); draw(); ex(true); reveal($("sum-ex")); });
+    box.addEventListener("click", ev => { const b = ev.target.closest("[data-row]"); if (!b) return; [sel[0], sel[1]] = b.dataset.row.split(",").map(Number); draw(); ex(true); });
     box.addEventListener("keydown", enter);
     const ch = (a, b, up) => `${a} → ${b}`, cls = (a, b, up) => a === b ? "eq" : (b - a) * up > 0 ? "up" : "dn", td = (a, b, up) => `<td><b class="${cls(a, b, up)}" style="color:${a === b ? "" : (b - a) * up > 0 ? "#2B6B50" : "var(--acc-d)"}">${ch(a, b)}</b></td>`;
     $("sum-table").innerHTML = `<table><thead><tr><th></th><th colspan="2" style="color:${G}">Patients we try to help</th><th colspan="2" style="color:var(--soft)">Patients who should not change</th></tr><tr><th>Experiment</th><th>Key findings used</th><th>Made-up findings</th><th>Key findings used</th><th>Made-up findings</th></tr></thead><tbody>${R.map(q => `<tr><td><b>${q[0]}</b><small>${q[1]}</small></td>${td(q[4][2], q[5][2], 1)}${td(q[4][3], q[5][3], -1)}${td(q[8][2], q[9][2], 1)}${td(q[8][3], q[9][3], -1)}</tr>`).join("")}</tbody></table>`;
+  })();
+
+  /* ================================================== the author's photo ends where the text ends, always 4 : 5 */
+  (function () {
+    const n = document.querySelector(".note"), tx = n.lastElementChild, fit = () => {
+      if (innerWidth <= 900) return n.style.removeProperty("--pw");
+      let a = 160, b = n.clientWidth * .55;
+      for (let i = 0; i < 12; i++) { const w = (a + b) / 2; n.style.setProperty("--pw", w + "px"); if (tx.offsetHeight > w * 1.25) a = w; else b = w; }
+      n.style.setProperty("--pw", Math.round(b) + "px");
+    };
+    onWidth(n, fit); if (document.fonts) document.fonts.ready.then(fit);
   })();
 })();

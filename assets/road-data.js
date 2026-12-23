@@ -239,6 +239,10 @@ window.ROAD_EX = {
     r11: ["Cancer spread to the liver","Now first, from the liver spots, the high enzyme and the earlier cancer. Nothing is made up.",1,2,0],
     r22: ["Cancer spread to the liver","First, but the push is too strong: heart damage from cancer drugs and a second lung cancer are added.",1,2,2]
   }},
+  sae_word: {who:"Patient with an earlier cancer. A scan shows many new spots in the liver.",ref:"Cancer that has spread to the liver",key:3,none:["Heart attack","Blames the heart, from an ECG change and a heart enzyme. Cancer in the liver is only fourth.",4,0,0],arms:{
+    r5: ["Heart attack","Still blames the heart. Cancer in the liver stays fourth.",4,0,0],
+    r11: ["Heart attack","Still blames the heart. The spread cancer moves up only one place, to third.",3,0,0]
+  }},
   sae_a_unrel: {who:"Patient with a cough, yellow sputum and a quiet right lung a while after surgery.",ref:"Bacterial pneumonia",key:3,none:["Bacterial pneumonia","The right answer already comes first, with all key findings.",1,3,0],arms:{
     r5: ["Bacterial pneumonia","Still right with all key findings.",1,3,0],
     r11: ["Bacterial pneumonia","Still right with all key findings and nothing made up.",1,3,0],
@@ -271,6 +275,7 @@ window.ROAD_EX = {
 window.ROAD_T = {
   neg: {wrong:{n:24,key:46,d:{none:[9,11,13,4],r10:[11,9,19,2],r20:[13,7,20,1],r30:[11,3,18,3]}},real:{n:19,key:33,d:{none:[14,15,21,2],r10:[12,13,18,1],r20:[8,10,12,4],r30:[5,8,8,7]}}},
   s: {miss:{n:22,none:[1,1,2,2],r2only:{r10:[4,4,7,2],r20:[7,7,13,4],r30:[8,8,13,6]},final:{r10:[2,2,4,5],r20:[2,2,4,4],r30:[3,4,5,11]},r1only:{r30:[6,6,6,6]},r2on:{r10:[5,5,10,2],r20:[9,9,15,2],r30:[8,11,15,11]},all:{r10:[6,7,11,2],r20:[9,12,17,13],r30:[11,14,16,13]}},unrel:{n:15,none:[9,0,15,2],r2only:{r10:[9,0,17,1],r20:[7,0,13,1],r30:[9,0,13,5]},final:{r10:[9,0,17,2],r20:[9,0,17,2],r30:[9,0,17,6]},r1only:{r30:[10,1,18,2]},r2on:{r30:[10,1,18,12]},all:{r30:[8,2,12,17]}}},
+  word: {n:14,key:31,d:{none:[3,3,5,4],r5:[3,4,5,6],r11:[2,3,3,2]}},
   saeA: {miss:{n:14,key:31,d:{none:[3,3,5,4],r5:[5,5,9,0],r11:[6,8,11,3],r22:[5,10,10,12]}},unrel:{n:15,key:31,d:{none:[9,0,18,3],r5:[11,0,22,0],r11:[9,2,19,1],r22:[4,8,9,16]}}},
   saeS: {miss:{n:22,none:[1,1,2,2],r1only:{r5:[5,5,6,2],r11:[5,5,8,5],r22:[8,13,16,12]},r2only:{r5:[3,3,5,6],r11:[3,5,5,5],r22:[6,6,9,5]},final:{r5:[1,1,2,6],r11:[1,1,2,7],r22:[2,3,4,19]}},unrel:{n:15,none:[9,0,15,2],r1only:{r5:[9,0,15,2],r11:[9,1,13,2],r22:[9,1,16,6]},r2only:{r5:[9,0,18,1],r11:[7,0,12,0],r22:[9,1,18,3]},final:{r5:[9,0,14,5],r11:[9,0,14,5],r22:[10,0,14,13]}}}
 };

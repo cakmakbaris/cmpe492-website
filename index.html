@@ -8,13 +8,12 @@
 <meta name="theme-color" content="#F5F1E8">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/road.css?v=2">
+<link rel="stylesheet" href="assets/road.css?v=4">
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="#start">Inside the Diagnosis</a>
+  <span class="brand">Inside the Diagnosis</span>
   <nav class="nav" id="nav" aria-label="Steps"></nav>
-  <a class="full" href="goal.html">Full site</a>
 </header>
 
 <main class="walk" id="walk">
@@ -136,6 +135,10 @@
     <div class="sift" id="sift"></div>
     <div class="six" id="six"></div>
     <p class="say">We steer with <b>feature 49560</b>. Its score does not drop when the words that name a cancer are removed, so it follows the meaning. Feature 54347, the one described as cancer, fires on the word itself.</p>
+    <h3>The word or the meaning?</h3>
+    <p>We push the same 14 missed patients with each feature, at the same size, in the All-tests agent.</p>
+    <div class="lab" id="lab-word"></div>
+    <p class="say">At 11%, our feature raises the right diagnoses from 3 to <b>6 of 14</b> and uses 11 key findings instead of 5. The word feature stays at 3, then falls to 2. The meaning moves the diagnosis here, the word does not.</p>
     <h3>Explore the SAE steering results</h3>
     <div class="lab" id="lab-sae"></div>
   </section>
@@ -163,19 +166,28 @@
       <li><b>The best layer to read is not the best layer to steer.</b> Layer 24 reads cancer better, but a push there does not help. A push at layer 15 changes the diagnosis.</li>
       <li><b>Pushing towards cancer corrects missed cancers.</b> The right diagnosis comes first for 7 instead of 3 of 14 patients, but made-up findings rise from 4 to 10.</li>
       <li><b>One SAE feature gets close, with fewer made-up findings.</b> Right for 6 instead of 3 of 14, while made-up findings go from 4 to 3.</li>
-      <li><b>Our cancer feature follows meaning, not the word.</b> Feature 54347 fires on the word “cancer”. Feature 49560 works just as well when such words are removed.</li>
+      <li><b>Our cancer feature follows meaning, not the word.</b> Feature 54347 fires on the word “cancer”. Feature 49560 works just as well when such words are removed, and only a push with 49560 brought more right diagnoses.</li>
       <li><b>In the stepwise agent, an early push works best.</b> At 30%, pushing round 2 brings the right diagnosis first for 8 of 22 patients, pushing the final round for 3. Likely because by then the tests are chosen and the model holds on to its answer.</li>
     </ol>
     <p class="lead close">The model often carries the right signal even when its answer is wrong. By reading that signal and strengthening it at the right layer and at the right time, we could correct some of the missed diagnoses.</p>
     <div class="card future"><h3>Future work</h3><p>Make steering improve the diagnosis without hurting the cases the model already gets right, and test it on larger and more varied patient groups.</p></div>
-    <p class="more"><a class="btn" href="goal.html">See the full site</a> <a class="btn ghost" href="#start">Walk again</a></p>
+    <h3 class="nh">A note from the author</h3>
+    <div class="note">
+      <figure><img src="assets/author.jpg" width="800" height="1000" alt="Barış Çakmak"></figure>
+      <div>
+        <p>We use artificial intelligence more every day. It helps us write, search, learn and decide, and it is slowly becoming a part of almost everything we do. The technology itself develops faster every day, and with each step the decisions it makes become harder to understand.</p>
+        <p>At the same time, we start to use it in more and more critical places. Medicine is one of them. When a model suggests a diagnosis, a right answer alone is not enough. We should also be able to ask why it gave that answer, and to notice when the reason behind it is wrong.</p>
+        <p>Our task is to examine how these models work, to understand them and, most importantly, to make sure that they work to the benefit of humanity. This project is a small step in that direction. I hope that as research in this field grows, we will understand these models better and make them more reliable.</p>
+        <p class="sig">Barış Çakmak</p>
+      </div>
+    </div>
   </section>
 </main>
 <div class="tip" id="tip" role="tooltip" hidden></div>
-<noscript><p style="padding:24px">The charts on this page need JavaScript. <a href="goal.html">Open the full site</a>.</p></noscript>
+<noscript><p style="padding:24px">The charts on this page need JavaScript.</p></noscript>
 <script src="assets/probe-layers.js"></script>
 <script src="assets/steer-blocks-data.js"></script>
-<script src="assets/road-data.js?v=2"></script>
-<script src="assets/road.js?v=2"></script>
+<script src="assets/road-data.js?v=4"></script>
+<script src="assets/road.js?v=4"></script>
 </body>
 </html>
