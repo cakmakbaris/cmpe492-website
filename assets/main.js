@@ -31,7 +31,7 @@ function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
 (function () {
   const toc = document.getElementById("toc");
   if (!toc) return;
-  let html = `<ol><li><a href="index.html">← Interactive map</a></li></ol>`;
+  let html = `<ol><li><a href="index.html">← Short tour</a></li></ol>`;
   for (const g of Object.keys(GROUPS)) {
     // Plain names, no numbers. Pages sharing a parent are listed, indented, under a non-clickable parent label.
     const link = s => `<li><a href="${s.file}"${s.file === current ? ' class="active" aria-current="page"' : ""}>${esc(s.short)}</a></li>`;

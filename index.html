@@ -3,37 +3,175 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Inside the Diagnosis · Interactive map</title>
-<meta name="description" content="An interactive map of a study that looks inside a language model while it diagnoses patients.">
+<title>Inside the Diagnosis</title>
+<meta name="description" content="A walk through a study that looks inside a language model while it diagnoses patients.">
 <meta name="theme-color" content="#F5F1E8">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/map.css?v=2">
+<link rel="stylesheet" href="assets/road.css?v=1">
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="./" aria-label="Inside the Diagnosis, start of the map"><i></i>Inside the Diagnosis</a>
-  <span class="seen" id="seen" aria-live="polite"></span>
+  <a class="brand" href="#start">Inside the Diagnosis</a>
+  <nav class="nav" id="nav" aria-label="Steps"></nav>
   <a class="full" href="goal.html">Full site</a>
 </header>
-<main class="stage" id="stage" aria-label="Interactive map of the project">
-  <div class="world" id="world"><svg class="links" id="links" aria-hidden="true"></svg></div>
+
+<main class="walk" id="walk">
+  <svg class="road" id="road" aria-hidden="true"></svg>
+  <div class="bot" id="bot" aria-hidden="true"></div>
+
+  <div class="hero" id="start">
+    <h1>Inside the Diagnosis</h1>
+    <p class="sub">Mechanistic interpretability of LLMs for clinical decision making</p>
+    <p class="by">Barış Çakmak<br>Advisors: İnci M. Baytaş, Bahri Atay Özgövde<br>Department of Computer Engineering, Boğaziçi University</p>
+    <p class="cue">Scroll down and walk the road with me<span>↓</span></p>
+  </div>
+
+  <!-- ================= 1 -->
+  <section class="step" id="goal" data-name="Goal" data-say="Why are we here?">
+    <div class="lane"></div>
+    <h2>Goal of the project</h2>
+    <p class="lead">Language models can diagnose patients from their records. We want to know <b>how they decide</b>, and whether we can use what we find inside the model to make the diagnosis better.</p>
+    <div class="trio">
+      <div class="card"><i class="q">1</i><h3>Does the setup matter?</h3><p>Give the model all test results at once, or let it ask for them step by step.</p></div>
+      <div class="card"><i class="q">2</i><h3>What does it know inside?</h3><p>Read disease signals from the model's layers while it reads the patient.</p></div>
+      <div class="card"><i class="q">3</i><h3>Can we fix a wrong answer?</h3><p>Strengthen a signal inside the model and see if the diagnosis changes.</p></div>
+    </div>
+  </section>
+
+  <!-- ================= 2 -->
+  <section class="step" id="data" data-name="Dataset &amp; setup" data-say="Meet the patients">
+    <div class="lane"></div>
+    <h2>Dataset and setup</h2>
+    <p class="lead"><b>DiagBench</b> is a benchmark for step-by-step diagnosis, built from real, deidentified hospital admissions. One case is one patient with one reference diagnosis.</p>
+    <div class="case">
+      <div class="seen"><span class="tag">The model can see</span>
+        <div><b>Presentation</b><small>complaint and medical history</small></div>
+        <div><b>Test list</b><small>names of the recorded tests</small></div>
+        <div><b>Test results</b><small>about 28 per patient, as text</small></div>
+      </div>
+      <div class="hid"><span class="tag">Only for scoring</span><div><b>Reference diagnosis</b><small>never shown to the model</small></div></div>
+    </div>
+    <h3>How we filter the cases</h3>
+    <div class="funnel">
+      <div style="--w:100%"><b>750</b><span>cases in DiagBench</span></div>
+      <p>− 71 whose presentation already gives the diagnosis, or that have no test results</p>
+      <div style="--w:90.5%"><b>679</b><span>used in this project</span></div>
+      <p>− 88 whose reference diagnosis cannot be reached from the record</p>
+      <div style="--w:78.8%"><b>591</b><span>filtered set</span></div>
+    </div>
+    <h3>What we run</h3>
+    <div class="trio">
+      <div class="card spec"><small>Model</small><b>Qwen3.5-9B</b><p>Open weights, so we can look inside. Run in 4-bit.</p></div>
+      <div class="card spec"><small>Inside the model</small><b>32 layers</b><p>Numbered 0 to 31. After each layer, every word piece is a list of 4,096 numbers: its <em>activation</em>.</p></div>
+      <div class="card spec"><small>GPU</small><b>NVIDIA GeForce RTX 3060</b><p>One card with 12 GB of memory runs all experiments.</p></div>
+    </div>
+  </section>
+
+  <!-- ================= 3 -->
+  <section class="step" id="agents" data-name="Agent architectures" data-say="Three ways to ask">
+    <div class="lane"></div>
+    <h2>Agent architectures</h2>
+    <p class="lead">We ask the same model in three ways. They differ only in <b>what the model sees when it answers</b>.</p>
+
+    <h3><span class="ab a">A</span>All-tests</h3>
+    <p>The model gets everything at once and answers once.</p>
+    <div class="flow" id="flow-a"></div>
+
+    <h3><span class="ab s">S</span>Stepwise</h3>
+    <p>The model starts with the presentation only. In each round it gives up to 3 ranked diagnoses and asks for up to 3 tests, for at most 4 rounds. There are two versions, with a different memory.</p>
+    <div class="versions" id="flow-s"></div>
+
+    <h3>Which one is most accurate?</h3>
+    <p>An answer counts as correct when it fully or partly matches the reference diagnosis. <b class="nb">Top-1</b>: the first diagnosis is correct. <b class="nb">Top-3</b>: one of the first three is.</p>
+    <div class="ctl" id="acc-ctl"></div>
+    <div class="card plot" id="acc"></div>
+    <p class="say">Seeing all tests at once is best at <span class="nb">Top-1</span>. With notes, the stepwise agent is best at <span class="nb">Top-3</span> on all patients.</p>
+  </section>
+
+  <!-- ================= 4 -->
+  <section class="step" id="probes" data-name="Probes" data-say="Let's read its mind">
+    <div class="lane"></div>
+    <h2>Probes: reading the model</h2>
+    <p class="lead">A <b>linear probe</b> is a very simple classifier. It looks at the numbers inside the model and answers one question, such as “is this about cancer?”. If it answers well, that information is readable inside the model.</p>
+    <div class="flow" id="flow-p"></div>
+    <p>We compare each probe with a <b>word baseline</b>, which sees only the words of the record, and with <b>chance</b> (50%). A probe is interesting when it beats both.</p>
+    <h3>Can a probe read the model's first diagnosis?</h3>
+    <p>Each cell is the accuracy of one probe, with the gain over the word baseline. <b>Click a cell</b> to see that probe at every layer.</p>
+    <div id="probe"></div>
+    <div class="quiz" id="quiz">
+      <h3>A question for you</h3>
+      <p>The later layers read cancer best: <b>83.3%</b> at layer 24, against <b>79.8%</b> at layer 15. If we want to push the model towards cancer, we should do it at layer 24, right? Or not?</p>
+      <div class="qb"><button type="button" class="btn" data-a="y">Yes, use layer 24</button><button type="button" class="btn ghost" data-a="n">I'm not so sure</button></div>
+      <p class="qa" id="qa" role="status" hidden></p>
+    </div>
+  </section>
+
+  <!-- ================= 5 -->
+  <section class="step" id="steering" data-name="Steering" data-say="Time to push!">
+    <div class="lane"></div>
+    <h2>Steering: pushing the model</h2>
+    <p class="lead">The probe gives us a <b>cancer direction</b>. While the model reads the patient, we add this direction to its activation and look at how the diagnosis changes. A 30% push means the added part is 30% as large as the activation.</p>
+    <h3>Layer 15 or layer 24?</h3>
+    <div class="duo" id="l1524"></div>
+    <p class="say">Layer 24 reads cancer better, but pushing it does not help. <b>Layer 15 changes the diagnosis</b>, so we steer there. A random push of the same size does not do this.</p>
+    <h3>Explore the steering results</h3>
+    <p><b>Key findings</b> are the facts in the record that point to the right diagnosis. <b>Made-up findings</b> are facts in the answer that are not in the record. All answers were graded without knowing which push produced them.</p>
+    <div class="lab" id="lab-probe"></div>
+  </section>
+
+  <!-- ================= 6 -->
+  <section class="step" id="sae" data-name="SAE" data-say="One feature at a time">
+    <div class="lane"></div>
+    <h2>SAE: steering with a single feature</h2>
+    <p class="lead">A <b>sparse autoencoder</b> (SAE) splits an activation into 65,536 small parts, called <b>features</b>. Only about 100 are on at a time, and each tends to stand for one idea, such as a fracture or cancer.</p>
+    <div class="flow" id="flow-sae"></div>
+    <h3>Do the described features fire for our patients?</h3>
+    <p>Neuronpedia gives many features a short description. For each disease we took the feature described with its name and checked if it is more active in patients who have that disease. The score is <b>AUROC</b>: take one patient with the disease and one without, how often is the feature stronger in the first? 0.5 is a coin flip, 1 is always.</p>
+    <div class="card" id="sae-dis"></div>
+    <p class="say">Fractures, seizures, pregnancy and biliary disease have a very clear feature. The one described as cancer is weaker (0.80), so we searched for a better one.</p>
+    <h3>From 65,536 features to one</h3>
+    <div class="sift" id="sift"></div>
+    <div class="six" id="six"></div>
+    <p class="say">We steer with <b>feature 49560</b>. Its score does not drop when the words that name a cancer are removed, so it follows the meaning. Feature 54347, the one described as cancer, fires on the word itself.</p>
+    <h3>Explore the SAE steering results</h3>
+    <div class="lab" id="lab-sae"></div>
+  </section>
+
+  <!-- ================= 7 -->
+  <section class="step" id="results" data-name="Results" data-say="So, did it work?">
+    <div class="lane"></div>
+    <h2>Results: all steering experiments</h2>
+    <p class="lead">Each row is one experiment at one of its strongest settings. <b>How many patients get the right diagnosis first, before and after the push?</b></p>
+    <div class="card plot" id="sum-plot"></div>
+    <div class="card tbl" id="sum-table"></div>
+  </section>
+
+  <!-- ================= 8 -->
+  <section class="step" id="conclusion" data-name="Conclusion" data-say="We made it!">
+    <div class="lane"></div>
+    <h2>Conclusion</h2>
+    <ol class="concl">
+      <li><b>The model is often right.</b> The right diagnosis is among its first three for about 3 of 4 patients.</li>
+      <li><b>All tests at once is best at Top-1.</b> It puts the right diagnosis first for 58.4% of patients, the stepwise agents for 57.0% (notes) and 56.0% (conversation).</li>
+      <li><b>The cancer signal is readable inside the model.</b> A linear probe finds it about 15 points better than the words of the record do.</li>
+      <li><b>The best layer to read is not the best layer to steer.</b> Layer 24 reads cancer better, but a push there does not help. A push at layer 15 changes the diagnosis.</li>
+      <li><b>Pushing towards cancer corrects missed cancers.</b> The right diagnosis comes first for 7 instead of 3 of 14 patients, but made-up findings rise from 4 to 10.</li>
+      <li><b>One SAE feature gets close, with fewer made-up findings.</b> Right for 6 instead of 3 of 14, while made-up findings go from 4 to 3.</li>
+      <li><b>Our cancer feature follows meaning, not the word.</b> Feature 54347 fires on the word “cancer”. Feature 49560 works just as well when such words are removed.</li>
+      <li><b>In the stepwise agent, an early push works best.</b> At 30%, pushing round 2 brings the right diagnosis first for 8 of 22 patients, pushing the final round for 3. Likely because by then the tests are chosen and the model holds on to its answer.</li>
+    </ol>
+    <p class="lead close">The model often carries the right signal even when its answer is wrong. By reading that signal and strengthening it at the right layer and at the right time, we could correct some of the missed diagnoses.</p>
+    <div class="card future"><h3>Future work</h3><p>Make steering improve the diagnosis without hurting the cases the model already gets right, and test it on larger and more varied patient groups.</p></div>
+    <p class="more"><a class="btn" href="goal.html">See the full site</a> <a class="btn ghost" href="#start">Walk again</a></p>
+  </section>
 </main>
-<div class="tools" role="group" aria-label="Map controls">
-  <button type="button" data-tool="in" aria-label="Zoom in">+</button>
-  <button type="button" data-tool="out" aria-label="Zoom out">−</button>
-  <button type="button" data-tool="fit" class="wide">Centre</button>
-</div>
-<div class="shade" id="shade"></div>
-<aside class="panel" id="panel" role="dialog" aria-labelledby="p-title" tabindex="-1" hidden>
-  <div class="grab" id="grab"><span></span></div>
-  <div class="p-head"><span class="p-where" id="p-where"></span><button type="button" class="p-x" id="p-x" aria-label="Close">✕</button></div>
-  <div class="p-prog" id="p-prog" hidden></div>
-  <div class="p-body" id="p-body"></div>
-  <div class="p-foot"><button type="button" class="btn ghost" id="p-prev">Back</button><button type="button" class="btn" id="p-next"></button></div>
-</aside>
-<noscript><p style="padding:24px">This map needs JavaScript. <a href="goal.html">Open the full site</a>.</p></noscript>
-<script src="assets/map-content.js?v=2"></script>
-<script src="assets/map.js?v=2"></script>
+<div class="tip" id="tip" role="tooltip" hidden></div>
+<noscript><p style="padding:24px">The charts on this page need JavaScript. <a href="goal.html">Open the full site</a>.</p></noscript>
+<script src="assets/probe-layers.js"></script>
+<script src="assets/steer-blocks-data.js"></script>
+<script src="assets/road-data.js?v=1"></script>
+<script src="assets/road.js?v=1"></script>
 </body>
 </html>
