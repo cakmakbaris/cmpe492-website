@@ -2,10 +2,9 @@
 
 Static project site for CMPE492: diagnostic behaviour and internal representations of Qwen3.5 models on DiagBench (MIMIC-IV).
 
-- `index.html` only redirects to `goal.html`. Main study (Qwen3.5-9B): Overview (`goal`, `rq1`, `rq2`, `rq3`), `structure-baseline`, `structure-stepwise`, `results`, `probe-results`, `probe-summary`, `sae`, `lens`, `causal`, `next`. Earlier experiments (Qwen3.5-4B): `early-4b`, `probing-4b`, `sae-4b`. Plus `glossary`.
-- `assets/main.js`: the section list (`SECTIONS`, grouped) that builds the sidebar. Add a page there when adding a step.
-- `assets/data.js`: aggregate numbers behind the interactive figures. `assets/widgets.js`: the figures. `assets/style.css`: styles. No build step.
+- `index.html` is the whole site: one road with eight steps, screens to swipe through on a phone. `assets/road.js`, `assets/road.css` and `assets/road-data.js` belong to it. No build step.
+- `404.html` sends every other address, old pages included, to the site. The old pages are in the git history (last version: `595bdd5`).
 - Hosting: GitHub Pages → Settings → Pages → Source: `main` branch, `/ (root)`.
 - **Privacy rule:** only aggregate numbers and synthetic examples. Never commit patient IDs, patient text, real model outputs for individual patients, or any file from the MIMIC-IV / DiagBench data.
 
-Local preview: serve the folder (for example `python -m http.server`) and open `goal.html`.
+Local preview: serve the folder (for example `python -m http.server`) and open `index.html`.

@@ -9,3 +9,47 @@ assets/weekly-data.js
 
 # A0 poster (local only, not part of the website)
 poster/
+
+# Old pages of the site: kept on this computer only, last published version is the tag eski-site
+/conclusion.html
+/dataset.html
+/december.html
+/early-4b.html
+/glossary.html
+/goal.html
+/lens.html
+/probe-results.html
+/probe-steering.html
+/probe-summary.html
+/probing-4b.html
+/results.html
+/rq1.html
+/rq2.html
+/rq3.html
+/sae-4b.html
+/sae.html
+/structure-baseline.html
+/structure-stepwise.html
+/structure.html
+/assets/data.js
+/assets/dec.js
+/assets/main.js
+/assets/probe-coarse.js
+/assets/probe-data.js
+/assets/probes.js
+/assets/sae-page.js
+/assets/sae-steer.js
+/assets/steer-blocks.js
+/assets/steer-cancer.css
+/assets/steer-cancer.js
+/assets/steer-chat.js
+/assets/steer-data.js
+/assets/steer-flip.js
+/assets/steer-setups-data.js
+/assets/steer-setups.js
+/assets/steer-view.js
+/assets/steering.js
+/assets/stepwise.js
+/assets/story.js
+/assets/style.css
+/assets/widgets.js
