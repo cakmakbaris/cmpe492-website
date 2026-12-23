@@ -334,7 +334,6 @@
   function lines(W, H, xs, series, opt) {
     const l = 46, r = 12, t = 26, b = 34, cw = (W - l - r) / xs.length, x = i => l + cw * (i + .5), mx = opt.max, y = v => t + (mx - v) / mx * (H - t - b), pc = (q, i) => q.v[i] == null ? null : 100 * q.v[i] / q.n, [sk, si] = opt.sel || [], dg = series.length > 1 ? Math.min(15, cw * .23) : 0, X = (i, k) => x(i) + (k ? dg : -dg);
     let s = `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(opt.label)}">`, hot = "";
-    if (si != null) s += `<rect x="${x(si) - cw / 2 + 3}" y="${t - 20}" width="${cw - 6}" height="${H - t + 16}" rx="12" style="fill:var(--acc-p)"/>`;
     for (let v = 0; v <= mx; v += 25) s += `<line class="gr" x1="${l}" x2="${W - r}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${l - 8}" y="${y(v) + 5}" text-anchor="end">${v}%</text>`;
     series.map((q, k) => [q, k]).reverse().forEach(([q, k]) => {
       const at = xs.map((_, i) => i).filter(i => q.v[i] != null), gap = at.some((i, j) => j && i - at[j - 1] > 1);
@@ -345,8 +344,9 @@
       series.map((q, k) => [q, k]).reverse().forEach(([q, k]) => {
         const yy = ys[k], o = ys[1 - k]; if (yy == null) return;
         const on = k === sk && i === si, same = o != null && Math.abs(yy - o) <= 1, up = o == null || (same ? k === 0 : yy < o) || yy + 34 > H - b;
-        s += `<circle cx="${X(i, k)}" cy="${yy}" r="${on ? 11 : 8.5}" style="fill:${on ? ACC : q.col};stroke:var(--card)" stroke-width="${on ? 3 : 2}"/>`;
-        s += `<text class="vl" x="${X(i, k)}" y="${yy + (up ? -16 : 28)}" text-anchor="middle" style="fill:${on ? "var(--acc-d)" : q.ink || q.col}">${q.v[i]}</text>`;
+        if (on) s += `<circle class="ring" cx="${X(i, k)}" cy="${yy}" r="14.500" style="fill:var(--acc-p);stroke:${ACC}" stroke-width="3.500"/>`;
+        s += `<circle cx="${X(i, k)}" cy="${yy}" r="8.500" style="fill:${q.col};stroke:var(--card)" stroke-width="2"/>`;
+        s += `<text class="vl" x="${X(i, k)}" y="${yy + (up ? on ? -23 : -16 : on ? 34 : 28)}" text-anchor="middle" style="fill:${on ? "var(--acc-d)" : q.ink || q.col}">${q.v[i]}</text>`;
         if (opt.hot) { // each point owns half of its column: side by side when the two are close, otherwise above and below
           const near = o != null && Math.abs(o - yy) < 90, mid = o == null || near ? 0 : (o + yy) / 2, top = mid && yy > o ? mid : 0, end = mid && yy < o ? mid : H, x0 = near && k ? x(i) : x(i) - cw / 2, w0 = near ? cw / 2 : cw;
           hot += `<rect class="hot" x="${x0}" y="${top}" width="${w0}" height="${end - top}" fill="transparent" data-pt="${q.id},${i}" data-f="p-${q.id}-${i}" tabindex="0" role="button" aria-pressed="${on}" aria-label="${q.name}, ${n0}: ${q.v[i]} of ${q.n}"/>`;
@@ -393,9 +393,23 @@
   const TRY = `<div class="try"><svg width="46" height="46" viewBox="0 0 46 46" fill="none" stroke="#A44A28" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 40V6M10 19L23 6l13 13"/></svg><div><h4>Try it yourself!</h4><p><span class="w">Click</span><span class="m">Tap</span> any point in the plot to see one patient of that group, before and after the push.</p></div></div>`;
   function lab(box, X, st) {
     const TWO = Object.keys(X).length;
-    box.innerHTML = `<div class="tabs" style="${TWO === 2 ? "--k:2" : "--k:4"}" data-r="tabs"></div><p class="ldesc" data-r="desc"></p><div class="ctl" data-r="ctl"></div><div class="card strip" data-r="strip"></div><div class="grp" data-r="gd"></div><div class="lgrid"><div class="card pl"><p class="ttl">Right diagnosis named first</p><p class="m hint">Tap a point to see one patient</p><div data-r="plot"></div></div><div class="card tbl" data-r="table"></div></div>${TWO > 1 ? TRY : TRY.replace("one patient of that group, before and after the push", "how the answer for one patient changes with that feature")}<p class="m defs"><b>Key findings</b>: facts in the record that point to the right diagnosis. <b>Made-up findings</b>: facts in the answer that are not in the record. All answers were graded without knowing which push produced them.</p><div class="exb" data-r="ex" aria-live="polite"></div>`;
+    box.innerHTML = `<div class="tabs" style="${TWO === 2 ? "--k:2" : "--k:4"}" data-r="tabs"></div><p class="ldesc" data-r="desc"></p><div class="ctl" data-r="ctl"></div><div class="card strip" data-r="strip"></div><div class="grp" data-r="gd"></div><div class="lgrid"><div class="card m pat" data-r="pat"></div><div class="card pl"><p class="ttl">Right diagnosis named first</p><p class="m hint">Tap any point in the plot</p><div data-r="plot"></div><span class="tip l" data-r="tl" aria-hidden="true">←\u00a0Scroll left to see the patient</span><span class="tip r" data-r="tr" aria-hidden="true">Scroll right to see findings\u00a0→</span></div><div class="card tbl" data-r="table"></div></div>${TWO > 1 ? TRY : TRY.replace("one patient of that group, before and after the push", "how the answer for one patient changes with that feature")}<p class="m defs"><b>Key findings</b>: facts in the record that point to the right diagnosis. <b>Made-up findings</b>: facts in the answer that are not in the record. All answers were graded without knowing which push produced them.</p><div class="exb" data-r="ex" aria-live="polite"></div>`;
     let rl = null;
     const part = k => box.querySelector(`[data-r=${k}]`);
+    // phones: patient, plot, findings side by side. It opens on the plot, and at rest the row is as tall as the card in view
+    const row = box.querySelector(".lgrid"), cards = [...row.children]; let rw = 0, at = 1, tipT = 0;
+    const spot = i => i === 0 ? 0 : i === 2 ? row.scrollWidth - row.clientWidth : cards[1].offsetLeft + cards[1].offsetWidth / 2 - cards[0].offsetLeft + 18 - row.clientWidth / 2;
+    const tall = () => {
+      if (!PH.matches) { row.style.height = ""; rw = 0; return; }
+      const w = row.clientWidth; if (!w) return;
+      if (w !== rw) { rw = w; row.scrollTo({ left: spot(at), behavior: "instant" }); }
+      const x = row.scrollLeft; at = [0, 1, 2].reduce((a, b) => Math.abs(spot(b) - x) < Math.abs(spot(a) - x) ? b : a);
+      row.style.height = cards[at].offsetHeight + 4 + "px";
+    };
+    const hush = () => { clearTimeout(tipT); part("tl").classList.remove("on"); part("tr").classList.remove("on"); };
+    const tips = () => { if (!PH.matches) return; hush(); void box.offsetWidth; part("tl").classList.add("on"); part("tr").classList.add("on"); tipT = setTimeout(hush, 2800); };
+    // the height changes only once the row is at rest: a change on the way makes Safari skip a card
+    let rest = 0; row.addEventListener("scroll", () => { clearTimeout(rest); rest = setTimeout(tall, 110); if (rw && Math.abs(row.scrollLeft - spot(1)) > 50) hush(); }, { passive: true });
     const e = () => X[st.e], ids = () => Object.keys(e().g), get = k => e().g[k].get(st.s, st.L), doses = () => Object.keys(e().dose).filter(d => ids().some(k => get(k)[d])), col = i => i ? GREY : G;
     function fix() {
       if (!e().g[st.g]) st.g = ids()[0];
@@ -427,6 +441,7 @@
     function example(pop) {
       const q = e().g[st.g], where = e().layers ? `Layer ${st.L}` : e().set ? e().set[st.s] : "Layer 15";
       part("ex").innerHTML = `<p class="who"><i style="background:${col(ids().indexOf(st.g))}"></i>${e().who || "One patient from the group"} <b>${q.name}</b></p>` + pair(ROAD_EX[q.ex], (e().layers ? `L${st.L}_` : e().set ? st.s + "_" : "") + st.d, `${where}, ${e().dose[st.d]} push`, e().last, pop);
+      part("pat").innerHTML = `<p class="ttl">One patient, before and after</p>` + part("ex").innerHTML;
     }
     function all(pop) {
       fix();
@@ -448,10 +463,11 @@
       else if (b.dataset.step) st.L = Math.max(0, Math.min(31, st.L + +b.dataset.step));
       else if (b.dataset.pt) { const [k, i] = b.dataset.pt.split(","); st.g = k; if (+i) st.d = doses()[i - 1]; }
       else st[b.closest("[data-ctl]").dataset.ctl] = b.dataset.v;
-      all(true); if (b.dataset.pt) sheet(part("ex").innerHTML);
+      all(true); if (b.dataset.pt) tips();
     });
     box.addEventListener("keydown", enter);
-    all(false); onWidth(part("plot"), plot); PH.addEventListener("change", strip);
+    all(false); onWidth(part("plot"), plot); PH.addEventListener("change", () => { strip(); tall(); });
+    { const o = new ResizeObserver(tall); o.observe(row); cards.forEach(c => o.observe(c)); }
   }
   lab($("lab-probe"), LABS.probe, { e: "a", g: "miss", s: "", L: 15, d: "r30" });
   lab($("lab-word"), DUEL, { e: "a", g: "word", s: "", L: 15, d: "r11" });
