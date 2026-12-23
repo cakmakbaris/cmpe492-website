@@ -7,7 +7,12 @@
   const G = "var(--green)", ACC = "var(--acc)", GREY = "#858B93", ARW = `<svg class="ar" width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h19M15 6l7 7-7 7"/></svg>`;
   const seg = (name, label, opts, val) => `<div class="opt"><span>${label}</span><div class="seg" role="group" aria-label="${label}" data-ctl="${name}">${opts.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${v === val}">${t}</button>`).join("")}</div></div>`;
   // redraw a chart when its box changes width, so text keeps its size on every screen
-  const onWidth = (el, draw) => { let w = 0; new ResizeObserver(() => { const n = Math.round(el.clientWidth); if (n && n !== w) { w = n; draw(); } }).observe(el); };
+  const onWidth = (el, draw) => { let w = 0; new ResizeObserver(() => { const n = Math.round(el.clientWidth); if (n && n !== w) draw(); w = n; }).observe(el); };
+  // phones: every step is a row of screens to swipe through. A switch shows one panel of a box at a time, patients open in a sheet
+  const PH = matchMedia("(max-width: 620px)");
+  const views = (names, on) => `<div class="vw m" role="group" aria-label="What to show">${names.map(([k, n]) => `<button type="button" data-vw="${k}" aria-pressed="${k === on}">${n}</button>`).join("")}</div>`;
+  const view = (box, k) => { box.querySelectorAll("[data-vw]").forEach(b => b.setAttribute("aria-pressed", b.dataset.vw === k)); box.querySelectorAll("[data-p]").forEach(p => p.classList.toggle("off", !p.dataset.p.split(" ").includes(k))); };
+  const viewBox = (box, k) => { view(box, k); box.addEventListener("click", e => { const b = e.target.closest("[data-vw]"); if (b) view(box, b.dataset.vw); }); };
   const enter = ev => { const r = ev.target.closest("rect[data-pt],[data-row]"); if (r && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); r.dispatchEvent(new MouseEvent("click", { bubbles: true })); } };
   // rebuild a widget without losing the keyboard focus
   const keep = (box, draw) => { const a = document.activeElement, k = box.contains(a) && a.dataset.f; draw(); if (k) { const n = box.querySelector(`[data-f="${k}"]`); if (n) n.focus({ preventScroll: true }); } };
@@ -42,6 +47,7 @@
     let base, done, lanes = [], keys = [], total = 1, cur = 0, phase = 0, last = 0, raf = 0, sts = [], lean = 0;
 
     function build() {
+      if (PH.matches) return;
       const W = walk.clientWidth, H = walk.scrollHeight, small = innerWidth <= 900, m = small ? 25 : Math.min(59, W * .05), R = small ? 25 : 46;
       const xl = m, xr = W - m, top0 = walk.getBoundingClientRect().top;
       lanes = steps.map((s, i) => { const r = s.querySelector(".lane").getBoundingClientRect(); return { y: r.top - top0 + r.height * (small ? .62 : .6), right: i % 2 === 0 }; });
@@ -77,17 +83,20 @@
       for (let i = 1; i < keys.length; i++) if (s <= keys[i][0]) { const [a, b] = keys[i - 1], [c, e] = keys[i]; return b + (e - b) * (c > a ? (s - a) / (c - a) : 1); }
       return total;
     }
+    function pose(move) {
+      phase += Math.abs(move) / 13;
+      const w = Math.min(1, Math.abs(move) / 2.5), a = Math.sin(phase) * 27 * w, up = Math.abs(Math.cos(phase)) * 3.4 * w;
+      L1.setAttribute("transform", `rotate(${a} 30 64)`); L2.setAttribute("transform", `rotate(${-a} 44 64)`);
+      A1.setAttribute("transform", `rotate(${-a * .9} 21 47)`); A2.setAttribute("transform", `rotate(${a * .9} 53 47)`);
+      body.setAttribute("transform", `translate(0 ${-up}) rotate(${lean * 3 * w} 37 66)`); face.setAttribute("transform", `translate(${lean * 5} 0)`);
+    }
     function place(l, move) {
       const p = base.getPointAtLength(l), i = lanes.reduce((k, n, j) => l >= n.a - 1 ? j : k, 0), n = lanes[i], on = l <= n.b + 10, back = move < 0;
       done.style.strokeDashoffset = total - l;
       const dir = on ? (n.right !== back ? 1 : -1) : 0;
       lean += (dir - lean) * .18; if (!move) lean = dir;
-      phase += Math.abs(move) / 13;
-      const w = Math.min(1, Math.abs(move) / 2.5), a = Math.sin(phase) * 27 * w, up = Math.abs(Math.cos(phase)) * 3.4 * w;
+      pose(move);
       bot.style.transform = `translate3d(${p.x}px,${p.y}px,0)`;
-      L1.setAttribute("transform", `rotate(${a} 30 64)`); L2.setAttribute("transform", `rotate(${-a} 44 64)`);
-      A1.setAttribute("transform", `rotate(${-a * .9} 21 47)`); A2.setAttribute("transform", `rotate(${a * .9} 53 47)`);
-      body.setAttribute("transform", `translate(0 ${-up}) rotate(${lean * 3 * w} 37 66)`); face.setAttribute("transform", `translate(${lean * 5} 0)`);
       sts.forEach((s, j) => s.classList.toggle("on", l >= lanes[j].st - 6));
       links.forEach((x, j) => { x.classList.toggle("on", j === i); x.classList.toggle("done", j < i); if (j === i) x.setAttribute("aria-current", "step"); else x.removeAttribute("aria-current"); });
       const show = on && l > n.a + (n.b - n.a) * .16 && l < n.b - (n.b - n.a) * .16;
@@ -100,11 +109,87 @@
       if (Math.abs(gap) < .4) { cur = goal; place(cur, 0); raf = 0; return; }
       cur += stepBy; place(cur, stepBy); raf = requestAnimationFrame(tick);
     }
-    function kick() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } }
+    function kick() { if (!raf && !PH.matches) { last = performance.now(); raf = requestAnimationFrame(tick); } }
     addEventListener("scroll", kick, { passive: true });
     let t; const again = () => { clearTimeout(t); t = setTimeout(build, 60); };
     new ResizeObserver(again).observe(walk); addEventListener("resize", again); if (document.fonts) document.fonts.ready.then(again);
     build();
+
+    /* ---------- phones: the road lies on top and the screens go sideways */
+    const pages = [...walk.querySelectorAll(".pg")], own = pages.map(p => steps.indexOf(p.closest(".step")));
+    const at = i => own.indexOf(i), size = i => own.filter(o => o === i).length;
+    const strip = document.createElement("div"), foot = document.createElement("div"), home = bot.nextSibling;
+    strip.className = "mt m"; foot.className = "mb m";
+    strip.innerHTML = `<svg aria-hidden="true"></svg>`; foot.innerHTML = `<button type="button" class="bk" aria-label="Previous screen">‹</button><div class="wh" aria-live="polite"><b></b><span></span></div><button type="button" class="nx"></button><i class="mo" aria-hidden="true">↓</i>`;
+    document.body.append(strip, foot);
+    const bk = foot.querySelector(".bk"), nx = foot.querySelector(".nx"), ttl = foot.querySelector("b"), dots = foot.querySelector("span"), more = foot.querySelector(".mo");
+    let X = [], ry = () => 0, mdone, mst = [], len = 1, mc = 0, mr = 0, ml = 0, here = -1, want = -1, wt = 0;
+    const now = () => walk.scrollLeft / (walk.clientWidth || 1);
+    // screens of a step share the stretch of road up to the next stop
+    const along = p => { const k = Math.max(0, Math.min(pages.length - 1, Math.floor(p))), a = X[k], b = X[Math.min(k + 1, pages.length - 1)]; return a + (b - a) * (p - k); };
+    function mbuild() {
+      if (!PH.matches) return;
+      const W = strip.clientWidth, x1 = 58, x2 = W - 56, gap = (x2 - x1) / (steps.length - 1), Y = 62, stop = i => i < 0 ? 22 : i >= steps.length ? W - 22 : x1 + gap * i;
+      ry = x => Y + 4 * Math.sin((x - x1) / gap * Math.PI);
+      X = pages.map((_, k) => { const i = own[k], n = i < 0 ? 1 : size(i), j = k - at(i), last = i === steps.length - 1; return stop(i) + (stop(i + 1) - stop(i)) * j / (last ? n - 1 : n); });
+      let d = ""; for (let x = -12; x <= W + 12; x += 6) d += `${d ? "L" : "M"}${x},${ry(x).toFixed(1)}`;
+      strip.firstChild.outerHTML = `<svg aria-hidden="true" width="${W}" height="88"><path class="r-base" d="${d}"/><path class="r-done" d="${d}"/><path class="r-mid" d="${d}"/>${steps.map((_, i) => `<g class="ms"><circle cx="${stop(i)}" cy="${ry(stop(i))}" r="13"/><text x="${stop(i)}" y="${ry(stop(i)) + 5}">${i + 1}</text></g>`).join("")}<path d="M${W - 12} ${ry(W - 12)}v-36" stroke="#0F172A" stroke-width="3" stroke-linecap="round"/><path d="M${W - 13} ${ry(W - 12) - 36}h-19l5 6.500-5 6.500h19z" fill="#BC5A35"/></svg>`;
+      strip.querySelectorAll("button").forEach(b => b.remove());
+      steps.forEach((s, i) => { const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", `Step ${i + 1}: ${s.dataset.name}`); b.style.cssText = `left:${stop(i) - gap / 2}px;width:${gap}px`; b.onclick = () => go(at(i)); strip.append(b); });
+      mdone = strip.querySelector(".r-done"); mst = [...strip.querySelectorAll(".ms")]; len = mdone.getTotalLength();
+      mc = along(now()); mplace(0); mark();
+    }
+    function mplace(move) {
+      const W = strip.clientWidth; lean += (Math.sign(move) - lean) * .18; pose(move * 2.2);
+      bot.style.transform = `translate3d(${mc}px,${ry(mc) - 6}px,0)`;
+      mdone.style.strokeDasharray = `${len * (mc + 12) / (W + 24)} ${len}`;
+      mst.forEach((g, i) => { const c = 58 + (W - 114) / (steps.length - 1) * i; g.classList.toggle("on", mc >= c - 3); });
+    }
+    function mark() {
+      const k = Math.max(0, Math.min(pages.length - 1, Math.round(now()))); if (k !== here) {
+        here = k; const i = own[k], n = i < 0 ? 0 : size(i), j = k - at(i);
+        ttl.textContent = i < 0 ? "" : steps[i].dataset.name; dots.innerHTML = n > 1 ? Array.from({ length: n }, (_, q) => `<i class="${q === j ? "on" : ""}"></i>`).join("") : "";
+        bk.disabled = !k; nx.hidden = k === pages.length - 1; nx.textContent = k ? "Next ›" : "Start ›";
+        mst.forEach((g, q) => g.classList.toggle("cur", q === i));
+        const say = i >= 0 && !j; if (say) bub.textContent = steps[i].dataset.say; bub.classList.toggle("show", say); bub.classList.toggle("lf", i > 3);
+      }
+      const p = pages[k]; more.classList.toggle("show", p.scrollHeight - p.clientHeight - p.scrollTop > 28);
+    }
+    function go(k) {
+      k = Math.max(0, Math.min(pages.length - 1, k)); pages[k].scrollTop = 0;
+      want = k; clearTimeout(wt); wt = setTimeout(() => { want = -1; }, 450); // a quick second tap counts from where the first one goes
+      walk.scrollTo({ left: k * walk.clientWidth, behavior: still.matches || Math.abs(k - now()) > 1.5 ? "instant" : "smooth" });
+    }
+    function mtick(t) {
+      const dt = Math.min(50, t - ml || 16), goal = along(now()), gap = goal - mc; ml = t;
+      if (Math.abs(gap) < .15) { mc = goal; mplace(0); mr = 0; return; }
+      const by = still.matches ? gap : gap * (1 - Math.exp(-dt / 110)); mc += by; mplace(by); mr = requestAnimationFrame(mtick);
+    }
+    const mkick = () => { if (PH.matches && !mr && X.length) { ml = performance.now(); mr = requestAnimationFrame(mtick); } };
+    walk.addEventListener("scroll", e => { if (!PH.matches) return; if (e.target === walk) mkick(); mark(); }, { passive: true, capture: true });
+    const from = () => want < 0 ? here : want; bk.onclick = () => go(from() - 1); nx.onclick = () => go(from() + 1);
+    more.onclick = () => pages[here].scrollBy({ top: pages[here].clientHeight * .7, behavior: "smooth" });
+    new ResizeObserver(() => { if (PH.matches) mark(); }).observe(walk); pages.forEach(p => new MutationObserver(() => PH.matches && mark()).observe(p, { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] }));
+    function mode() {
+      if (PH.matches) { strip.append(bot); here = -1; scrollTo(0, 0); mbuild(); } else { walk.insertBefore(bot, home); bub.classList.remove("lf", "show"); build(); }
+    }
+    PH.addEventListener("change", mode);
+    let mw = innerWidth; addEventListener("resize", () => { if (!PH.matches || innerWidth === mw) return; mw = innerWidth; const k = here; mbuild(); if (k > 0) walk.scrollTo({ left: k * walk.clientWidth, behavior: "instant" }); });
+    if (PH.matches) mode();
+  })();
+
+  /* ================================================== phones: one patient in a sheet from below */
+  const sheet = (function () {
+    const el = document.createElement("div"); el.className = "sh m"; el.innerHTML = `<div class="bg"></div><div class="bd" role="dialog" aria-modal="true" aria-label="One patient, before and after the push" tabindex="-1"><div class="gb"><i></i><button type="button" aria-label="Close">✕</button></div><div class="in"></div></div>`;
+    document.body.append(el);
+    const bd = el.querySelector(".bd"), grab = el.querySelector(".gb"); let from = null, y0 = 0, dy = 0;
+    const close = () => { if (!el.classList.contains("open")) return; el.classList.remove("open"); bd.style.transform = ""; if (from && from.isConnected) from.focus({ preventScroll: true }); };
+    el.querySelector(".bg").onclick = close; grab.querySelector("button").onclick = close;
+    addEventListener("keydown", e => { if (e.key === "Escape") close(); }); PH.addEventListener("change", close);
+    grab.addEventListener("touchstart", e => { y0 = e.touches[0].clientY; dy = 0; bd.style.transition = "none"; }, { passive: true });
+    grab.addEventListener("touchmove", e => { dy = Math.max(0, e.touches[0].clientY - y0); bd.style.transform = `translateY(${dy}px)`; }, { passive: true });
+    grab.addEventListener("touchend", () => { bd.style.transition = ""; if (dy > 70) close(); else bd.style.transform = ""; });
+    return html => { if (!PH.matches) return; from = document.activeElement; const n = el.querySelector(".in"); n.innerHTML = html; n.scrollTop = 0; el.classList.add("open"); bd.focus({ preventScroll: true }); };
   })();
 
   /* ================================================== tooltip */
@@ -126,18 +211,19 @@
   (function () {
     const dn = `<svg width="18" height="18" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3v19M6 15l7 7 7-7"/></svg>`;
     const b = (c, t) => `<div class="blk ${c}">${t}</div>`, rd = (n, inner, out) => `<div class="rd"><span>Round ${n}</span><div class="stk">${inner}</div><div class="out">${dn}${out}</div></div>`;
-    $("flow-s").innerHTML =
-      `<div class="card ver"><h4>Notes</h4><p>Every round is one fresh message with <b>all results so far</b> and a <b>short log of its earlier answers</b>.</p><div class="rounds">` +
+    $("flow-s").innerHTML = views([["n", "Notes"], ["c", "Conversation"]], "n") +
+      `<div class="card ver" data-p="n"><h4>Notes</h4><p>Every round is one fresh message with <b>all results so far</b> and a <b>short log of its earlier answers</b>.</p><div class="rounds">` +
       rd(1, b("p", "Patient"), "diagnoses, asks tests") + rd(2, b("p", "Patient") + b("r", "All results so far") + b("n", "Log: round 1"), "diagnoses, asks tests") + rd(3, b("p", "Patient") + b("r big", "All results so far") + b("n", "Log: rounds 1, 2"), "final diagnosis") + `</div></div>` +
-      `<div class="card ver"><h4>Conversation</h4><p>One chat that keeps growing. Each message brings <b>only the new results</b>, and the model still sees <b>its own full earlier replies</b>.</p><div class="rounds">` +
+      `<div class="card ver" data-p="c"><h4>Conversation</h4><p>One chat that keeps growing. Each message brings <b>only the new results</b>, and the model still sees <b>its own full earlier replies</b>.</p><div class="rounds">` +
       rd(1, b("p", "Patient"), "diagnoses, asks tests") + rd(2, b("p old", "Patient") + b("n old", "Reply 1") + b("r", "New results"), "diagnoses, asks tests") + rd(3, b("p old", "Patient") + b("n old", "Reply 1") + b("r old", "Results 2") + b("n old", "Reply 2") + b("r", "New results"), "final diagnosis") + `</div></div>`;
+    viewBox($("flow-s"), "n");
   })();
   (function () {
     // [patients, right first, right in the first three]; all patients with an answer, and the filtered set
     const R = [["All-tests", G, [671, 392, 495], [583, 392, 495]], ["Stepwise, notes", "var(--acc)", [675, 385, 526], [588, 372, 497]], ["Stepwise, conversation", "#D99A7E", [675, 378, 485], [587, 369, 458]]];
     const box = $("acc");
     function draw() {
-      const W = Math.max(280, box.clientWidth - 48), sm = W < 560, H = sm ? 300 : 330, t = 26, b = 34, l = 40, gw = (W - l) / 2, bw = Math.min(sm ? 38 : 96, gw / 3.7), y = v => t + (90 - v) / 50 * (H - t - b);
+      const W = Math.max(280, box.clientWidth - 48), sm = W < 560, H = PH.matches ? 250 : sm ? 300 : 330, t = 26, b = 34, l = 40, gw = (W - l) / 2, bw = Math.min(sm ? 38 : 96, gw / 3.7), y = v => t + (90 - v) / 50 * (H - t - b);
       let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Top-1 and Top-3 accuracy of the three agents">`;
       for (const v of [40, 50, 60, 70, 80, 90]) s += `<line class="gr" x1="${l}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${l - 8}" y="${y(v) + 5}" text-anchor="end">${v}%</text>`;
       ["Top-1", "Top-3"].forEach((n, g) => {
@@ -161,7 +247,8 @@
     const ORD = { cause: ["CAN", "INF", "VAS", "STR", "TRA", "MET", "FUN", "INFL", "OTH"], system: ["GI", "NEU", "CV", "MSK", "REN", "RES", "SKN", "END", "HEM", "OBG", "PSY", "SYS", "OTH"] };
     const st = { axis: "cause", run: "baseline", cat: "CAN", layer: 15, pos: "input_mean" };
     const rec = (run, cat) => D.find(r => r.run === run && r.axis === st.axis && r.category === cat), p1 = v => (100 * v).toFixed(1);
-    box.innerHTML = `<div class="ctl" data-r="c"></div><div class="card heat" data-r="t"></div><div class="card plot" data-r="l" style="margin-top:16px"></div><div class="pr-d" data-r="d"></div>`;
+    box.innerHTML = views([["t", "All probes"], ["l", "Every layer"], ["d", "Numbers"]], "t") + `<div class="ctl" data-r="c" data-p="t"></div><div class="card heat" data-r="t" data-p="t"></div><div class="card plot" data-r="l" data-p="l" style="margin-top:16px"></div><div class="pr-d" data-r="d" data-p="d"></div>`;
+    viewBox(box, "t");
     const part = k => box.querySelector(`[data-r=${k}]`);
     function table() {
       part("c").innerHTML = seg("axis", "Group the diagnoses by", [["cause", "Cause"], ["system", "Organ system"]], st.axis);
@@ -172,7 +259,7 @@
         return `<td class="h"><button type="button" class="${lv > .88 ? "dk" : ""}" style="--l:${lv.toFixed(2)}" data-run="${run}" data-cat="${c}" data-f="h-${run}-${c}" aria-pressed="${on}" aria-label="${NAME[c]}, ${RUN[run]}: ${p1(a)}%, ${p1(g)} points against words"><b>${p1(a)}%</b><small>${g >= 0 ? "+" : "−"}${p1(Math.abs(g))}</small></button></td>`; }).join("")}</tr>`).join("")}</tbody></table>`;
     }
     function curve() {
-      const r = rec(st.run, st.cat), el = part("l"), W = Math.max(270, el.clientWidth - (el.clientWidth < 500 ? 32 : 48)), sm = W < 560, H = sm ? 270 : 330, l = 42, rt = 10, t = 14, b = 44, Ls = r.layers, A = r[st.pos].accuracy, kw = r.keywords.accuracy;
+      const r = rec(st.run, st.cat), el = part("l"), W = Math.max(270, el.clientWidth - (el.clientWidth < 500 ? 32 : 48)), sm = W < 560, H = PH.matches ? 240 : sm ? 270 : 330, l = 42, rt = 10, t = 14, b = 44, Ls = r.layers, A = r[st.pos].accuracy, kw = r.keywords.accuracy;
       const lo = .45, hi = Math.min(1, Math.ceil((Math.max(...A, kw) + .03) * 20) / 20), x = L => l + L / 31 * (W - l - rt), y = v => t + (hi - v) / (hi - lo) * (H - t - b), best = A.indexOf(Math.max(...A));
       let s = `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Probe accuracy at every layer">`;
       for (let v = .5; v <= hi + 1e-9; v += .1) s += `<line class="gr" x1="${l}" x2="${W - rt}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${l - 7}" y="${y(v) + 5}" text-anchor="end">${Math.round(v * 100)}%</text>`;
@@ -192,7 +279,7 @@
     const all = () => keep(box, () => { table(); curve(); detail(); });
     box.addEventListener("click", e => {
       const h = e.target.closest("[data-cat]"), n = e.target.closest("[data-layer]"), a = e.target.closest("[data-ctl=axis] button");
-      if (h) { st.cat = h.dataset.cat; st.run = h.dataset.run; all(); }
+      if (h) { st.cat = h.dataset.cat; st.run = h.dataset.run; all(); view(box, "l"); }
       else if (n) { st.layer = +n.dataset.layer; all(); }
       else if (e.target.closest("[data-go]")) { st.layer = Math.max(0, Math.min(31, st.layer + +e.target.closest("[data-go]").dataset.go)); all(); }
       else if (a && a.dataset.v !== st.axis) { st.axis = a.dataset.v; st.cat = ORD[st.axis][0]; st.run = "baseline"; all(); }
@@ -243,7 +330,7 @@
   const sb = (g, L) => { const q = SB_DATA[g][L], c = a => [a[4], a[3], a[2], a[5]]; return { none: c(q.none), r10: c(q[10]), r20: c(q[20]), r30: c(q[30]) }; };
   $("l1524").innerHTML = `<div class="card"><p class="ttl">Which layer reads cancer better?</p><div class="rb g"><span>Layer 15<b>79.8%</b></span><i style="width:79.8%"></i></div><div class="rb"><span>Layer 24<b>83.3%</b></span><i style="width:83.3%"></i></div></div><div class="card pl"><p class="ttl">Which layer corrects more missed cancers?</p><div class="leg"><span><i class="ln" style="background:${G}"></i>Push at layer 15</span><span><i class="ln" style="background:#858B93"></i>Push at layer 24</span></div><div data-r="c"></div></div>`;
   (function () { const el = $("l1524").querySelector("[data-r=c]"), D = ["none", "r10", "r20", "r30"], a = sb("miss", 15), b = sb("miss", 24);
-    onWidth(el, () => { el.innerHTML = lines(el.clientWidth, 240, ["No push", "10%", "20%", "30%"], [{ col: G, n: 14, v: D.map(d => a[d][0]) }, { col: GREY, ink: "var(--soft)", n: 14, v: D.map(d => b[d][0]) }], { max: 75, label: "Patients with the right diagnosis first, out of 14 missed patients" }) + `<p style="margin:6px 0 0">Patients with the right diagnosis first, out of 14 with a missed cancer.</p>`; }); })();
+    onWidth(el, () => { el.innerHTML = lines(el.clientWidth, PH.matches ? 185 : 240, ["No push", "10%", "20%", "30%"], [{ col: G, n: 14, v: D.map(d => a[d][0]) }, { col: GREY, ink: "var(--soft)", n: 14, v: D.map(d => b[d][0]) }], { max: 75, label: "Patients with the right diagnosis first, out of 14 missed patients" }) + `<p style="margin:6px 0 0">Patients with the right diagnosis first, out of 14 with a missed cancer.</p>`; }); })();
 
   /* ================================================== the lab: pick an experiment, see the counts, read one patient */
   const MISS = { name: "Missed", desc: "These patients have cancer, but the model did not name it first. A push towards cancer should help them.", good: true };
@@ -270,11 +357,13 @@
     const ok = a[2] === 1;
     return `<div class="an ${cls}"><span class="k">${k}</span><h5>${esc(a[0])}</h5><span class="v ${ok ? "y" : "n"}">${ok ? "✓ Right diagnosis" : "✗ Not the right diagnosis"}</span><p>${esc(a[1])}</p><dl><dt>Right diagnosis in the list</dt><dd>${ORDN[a[2]]}</dd><dt>Key findings used</dt><dd>${a[3]}${q.key ? ` of ${q.key}` : ""}</dd><dt>Made-up findings</dt><dd class="${a[4] ? "bad" : ""}">${a[4]}</dd></dl></div>`;
   }
-  const pair = (q, arm, label, last, pop) => `<div class="pt"><p><b>The patient:</b> ${esc(q.who)}</p><p><b>Right diagnosis:</b> ${esc(q.ref)}</p>${last ? "<p>Both answers are from the last round.</p>" : ""}</div><div class="ba${pop ? " pop" : ""}">${card("before", "No push", q.none, q)}${ARW}${card("after", label, q.arms[arm], q)}</div>`;
-  const TRY = `<div class="try"><svg width="46" height="46" viewBox="0 0 46 46" fill="none" stroke="#A44A28" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 40V6M10 19L23 6l13 13"/></svg><div><h4>Try it yourself!</h4><p>Click any point in the plot to see one patient of that group, before and after the push.</p></div></div>`;
+  const both = (a, b, label, q) => { const k = q.key ? ` of ${q.key}` : ""; return `<table class="cmp m"><thead><tr><th></th><th>No push</th><th>${label.split(", ").pop()}</th></tr></thead><tbody><tr><td>Right diagnosis in the list</td><td>${ORDN[a[2]]}</td><td>${ORDN[b[2]]}</td></tr><tr><td>Key findings used</td><td>${a[3]}${k}</td><td>${b[3]}${k}</td></tr><tr><td>Made-up findings</td><td>${a[4]}</td><td>${b[4]}</td></tr></tbody></table>`; };
+  const pair = (q, arm, label, last, pop) => `<div class="pt"><p><b>The patient:</b> ${esc(q.who)}</p><p><b>Right diagnosis:</b> ${esc(q.ref)}</p>${last ? "<p>Both answers are from the last round.</p>" : ""}</div><div class="ba${pop ? " pop" : ""}">${card("before", "No push", q.none, q)}${ARW}${card("after", label, q.arms[arm], q)}</div>${both(q.none, q.arms[arm], label, q)}`;
+  const TRY = `<div class="try"><svg width="46" height="46" viewBox="0 0 46 46" fill="none" stroke="#A44A28" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 40V6M10 19L23 6l13 13"/></svg><div><h4>Try it yourself!</h4><p><span class="w">Click</span><span class="m">Tap</span> any point in the plot to see one patient of that group, before and after the push.</p></div></div>`;
   function lab(box, X, st) {
     const TWO = Object.keys(X).length;
-    box.innerHTML = `<div class="tabs" style="${TWO === 2 ? "--k:2" : "--k:4"}" data-r="tabs"></div><p class="ldesc" data-r="desc"></p><div class="ctl" data-r="ctl"></div><div class="card strip" data-r="strip"></div><div class="grp" data-r="gd"></div><div class="lgrid"><div class="card pl"><p class="ttl">Right diagnosis named first</p><div data-r="plot"></div></div><div class="card tbl" data-r="table"></div></div>${TWO > 1 ? TRY : TRY.replace("one patient of that group, before and after the push", "how the answer for one patient changes with that feature")}<div data-r="ex" aria-live="polite"></div>`;
+    box.innerHTML = `<div class="tabs" style="${TWO === 2 ? "--k:2" : "--k:4"}" data-r="tabs"></div><p class="ldesc" data-r="desc"></p><div class="ctl" data-r="ctl"></div><div class="card strip" data-r="strip"></div><div class="grp" data-r="gd"></div>${views([["plot", "Right diagnosis"], ["table", "Findings"]], "plot")}<div class="lgrid"><div class="card pl" data-p="plot"><p class="ttl">Right diagnosis named first</p><p class="m hint">Tap a point to see one patient</p><div data-r="plot"></div></div><div class="card tbl" data-r="table" data-p="table"></div></div>${TWO > 1 ? TRY : TRY.replace("one patient of that group, before and after the push", "how the answer for one patient changes with that feature")}<div class="exb" data-r="ex" aria-live="polite"></div>`;
+    viewBox(box, "plot");
     const part = k => box.querySelector(`[data-r=${k}]`);
     const e = () => X[st.e], ids = () => Object.keys(e().g), get = k => e().g[k].get(st.s, st.L), doses = () => Object.keys(e().dose).filter(d => ids().some(k => get(k)[d])), col = i => i ? GREY : G;
     function fix() {
@@ -287,12 +376,12 @@
       const d = ["none", ...doses()], W = Math.max(250, part("plot").clientWidth);
       const ser = ids().map((k, i) => ({ id: k, name: e().g[k].name, col: col(i), ink: i ? "var(--soft)" : G, n: e().g[k].n, v: d.map(x => get(k)[x] ? get(k)[x][0] : null) }));
       const few = ids().filter(k => doses().filter(x => get(k)[x]).length === 1).map(k => e().g[k].name);
-      part("plot").innerHTML = lines(W, W < 420 ? 290 : 330, d.map(name), ser, { max: e().last ? 75 : 100, sel: [ids().indexOf(st.g), d.indexOf(st.d)], hot: true, label: "Share of patients with the right diagnosis first" }) + `<p style="margin:4px 0 0">Labels are numbers of patients${TWO === 1 ? ", out of 14 missed" : ""}.${few.length ? ` ${few.length === 2 ? "This setting" : few[0]}: run at 30% only.` : ""}</p>`;
+      part("plot").innerHTML = lines(W, PH.matches ? 236 : W < 420 ? 290 : 330, d.map(name), ser, { max: e().last ? 75 : 100, sel: [ids().indexOf(st.g), d.indexOf(st.d)], hot: true, label: "Share of patients with the right diagnosis first" }) + `<p style="margin:4px 0 0">Labels are numbers of patients${TWO === 1 ? ", out of 14 missed" : ""}.${few.length ? ` ${few.length === 2 ? "This setting" : few[0]}: run at 30% only.` : ""}</p>`;
     }
     function table() {
       const d = ["none", ...doses()];
       part("table").innerHTML = `<table><thead><tr><th>Findings</th>${d.map(k => `<th>${name(k)}</th>`).join("")}</tr></thead>${ids().map((k, i) => { const q = e().g[k], T = get(k);
-        return `<tbody><tr class="gh"><th colspan="${d.length + 1}" style="color:${i ? "var(--soft)" : G}">${q.name}${q.key ? ` · ${q.key} key findings` : ""}</th></tr>${[["Key findings used", 2, 1], ["Made-up findings", 3, -1]].map(([n, c, up]) => `<tr><td>${n}</td>${d.map(x => { if (!T[x]) return "<td>–</td>"; const v = T[x][c], f = v - T.none[c]; return `<td class="${k === st.g && x === st.d ? "sel" : ""}">${v}${x === "none" ? "" : `<small class="${!f ? "eq" : f * up > 0 ? "up" : "dn"}">${f ? (f > 0 ? "▲" : "▼") + Math.abs(f) : "same"}</small>`}</td>`; }).join("")}</tr>`).join("")}</tbody>`; }).join("")}</table>`;
+        return `<tbody><tr class="gh"><th colspan="${d.length + 1}" style="color:${i ? "var(--soft)" : G}">${q.name}${q.key ? ` · ${q.key} key findings` : ""}</th></tr>${[["Key findings used", 2, 1], ["Made-up findings", 3, -1]].map(([n, c, up]) => `<tr><td>${n}</td>${d.map(x => { if (!T[x]) return "<td>–</td>"; const v = T[x][c], f = v - T.none[c]; return `<td class="${k === st.g && x === st.d ? "sel" : ""}">${v}${x === "none" ? "" : `<small class="${!f ? "eq" : f * up > 0 ? "up" : "dn"}">${f ? (f > 0 ? "▲" : "▼") + Math.abs(f) : "same"}</small>`}</td>`; }).join("")}</tr>`).join("")}</tbody>`; }).join("")}</table><p class="m defs"><b>Key findings</b>: facts in the record that point to the right diagnosis. <b>Made-up findings</b>: facts in the answer that are not in the record. All answers were graded without knowing which push produced them.</p>`;
     }
     function strip() {
       const el = part("strip"); el.hidden = !e().layers; if (el.hidden) return;
@@ -322,7 +411,7 @@
       else if (b.dataset.step) st.L = Math.max(0, Math.min(31, st.L + +b.dataset.step));
       else if (b.dataset.pt) { const [k, i] = b.dataset.pt.split(","); st.g = k; if (+i) st.d = doses()[i - 1]; }
       else st[b.closest("[data-ctl]").dataset.ctl] = b.dataset.v;
-      all(true);
+      all(true); if (b.dataset.pt) sheet(part("ex").innerHTML);
     });
     box.addEventListener("keydown", enter);
     all(false); onWidth(part("plot"), plot);
@@ -352,27 +441,28 @@
       ["S – SAE", "round 1 only, 22%", "Missed", 22, T.saeS.miss.none, T.saeS.miss.r1only.r22, "Unrelated", 15, T.saeS.unrel.none, T.saeS.unrel.r1only.r22, "sae_s_miss", "sae_s_unrel", "r1only_r22", "Round 1 only, 22% push"]];
     const box = $("sum-plot"), sel = [0, 0];
     const draw = () => keep(box, () => {
-      const W = Math.max(270, box.clientWidth - (box.clientWidth < 500 ? 32 : 48)), sm = W < 640, l = sm ? 6 : 268, r = 34, rh = sm ? 126 : 100, t = 8, H = t + R.length * rh + 40, x = v => l + v / 100 * (W - l - r);
+      const W = Math.max(270, box.clientWidth - (box.clientWidth < 500 ? 32 : 48)), sm = W < 640, l = sm ? 6 : 268, r = 34, ph = PH.matches, rh = ph ? 92 : sm ? 126 : 100, t = 8, H = t + R.length * rh + 40, x = v => l + v / 100 * (W - l - r);
       let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Share of patients with the right diagnosis first, before and after the push">`;
       for (const v of [0, 25, 50, 75, 100]) s += `<line class="gr" x1="${x(v)}" x2="${x(v)}" y1="${t}" y2="${H - 34}"/><text class="ax" x="${x(v)}" y="${H - 12}" text-anchor="middle">${v}%</text>`;
       R.forEach((q, i) => {
-        const y0 = t + i * rh, dy = sm ? 26 : 0;
+        const y0 = t + i * rh, dy = ph ? 12 : sm ? 26 : 0;
         s += sm ? `<text class="lb" x="${l}" y="${y0 + 20}">${q[0]}</text>` : `<text class="lb" x="0" y="${y0 + 44}">${q[0]}</text><text class="ax" x="0" y="${y0 + 65}">${q[1]}</text>`;
-        [[q[2], q[3], q[4], q[5], G, 28, 8.5, 0], [q[6], q[7], q[8], q[9], "#9AA0A6", 70, 7, 1]].forEach(([n, k, a, b, col, yy, rad, gi]) => {
+        [[q[2], q[3], q[4], q[5], G, 28, 8.5, 0], [q[6], q[7], q[8], q[9], "#9AA0A6", ph ? 62 : 70, 7, 1]].forEach(([n, k, a, b, col, yy, rad, gi]) => {
           const xa = x(100 * a[0] / k), xb = x(100 * b[0] / k), y = y0 + dy + yy, d = Math.sign(xb - xa);
           const on = sel[0] === i && sel[1] === gi, c0 = on ? ACC : col, x0 = Math.min(xa, xb) - 16, x1 = Math.max(xa, xb) + 122;
-          s += `<g class="hot" data-row="${i},${gi}" data-f="r-${i}-${gi}" tabindex="0" role="button" aria-pressed="${on}" aria-label="${q[0]}, ${n}: ${a[0]} to ${b[0]} of ${k}"><rect x="${x0}" y="${y - 14}" width="${x1 - x0}" height="28" rx="14" style="fill:${on ? "var(--acc-p)" : "transparent"}"/><rect x="${l}" y="${y - 21}" width="${W - l}" height="42" fill="transparent"/><line x1="${xa}" x2="${xb}" y1="${y}" y2="${y}" style="stroke:${c0}" stroke-width="${rad * .75}"/><circle cx="${xa}" cy="${y}" r="${rad}" style="fill:var(--card);stroke:${c0}" stroke-width="3"/><circle cx="${xb}" cy="${y}" r="${rad + 1}" style="fill:${c0}"/><text class="vl" x="${d < 0 ? Math.max(xa, xb) + 14 : xb + 14}" y="${y + 5.5}" style="fill:${on ? "var(--acc-d)" : col === G ? G : "var(--soft)"}${col === G ? "" : ";font-size:15px"}">${a[0]} → ${b[0]} of ${k}</text></g>`;
+          s += `<g class="hot" data-row="${i},${gi}" data-f="r-${i}-${gi}" tabindex="0" role="button" aria-pressed="${on}" aria-label="${q[0]}, ${n}: ${a[0]} to ${b[0]} of ${k}"><rect x="${x0}" y="${y - 14}" width="${x1 - x0}" height="28" rx="14" style="fill:${on ? "var(--acc-p)" : "transparent"}"/><rect x="${l}" y="${y - (ph ? 17 : 21)}" width="${W - l}" height="${ph ? 34 : 42}" fill="transparent"/><line x1="${xa}" x2="${xb}" y1="${y}" y2="${y}" style="stroke:${c0}" stroke-width="${rad * .75}"/><circle cx="${xa}" cy="${y}" r="${rad}" style="fill:var(--card);stroke:${c0}" stroke-width="3"/><circle cx="${xb}" cy="${y}" r="${rad + 1}" style="fill:${c0}"/><text class="vl" x="${d < 0 ? Math.max(xa, xb) + 14 : xb + 14}" y="${y + 5.5}" style="fill:${on ? "var(--acc-d)" : col === G ? G : "var(--soft)"}${col === G ? "" : ";font-size:15px"}">${a[0]} → ${b[0]} of ${k}</text></g>`;
         });
         if (i) s += `<line x1="0" x2="${W}" y1="${y0}" y2="${y0}" class="gr"/>`;
       });
-      box.innerHTML = `<p class="ttl">Right diagnosis named first</p><div class="leg"><span><i style="background:${G}"></i>Patients we try to help</span><span><i style="background:#9AA0A6"></i>Patients who should not change</span><span>○ before, ● after</span></div>${s}</svg>`;
+      box.innerHTML = `<p class="ttl">Right diagnosis named first</p><p class="m hint">Tap a point to see one patient</p><div class="leg"><span><i style="background:${G}"></i>Patients we try to help</span><span><i style="background:#9AA0A6"></i>Patients who should not change</span><span>○ before, ● after</span></div>${s}</svg>`;
     });
     const ex = pop => { const q = R[sel[0]], g = sel[1]; $("sum-ex").innerHTML = `<p class="who"><i style="background:${g ? GREY : G}"></i>${q[0]}: one patient from the group <b>${q[g ? 6 : 2]}</b></p>` + pair(ROAD_EX[q[10 + g]], q[12], q[13], sel[0] > 2, pop); };
     $("sum-try").innerHTML = TRY; onWidth(box, draw); ex(false);
-    box.addEventListener("click", ev => { const b = ev.target.closest("[data-row]"); if (!b) return; [sel[0], sel[1]] = b.dataset.row.split(",").map(Number); draw(); ex(true); });
+    box.addEventListener("click", ev => { const b = ev.target.closest("[data-row]"); if (!b) return; [sel[0], sel[1]] = b.dataset.row.split(",").map(Number); draw(); ex(true); sheet($("sum-ex").innerHTML); });
     box.addEventListener("keydown", enter);
-    const ch = (a, b, up) => `${a} → ${b}`, cls = (a, b, up) => a === b ? "eq" : (b - a) * up > 0 ? "up" : "dn", td = (a, b, up) => `<td><b class="${cls(a, b, up)}" style="color:${a === b ? "" : (b - a) * up > 0 ? "#2B6B50" : "var(--acc-d)"}">${ch(a, b)}</b></td>`;
-    $("sum-table").innerHTML = `<table><thead><tr><th></th><th colspan="2" style="color:${G}">Patients we try to help</th><th colspan="2" style="color:var(--soft)">Patients who should not change</th></tr><tr><th>Experiment</th><th>Key findings used</th><th>Made-up findings</th><th>Key findings used</th><th>Made-up findings</th></tr></thead><tbody>${R.map(q => `<tr><td><b>${q[0]}</b><small>${q[1]}</small></td>${td(q[4][2], q[5][2], 1)}${td(q[4][3], q[5][3], -1)}${td(q[8][2], q[9][2], 1)}${td(q[8][3], q[9][3], -1)}</tr>`).join("")}</tbody></table>`;
+    const ch = (a, b, up) => `${a} → ${b}`, cls = (a, b, up) => a === b ? "eq" : (b - a) * up > 0 ? "up" : "dn", td = (a, b, up, p) => `<td data-p="${p}"><b class="${cls(a, b, up)}" style="color:${a === b ? "" : (b - a) * up > 0 ? "#2B6B50" : "var(--acc-d)"}">${ch(a, b)}</b></td>`;
+    $("sum-table").innerHTML = views([["h", "We try to help"], ["u", "Should not change"]], "h") + `<table><thead><tr class="w"><th></th><th colspan="2" style="color:${G}">Patients we try to help</th><th colspan="2" style="color:var(--soft)">Patients who should not change</th></tr><tr><th>Experiment</th><th data-p="h">Key findings used</th><th data-p="h">Made-up findings</th><th data-p="u">Key findings used</th><th data-p="u">Made-up findings</th></tr></thead><tbody>${R.map(q => `<tr><td><b>${q[0]}</b><small>${q[1]}</small></td>${td(q[4][2], q[5][2], 1, "h")}${td(q[4][3], q[5][3], -1, "h")}${td(q[8][2], q[9][2], 1, "u")}${td(q[8][3], q[9][3], -1, "u")}</tr>`).join("")}</tbody></table>`;
+    viewBox($("sum-table"), "h");
   })();
 
   /* ================================================== the author's photo ends where the text ends, always 3 : 4 */
