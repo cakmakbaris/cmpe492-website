@@ -379,8 +379,8 @@
   (function () {
     const n = document.querySelector(".note"), tx = n.lastElementChild, fit = () => {
       if (innerWidth <= 900) return n.style.removeProperty("--pw");
-      let a = 160, b = n.clientWidth * .55;
-      for (let i = 0; i < 12; i++) { const w = (a + b) / 2; n.style.setProperty("--pw", w + "px"); if (tx.offsetHeight > w * 4 / 3) a = w; else b = w; }
+      let a = Math.min(356, n.clientWidth * .45), b = n.clientWidth * .55;
+      for (let i = 0; i < 12; i++) { const w = (a + b) / 2; n.style.setProperty("--pw", w + "px"); if (tx.offsetHeight > w * 4 / 3 + 2) a = w; else b = w; }
       n.style.setProperty("--pw", Math.round(b) + "px");
     };
     onWidth(n, fit); if (document.fonts) document.fonts.ready.then(fit);
