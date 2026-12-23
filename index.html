@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#F5F1E8">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/road.css?v=1">
+<link rel="stylesheet" href="assets/road.css?v=2">
 </head>
 <body>
 <header class="top">
@@ -85,7 +85,6 @@
 
     <h3>Which one is most accurate?</h3>
     <p>An answer counts as correct when it fully or partly matches the reference diagnosis. <b class="nb">Top-1</b>: the first diagnosis is correct. <b class="nb">Top-3</b>: one of the first three is.</p>
-    <div class="ctl" id="acc-ctl"></div>
     <div class="card plot" id="acc"></div>
     <p class="say">Seeing all tests at once is best at <span class="nb">Top-1</span>. With notes, the stepwise agent is best at <span class="nb">Top-3</span> on all patients.</p>
   </section>
@@ -94,8 +93,9 @@
   <section class="step" id="probes" data-name="Probes" data-say="Let's read its mind">
     <div class="lane"></div>
     <h2>Probes: reading the model</h2>
-    <p class="lead">A <b>linear probe</b> is a very simple classifier. It looks at the numbers inside the model and answers one question, such as “is this about cancer?”. If it answers well, that information is readable inside the model.</p>
-    <div class="flow" id="flow-p"></div>
+    <p class="lead">A <b>linear probe</b> is a very simple classifier. It looks at the numbers inside the model and answers one question, such as “is this about cancer?”. If it answers well, that information is readable inside the model. <b>Activation steering</b> goes one step further and changes these numbers.</p>
+    <picture class="fig"><source media="(max-width: 620px)" srcset="assets/road-method-tall.svg"><img src="assets/road-method-wide.svg" alt="A linear probe separates cancer patients from the others using the activation h after layer 15. Activation steering adds the direction u, from the mean of the others to the mean of cancer patients, and the steered h goes back into the model."></picture>
+    <p><b>h</b> is the activation: the 4,096 numbers after a layer. <b>u</b> is the cancer direction, and <b>r</b> is the size of the push, such as 30%.</p>
     <p>We compare each probe with a <b>word baseline</b>, which sees only the words of the record, and with <b>chance</b> (50%). A probe is interesting when it beats both.</p>
     <h3>Can a probe read the model's first diagnosis?</h3>
     <p>Each cell is the accuracy of one probe, with the gain over the word baseline. <b>Click a cell</b> to see that probe at every layer.</p>
@@ -126,7 +126,8 @@
     <div class="lane"></div>
     <h2>SAE: steering with a single feature</h2>
     <p class="lead">A <b>sparse autoencoder</b> (SAE) splits an activation into 65,536 small parts, called <b>features</b>. Only about 100 are on at a time, and each tends to stand for one idea, such as a fracture or cancer.</p>
-    <div class="flow" id="flow-sae"></div>
+    <picture class="fig"><source media="(max-width: 620px)" srcset="assets/road-sae-tall.svg"><img src="assets/road-sae-wide.svg" alt="The encoder turns the activation h into 65,536 features and the decoder turns them back into h. Feature 49560 is marked: we steer by adding its direction to h."></picture>
+    <p>The marked feature, <b>49560</b>, is the one we chose for steering. Below we show how.</p>
     <h3>Do the described features fire for our patients?</h3>
     <p>Neuronpedia gives many features a short description. For each disease we took the feature described with its name and checked if it is more active in patients who have that disease. The score is <b>AUROC</b>: take one patient with the disease and one without, how often is the feature stronger in the first? 0.5 is a coin flip, 1 is always.</p>
     <div class="card" id="sae-dis"></div>
@@ -145,6 +146,9 @@
     <h2>Results: all steering experiments</h2>
     <p class="lead">Each row is one experiment at one of its strongest settings. <b>How many patients get the right diagnosis first, before and after the push?</b></p>
     <div class="card plot" id="sum-plot"></div>
+    <div id="sum-try"></div>
+    <div id="sum-ex" aria-live="polite"></div>
+    <h3>What happens to the findings?</h3>
     <div class="card tbl" id="sum-table"></div>
   </section>
 
@@ -171,7 +175,7 @@
 <noscript><p style="padding:24px">The charts on this page need JavaScript. <a href="goal.html">Open the full site</a>.</p></noscript>
 <script src="assets/probe-layers.js"></script>
 <script src="assets/steer-blocks-data.js"></script>
-<script src="assets/road-data.js?v=1"></script>
-<script src="assets/road.js?v=1"></script>
+<script src="assets/road-data.js?v=2"></script>
+<script src="assets/road.js?v=2"></script>
 </body>
 </html>

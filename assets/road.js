@@ -4,10 +4,11 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
   const still = matchMedia("(prefers-reduced-motion: reduce)");
-  const G = "var(--green)", ACC = "var(--acc)", ARW = `<svg class="ar" width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h19M15 6l7 7-7 7"/></svg>`;
+  const G = "var(--green)", ACC = "var(--acc)", GREY = "#858B93", ARW = `<svg class="ar" width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h19M15 6l7 7-7 7"/></svg>`;
   const seg = (name, label, opts, val) => `<div class="opt"><span>${label}</span><div class="seg" role="group" aria-label="${label}" data-ctl="${name}">${opts.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${v === val}">${t}</button>`).join("")}</div></div>`;
   // redraw a chart when its box changes width, so text keeps its size on every screen
   const onWidth = (el, draw) => { let w = 0; new ResizeObserver(() => { const n = Math.round(el.clientWidth); if (n && n !== w) { w = n; draw(); } }).observe(el); };
+  const enter = ev => { const r = ev.target.closest("rect[data-pt],[data-row]"); if (r && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); r.dispatchEvent(new MouseEvent("click", { bubbles: true })); } };
   // rebuild a widget without losing the keyboard focus
   const keep = (box, draw) => { const a = document.activeElement, k = box.contains(a) && a.dataset.f; draw(); if (k) { const n = box.querySelector(`[data-f="${k}"]`); if (n) n.focus({ preventScroll: true }); } };
 
@@ -129,27 +130,25 @@
   (function () {
     // [patients, right first, right in the first three]; all patients with an answer, and the filtered set
     const R = [["All-tests", G, [671, 392, 495], [583, 392, 495]], ["Stepwise, notes", "var(--acc)", [675, 385, 526], [588, 372, 497]], ["Stepwise, conversation", "#D99A7E", [675, 378, 485], [587, 369, 458]]];
-    let set = "all"; const box = $("acc"), ctl = $("acc-ctl");
+    const box = $("acc");
     function draw() {
       const W = Math.max(280, box.clientWidth - 48), sm = W < 560, H = sm ? 300 : 330, t = 26, b = 34, l = 40, gw = (W - l) / 2, bw = Math.min(sm ? 38 : 96, gw / 3.7), y = v => t + (100 - v) / 100 * (H - t - b);
       let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Top-1 and Top-3 accuracy of the three agents">`;
       for (const v of [0, 25, 50, 75, 100]) s += `<line class="gr" x1="${l}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${l - 8}" y="${y(v) + 5}" text-anchor="end">${v}%</text>`;
       ["Top-1", "Top-3"].forEach((n, g) => {
         const cx = l + gw * (g + .5), gap = sm ? 5 : 8;
-        R.forEach(([name, col, all, fil], i) => { const q = set === "all" ? all : fil, v = 100 * q[g + 1] / q[0], x = cx + (i - 1) * (bw + gap) - bw / 2;
-          s += `<rect x="${x}" y="${y(v)}" width="${bw}" height="${y(0) - y(v)}" rx="6" style="fill:${col}" data-tip="${name}, ${n}: ${q[g + 1]} of ${q[0]} patients"/><text class="vl" x="${x + bw / 2}" y="${y(v) - 7}" text-anchor="middle"${sm ? ' style="font-size:14px"' : ""}>${v.toFixed(1)}</text>`; });
+        R.forEach(([name, col, all, fil], i) => { const v = 100 * all[g + 1] / all[0], f = 100 * fil[g + 1] / fil[0], x = cx + (i - 1) * (bw + gap) - bw / 2, fs = sm ? ` style="font-size:${bw < 36 ? 13 : 14}px"` : "";
+          s += `<g data-tip="${name}, ${n}: ${all[g + 1]} of ${all[0]} patients, filtered ${fil[g + 1]} of ${fil[0]}"><rect x="${x}" y="${y(f)}" width="${bw}" height="${y(0) - y(f)}" rx="6" style="fill:${col}" opacity=".26"/><rect x="${x}" y="${y(v)}" width="${bw}" height="${y(0) - y(v)}" rx="6" style="fill:${col}"/><text class="vl fa" x="${x + bw / 2}" y="${y(f) - 7}" text-anchor="middle"${fs}>${f.toFixed(1)}</text><text class="vl${i < 2 ? " in" : ""}" x="${x + bw / 2}" y="${y(v) + 21}" text-anchor="middle"${fs}>${v.toFixed(1)}</text></g>`; });
         s += `<text class="lb" x="${cx}" y="${H - 8}" text-anchor="middle">${n}</text>`;
       });
-      box.innerHTML = `<div class="leg">${R.map(r => `<span><i style="background:${r[1]}"></i>${r[0]}</span>`).join("")}</div>${s}</svg>`;
-      ctl.innerHTML = seg("set", "Patients", [["all", "All (679)"], ["fil", "Filtered (591)"]], set);
+      box.innerHTML = `<div class="leg">${R.map(r => `<span><i style="background:${r[1]}"></i>${r[0]}</span>`).join("")}</div><div class="leg"><span><i style="background:#5B6169"></i>All patients (679)</span><span><i style="background:#5B6169;opacity:.28"></i>Filtered set (591)</span></div>${s}</svg>`;
     }
-    ctl.addEventListener("click", e => { const b = e.target.closest("button"); if (b) { set = b.dataset.v; draw(); ctl.querySelector(`[data-v=${set}]`).focus({ preventScroll: true }); } });
+
     onWidth(box, draw);
   })();
 
   /* ================================================== step 4: probes */
-  const nums = `<div class="nums">${[.9, .3, .6, .2, .75, .45, .15, 1].map(o => `<i style="opacity:${o}"></i>`).join("")}</div>`;
-  $("flow-p").innerHTML = bx("", "Patient record", "read by the model") + ARW + bx("m", "One layer of Qwen", "layers 0 to 31") + ARW + bx("", "4,096 numbers", "", nums) + ARW + bx("o", "Linear probe", "“cancer” or “not cancer”");
+
   (function () {
     const box = $("probe"), D = PROBE_LAYERS.filter(r => r.exp === "B");
     const RUN = { baseline: "All-tests", stepwise_all: "Stepwise, all rounds", stepwise_final: "Stepwise, final round" };
@@ -206,34 +205,39 @@
   });
 
   /* ================================================== line chart shared by the steering parts */
-  // series: [{ name, col, v: [..] }], xs: labels. opt: { max, sel, pick, hot }
+  // y is the share of the group, labels are patient counts. series: [{ id, name, col, n, v: [counts or null] }], xs: labels
+  // opt: { max, sel: [series, x], hot, label }
   function lines(W, H, xs, series, opt) {
-    const l = 34, r = 20, t = 22, b = 34, n = xs.length, cw = (W - l - r) / n, x = i => l + cw * (i + .5), mx = opt.max, y = v => t + (mx - v) / mx * (H - t - b), st = mx > 16 ? 6 : 3;
-    let s = `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(opt.label)}">`;
-    if (opt.sel != null) s += `<rect x="${x(opt.sel) - cw / 2 + 3}" y="${t - 14}" width="${cw - 6}" height="${H - t + 10}" rx="12" style="fill:var(--acc-p)"/>`;
-    for (let v = 0; v <= mx; v += st) s += `<line class="gr" x1="${l}" x2="${W - r}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${l - 9}" y="${y(v) + 5}" text-anchor="end">${v}</text>`;
-    series.forEach((q, k) => {
-      s += `<polyline points="${q.v.map((v, i) => `${x(i)},${y(v)}`)}" fill="none" style="stroke:${q.col}" stroke-width="${k ? 3.2 : 7}" stroke-linejoin="round" stroke-linecap="round"/>`;
+    const l = 46, r = 12, t = 26, b = 34, cw = (W - l - r) / xs.length, x = i => l + cw * (i + .5), mx = opt.max, y = v => t + (mx - v) / mx * (H - t - b), pc = (q, i) => q.v[i] == null ? null : 100 * q.v[i] / q.n, [sk, si] = opt.sel || [];
+    let s = `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(opt.label)}">`, hot = "";
+    if (si != null) s += `<rect x="${x(si) - cw / 2 + 3}" y="${t - 20}" width="${cw - 6}" height="${H - t + 16}" rx="12" style="fill:var(--acc-p)"/>`;
+    for (let v = 0; v <= mx; v += 25) s += `<line class="gr" x1="${l}" x2="${W - r}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${l - 8}" y="${y(v) + 5}" text-anchor="end">${v}%</text>`;
+    series.slice().reverse().forEach(q => {
+      const at = xs.map((_, i) => i).filter(i => q.v[i] != null), gap = at.some((i, k) => k && i - at[k - 1] > 1);
+      s += `<polyline points="${at.map(i => `${x(i)},${y(pc(q, i))}`).join(" ")}" fill="none" style="stroke:${q.col}" stroke-width="3.500" stroke-linejoin="round" stroke-linecap="round"${gap ? ' stroke-dasharray="3 9"' : ""}/>`;
     });
     xs.forEach((n0, i) => {
-      const vs = series.map(q => q.v[i]);
-      series.forEach((q, k) => {
-        const v = q.v[i], other = vs[1 - k], same = other === v, upper = other == null || v > other || (same && k === 0);
-        s += `<circle cx="${x(i)}" cy="${y(v)}" r="${same && k ? 4 : i === opt.sel ? 9 : 7}" style="fill:${same && k ? q.col : i === opt.sel ? q.col : "var(--card)"};stroke:${q.col}" stroke-width="3"/>`;
-        const low = !upper && y(v) + 30 > H - b, near = low && y(v) - y(other) < 40;
-        if (!(same && k)) s += `<text class="vl" x="${x(i) + (near ? 18 : 0)}" y="${y(v) + (near ? 5 : upper || low ? -14 : 26)}" text-anchor="middle">${v}</text>`;
+      const ys = series.map(q => pc(q, i) == null ? null : y(pc(q, i)));
+      series.map((q, k) => [q, k]).reverse().forEach(([q, k]) => {
+        const yy = ys[k], o = ys[1 - k]; if (yy == null) return;
+        const same = o != null && Math.abs(o - yy) < 1, upper = o == null || yy < o - 1 || same && k === 0, on = k === sk && i === si, low = !upper && yy + 30 > H - b, side = low && o != null && yy - o < 44;
+        s += `<circle cx="${x(i)}" cy="${yy}" r="${on ? 10 : same && k ? 9 : 6.5}" style="fill:${on ? ACC : q.col};stroke:var(--card)" stroke-width="${on ? 3 : 2}"/>`;
+        if (!(same && k)) s += `<text class="vl" x="${x(i) + (side ? 20 : 0)}" y="${yy + (side ? 5 : upper || low ? -14 : 27)}" text-anchor="middle" style="fill:${on ? "var(--acc-d)" : q.ink || q.col}">${q.v[i]}</text>`;
+        if (opt.hot) { // each point owns the part of its column that is nearest to it
+          const mid = o == null ? 0 : same ? yy : (o + yy) / 2, top = o == null || (same ? k === 0 : yy < o) ? 0 : mid, end = o == null || (same ? k === 1 : yy > o) ? H : mid;
+          hot += `<rect class="hot" x="${x(i) - cw / 2}" y="${top}" width="${cw}" height="${Math.max(0, end - top)}" fill="transparent" data-pt="${q.id},${i}" data-f="p-${q.id}-${i}" tabindex="0" role="button" aria-pressed="${on}" aria-label="${q.name}, ${n0}: ${q.v[i]} of ${q.n}" data-tip="${q.name}, ${n0}: ${q.v[i]} of ${q.n}"/>`;
+        }
       });
-      s += `<text class="${i === opt.sel ? "lb" : "ax"}" x="${x(i)}" y="${H - 9}" text-anchor="middle">${n0}</text>`;
-      if (opt.hot && i) s += `<rect class="hot" x="${x(i) - cw / 2}" y="0" width="${cw}" height="${H}" fill="transparent" data-dose="${i}" data-f="d-${i}" tabindex="0" role="button" aria-label="${n0} push" aria-pressed="${i === opt.sel}"/>`;
+      s += `<text class="${i === si ? "lb" : "ax"}" x="${x(i)}" y="${H - 9}" text-anchor="middle">${n0}</text>`;
     });
-    return s + `</svg>`;
+    return s + hot + `</svg>`;
   }
 
   /* ================================================== step 5: layer 15 or 24 */
   const sb = (g, L) => { const q = SB_DATA[g][L], c = a => [a[4], a[3], a[2], a[5]]; return { none: c(q.none), r10: c(q[10]), r20: c(q[20]), r30: c(q[30]) }; };
   $("l1524").innerHTML = `<div class="card"><p class="ttl">Which layer reads cancer better?</p><div class="rb g"><span>Layer 15<b>79.8%</b></span><i style="width:79.8%"></i></div><div class="rb"><span>Layer 24<b>83.3%</b></span><i style="width:83.3%"></i></div></div><div class="card pl"><p class="ttl">Which layer corrects more missed cancers?</p><div class="leg"><span><i class="ln" style="background:${G}"></i>Push at layer 15</span><span><i class="ln" style="background:#858B93"></i>Push at layer 24</span></div><div data-r="c"></div></div>`;
   (function () { const el = $("l1524").querySelector("[data-r=c]"), D = ["none", "r10", "r20", "r30"], a = sb("miss", 15), b = sb("miss", 24);
-    onWidth(el, () => { el.innerHTML = lines(el.clientWidth, 240, ["No push", "10%", "20%", "30%"], [{ col: G, v: D.map(d => a[d][0]) }, { col: "#858B93", v: D.map(d => b[d][0]) }], { max: 9, label: "Patients with the right diagnosis first, out of 14 missed patients" }) + `<p style="margin:6px 0 0">Patients with the right diagnosis first, out of 14 with a missed cancer.</p>`; }); })();
+    onWidth(el, () => { el.innerHTML = lines(el.clientWidth, 240, ["No push", "10%", "20%", "30%"], [{ col: G, n: 14, v: D.map(d => a[d][0]) }, { col: GREY, ink: "var(--soft)", n: 14, v: D.map(d => b[d][0]) }], { max: 75, label: "Patients with the right diagnosis first, out of 14 missed patients" }) + `<p style="margin:6px 0 0">Patients with the right diagnosis first, out of 14 with a missed cancer.</p>`; }); })();
 
   /* ================================================== the lab: pick an experiment, see the counts, read one patient */
   const MISS = { name: "Missed", desc: "These patients have cancer, but the model did not name it first. A push towards cancer should help them.", good: true };
@@ -250,69 +254,74 @@
     sae: { a: { tab: "A – SAE", sub: "All-tests agent", desc: "We push with <b>feature 49560</b> at layer 15 instead of the probe direction.", dose: S5, g: { miss: { ...MISS, n: 14, key: 31, get: () => ROAD_T.saeA.miss.d, ex: "sae_a_miss" }, unrel: { ...UNREL, n: 15, key: 31, get: () => ROAD_T.saeA.unrel.d, ex: "sae_a_unrel" } } },
       s: { tab: "S – SAE", sub: "Stepwise agent", desc: "The same feature in <b>one round</b> of the stepwise agent.", dose: S5, last: true, set: { r1only: "Round 1 only", r2only: "Round 2 only", final: "Final round only" }, g: stepGroups(ROAD_T.saeS, "sae_s") } },
   };
+  // one patient, before and after
   const ORDN = ["Not in the list", "1st", "2nd", "3rd", "4th", "5th"];
+  function card(cls, k, a, q) {
+    const ok = a[2] === 1;
+    return `<div class="an ${cls}"><span class="k">${k}</span><h5>${esc(a[0])}</h5><span class="v ${ok ? "y" : "n"}">${ok ? "✓ Right diagnosis" : "✗ Not the right diagnosis"}</span><p>${esc(a[1])}</p><dl><dt>Right diagnosis in the list</dt><dd>${ORDN[a[2]]}</dd><dt>Key findings used</dt><dd>${a[3]}${q.key ? ` of ${q.key}` : ""}</dd><dt>Made-up findings</dt><dd class="${a[4] ? "bad" : ""}">${a[4]}</dd></dl></div>`;
+  }
+  const pair = (q, arm, label, last, pop) => `<div class="pt"><p><b>The patient:</b> ${esc(q.who)}</p><p><b>Right diagnosis:</b> ${esc(q.ref)}</p>${last ? "<p>Both answers are from the last round.</p>" : ""}</div><div class="ba${pop ? " pop" : ""}">${card("before", "No push", q.none, q)}${ARW}${card("after", label, q.arms[arm], q)}</div>`;
+  const TRY = `<div class="try"><svg width="46" height="46" viewBox="0 0 46 46" fill="none" stroke="#A44A28" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 40V6M10 19L23 6l13 13"/></svg><div><h4>Try it yourself!</h4><p>Click any point in the plot to see one patient of that group, before and after the push.</p></div></div>`;
+  // after a click, bring the patient on screen if it is below the fold
+  const reveal = el => { const q = el.getBoundingClientRect(), over = Math.min(q.bottom - innerHeight + 24, q.top - innerHeight * .42); if (q.top > innerHeight * .62 && over > 0) scrollBy({ top: over, behavior: still.matches ? "auto" : "smooth" }); };
   function lab(box, X, st) {
     const TWO = Object.keys(X).length;
-    box.innerHTML = `<div class="tabs" style="${TWO === 2 ? "--k:2" : "--k:4"}" data-r="tabs"></div><p class="ldesc" data-r="desc"></p><div class="ctl" data-r="ctl"></div><p class="gdesc" data-r="gd"></p><div class="card strip" data-r="strip"></div><div class="lgrid"><div class="card pl"><div class="leg"><span><i class="ln" style="background:${G}"></i>Right diagnosis first</span><span><i class="ln" style="background:${ACC}"></i>Cancer named first</span></div><div data-r="plot"></div></div><div class="card tbl" data-r="table"></div></div>
-      <div class="try"><svg width="46" height="46" viewBox="0 0 46 46" fill="none" stroke="#A44A28" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 40V6M10 19L23 6l13 13"/></svg><div><h4>Try it yourself!</h4><p data-r="hint"></p></div></div><div data-r="ex" aria-live="polite"></div>`;
+    box.innerHTML = `<div class="tabs" style="${TWO === 2 ? "--k:2" : "--k:4"}" data-r="tabs"></div><p class="ldesc" data-r="desc"></p><div class="ctl" data-r="ctl"></div><div class="card strip" data-r="strip"></div><div class="grp" data-r="gd"></div><div class="lgrid"><div class="card pl"><p class="ttl">Right diagnosis named first</p><div data-r="plot"></div></div><div class="card tbl" data-r="table"></div></div>${TRY}<div data-r="ex" aria-live="polite"></div>`;
     const part = k => box.querySelector(`[data-r=${k}]`);
-    const e = () => X[st.e], g = () => e().g[st.g], data = () => g().get(st.s, st.L), doses = () => Object.keys(e().dose).filter(d => data()[d]);
+    const e = () => X[st.e], ids = () => Object.keys(e().g), get = k => e().g[k].get(st.s, st.L), doses = () => Object.keys(e().dose).filter(d => ids().some(k => get(k)[d])), col = i => i ? GREY : G;
     function fix() {
-      if (!e().g[st.g]) st.g = Object.keys(e().g)[0];
+      if (!e().g[st.g]) st.g = ids()[0];
       if (e().set && !e().set[st.s]) st.s = Object.keys(e().set)[0];
-      const d = doses(); if (!d.includes(st.d)) st.d = d[d.length - 1];
+      const d = doses().filter(k => get(st.g)[k]); if (!d.includes(st.d)) st.d = d[d.length - 1];
     }
+    const name = k => k === "none" ? "No push" : e().dose[k];
     function plot() {
-      const el = part("plot"), d = ["none", ...doses()], T = data(), n = g().n, W = Math.max(250, el.clientWidth);
-      el.innerHTML = lines(W, W < 420 ? 270 : 300, d.map(k => k === "none" ? "No push" : e().dose[k]), [{ col: G, v: d.map(k => T[k][0]) }, { col: ACC, v: d.map(k => T[k][1]) }], { max: n > 20 ? 24 : n > 15 ? 21 : 15, sel: d.indexOf(st.d), hot: true, label: `Patients out of ${n}` }) + `<p style="margin:4px 0 0">Patients, out of ${n}. ${d.length === 2 ? "This setting was run at 30% only." : ""}</p>`;
+      const d = ["none", ...doses()], W = Math.max(250, part("plot").clientWidth);
+      const ser = ids().map((k, i) => ({ id: k, name: e().g[k].name, col: col(i), ink: i ? "var(--soft)" : G, n: e().g[k].n, v: d.map(x => get(k)[x] ? get(k)[x][0] : null) }));
+      const few = ids().filter(k => doses().filter(x => get(k)[x]).length === 1).map(k => e().g[k].name);
+      part("plot").innerHTML = lines(W, W < 420 ? 290 : 330, d.map(name), ser, { max: e().last ? 75 : 100, sel: [ids().indexOf(st.g), d.indexOf(st.d)], hot: true, label: "Share of patients with the right diagnosis first" }) + `<p style="margin:4px 0 0">Labels are numbers of patients.${few.length ? ` ${few.length === 2 ? "This setting" : few[0]}: run at 30% only.` : ""}</p>`;
     }
     function table() {
-      const d = ["none", ...doses()], T = data(), q = g(), key = q.key ? ` <small style="color:var(--text);font-weight:400">of ${q.key}</small>` : "";
-      const rows = [["Right diagnosis first", 0, 1], ["Cancer named first", 1, q.good ? 1 : -1], ["Key findings used" + key, 2, 1], ["Made-up findings", 3, -1]];
-      part("table").innerHTML = `<table><thead><tr><th></th>${d.map(k => k === "none" ? "<th>No push</th>" : `<th><button type="button" data-dose="${d.indexOf(k)}" data-f="t-${k}" aria-pressed="${k === st.d}">${e().dose[k]}</button></th>`).join("")}</tr></thead><tbody>${rows.map(([n, i, up]) => `<tr><td>${n}</td>${d.map(k => { const v = T[k][i], c = v - T.none[i]; return `<td class="${k === st.d ? "sel" : ""}">${v}${k === "none" ? "" : `<small class="${!c ? "eq" : c * up > 0 ? "up" : "dn"}">${c ? (c > 0 ? "▲" : "▼") + Math.abs(c) : "same"}</small>`}</td>`; }).join("")}</tr>`).join("")}</tbody></table>`;
+      const d = ["none", ...doses()];
+      part("table").innerHTML = `<table><thead><tr><th>Findings</th>${d.map(k => `<th>${name(k)}</th>`).join("")}</tr></thead>${ids().map((k, i) => { const q = e().g[k], T = get(k);
+        return `<tbody><tr class="gh"><th colspan="${d.length + 1}" style="color:${i ? "var(--soft)" : G}">${q.name}${q.key ? ` · ${q.key} key findings` : ""}</th></tr>${[["Key findings used", 2, 1], ["Made-up findings", 3, -1]].map(([n, c, up]) => `<tr><td>${n}</td>${d.map(x => { if (!T[x]) return "<td>–</td>"; const v = T[x][c], f = v - T.none[c]; return `<td class="${k === st.g && x === st.d ? "sel" : ""}">${v}${x === "none" ? "" : `<small class="${!f ? "eq" : f * up > 0 ? "up" : "dn"}">${f ? (f > 0 ? "▲" : "▼") + Math.abs(f) : "same"}</small>`}</td>`; }).join("")}</tr>`).join("")}</tbody>`; }).join("")}</table>`;
     }
     function strip() {
       const el = part("strip"); el.hidden = !e().layers; if (el.hidden) return;
-      el.innerHTML = `<div class="hd"><button type="button" data-step="-1" data-f="s-1" aria-label="Previous layer">‹</button><b>Layer ${st.L}</b><button type="button" data-step="1" data-f="s1" aria-label="Next layer">›</button><p>Bar: missed patients who get cancer first at 30%</p></div><div class="bars">${Array.from({ length: 32 }, (_, L) => { const v = SB_DATA.miss[L][30][3]; return `<button type="button" data-l="${L}" data-f="l-${L}" aria-pressed="${L === st.L}" aria-label="Layer ${L}: ${v} of 14" data-tip="Layer ${L}: ${v} of 14"><i style="height:${Math.max(3, v / 9 * 78)}%"></i><small>${L % 5 === 0 || L === st.L && L % 5 > 1 && L % 5 < 4 ? L : ""}</small></button>`; }).join("")}</div>`;
-    }
-    function card(cls, k, a, q) {
-      const ok = a[2] === 1;
-      return `<div class="an ${cls}"><span class="k">${k}</span><h5>${esc(a[0])}</h5><span class="v ${ok ? "y" : "n"}">${ok ? "✓ Right diagnosis" : "✗ Not the right diagnosis"}</span><p>${esc(a[1])}</p><dl><dt>Right diagnosis in the list</dt><dd>${ORDN[a[2]]}</dd><dt>Key findings used</dt><dd>${a[3]}${q.key ? ` of ${q.key}` : ""}</dd><dt>Made-up findings</dt><dd class="${a[4] ? "bad" : ""}">${a[4]}</dd></dl></div>`;
+      el.innerHTML = `<div class="hd"><button type="button" data-step="-1" data-f="s-1" aria-label="Previous layer">‹</button><b>Layer ${st.L}</b><button type="button" data-step="1" data-f="s1" aria-label="Next layer">›</button><p>Bar: missed patients with the right diagnosis first at 30%</p></div><div class="bars">${Array.from({ length: 32 }, (_, L) => { const v = sb("miss", L).r30[0]; return `<button type="button" data-l="${L}" data-f="l-${L}" aria-pressed="${L === st.L}" aria-label="Layer ${L}: ${v} of 14" data-tip="Layer ${L}: ${v} of 14"><i style="height:${Math.max(3, v / 8 * 78)}%"></i><small>${L % 5 === 0 || L === st.L && L % 5 > 1 && L % 5 < 4 ? L : ""}</small></button>`; }).join("")}</div>`;
     }
     function example(pop) {
-      const q = ROAD_EX[g().ex], arm = (e().layers ? `L${st.L}_` : e().set ? st.s + "_" : "") + st.d, a = q.arms[arm], el = part("ex");
-      const where = e().layers ? `Layer ${st.L}` : e().set ? e().set[st.s] : "Layer 15";
-      el.innerHTML = `<div class="pt"><p><b>The patient:</b> ${esc(q.who)}</p><p><b>Right diagnosis:</b> ${esc(q.ref)}</p>${e().last ? "<p>Both answers are from the last round.</p>" : ""}</div><div class="ba${pop ? " pop" : ""}">${card("before", "No push", q.none, q)}${ARW}${card("after", `${where}, ${e().dose[st.d]} push`, a, q)}</div>`;
+      const q = e().g[st.g], where = e().layers ? `Layer ${st.L}` : e().set ? e().set[st.s] : "Layer 15";
+      part("ex").innerHTML = `<p class="who"><i style="background:${col(ids().indexOf(st.g))}"></i>One patient from the group <b>${q.name}</b></p>` + pair(ROAD_EX[q.ex], (e().layers ? `L${st.L}_` : e().set ? st.s + "_" : "") + st.d, `${where}, ${e().dose[st.d]} push`, e().last, pop);
     }
     function all(pop) {
       fix();
       keep(box, () => {
         part("tabs").innerHTML = Object.entries(X).map(([k, v]) => `<button type="button" data-e="${k}" data-f="e-${k}" aria-pressed="${k === st.e}"><b>${v.tab}</b><small>${v.sub}</small></button>`).join("");
         part("desc").innerHTML = e().desc;
-        part("ctl").innerHTML = seg("g", "Patients", Object.entries(e().g).map(([k, v]) => [k, `${v.name} (${v.n})`]), st.g) + (e().set ? seg("s", "Which rounds do we push?", Object.entries(e().set), st.s) : "");
+        part("ctl").hidden = !e().set;
+        part("ctl").innerHTML = e().set ? seg("s", "Which rounds do we push?", Object.entries(e().set), st.s) : "";
         part("ctl").querySelectorAll("button").forEach(b => { b.dataset.f = "c-" + b.dataset.v; });
-        part("gd").textContent = g().desc;
-        part("hint").textContent = `Click ${e().layers ? "a layer or a push level" : e().set ? "a round setting or a push level" : "a push level"} above and see how the answer for one patient changes.`;
+        part("gd").innerHTML = ids().map((k, i) => `<p><i style="background:${col(i)}"></i><b>${e().g[k].name} (${e().g[k].n})</b> ${e().g[k].desc}</p>`).join("");
         strip(); plot(); table(); example(pop);
       });
     }
     box.addEventListener("click", ev => {
-      const b = ev.target.closest("[data-e],[data-ctl] button,[data-l],[data-step],[data-dose]"); if (!b) return;
+      const b = ev.target.closest("[data-e],[data-ctl] button,[data-l],[data-step],[data-pt]"); if (!b) return;
       if (b.dataset.e) st.e = b.dataset.e;
       else if (b.dataset.l) st.L = +b.dataset.l;
       else if (b.dataset.step) st.L = Math.max(0, Math.min(31, st.L + +b.dataset.step));
-      else if (b.dataset.dose) st.d = doses()[b.dataset.dose - 1];
+      else if (b.dataset.pt) { const [k, i] = b.dataset.pt.split(","); st.g = k; if (+i) st.d = doses()[i - 1]; }
       else st[b.closest("[data-ctl]").dataset.ctl] = b.dataset.v;
-      all(true);
+      all(true); if (b.dataset.pt) reveal(part("ex"));
     });
-    box.addEventListener("keydown", ev => { const r = ev.target.closest("rect[data-dose],rect[data-layer]"); if (r && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); r.dispatchEvent(new MouseEvent("click", { bubbles: true })); } });
+    box.addEventListener("keydown", enter);
     all(false); onWidth(part("plot"), plot);
   }
   lab($("lab-probe"), LABS.probe, { e: "a", g: "miss", s: "", L: 15, d: "r30" });
   lab($("lab-sae"), LABS.sae, { e: "a", g: "miss", s: "", L: 15, d: "r11" });
 
   /* ================================================== step 6: SAE */
-  $("flow-sae").innerHTML = bx("", "Activation at layer 15", "", nums) + ARW + bx("m", "SAE encoder", "splits it into features") + ARW + bx("o", "65,536 features", "about 100 are on", `<div class="dots">${Array.from({ length: 20 }, (_, i) => `<i class="${[3, 11, 17].includes(i) ? "on" : ""}"></i>`).join("")}</div>`) + ARW + bx("", "Each feature is a direction", "so we can push along it");
   (function () {
     const D = [["Bone fracture", 48931, .98], ["Seizure, epilepsy", 6220, .98], ["Pregnancy", 27444, .97], ["Biliary disease", 2956, .95], ["Psychosis", 36153, .95], ["Diabetes", 20042, .94], ["Abscess, infection", 28435, .94], ["Vertigo", 29231, .94], ["Major depression", 16132, .92], ["Stroke", 54849, .91], ["Arrhythmia", 26330, .91], ["Pancreatitis", 29477, .90], ["Colitis", 32830, .90], ["Heart failure", 22460, .89], ["Bleeding, ulcer", 52256, .84], ["Thrombosis", 7435, .84], ["Cancer", 54347, .80], ["Bowel obstruction", 19313, .80], ["Heart attack", 4514, .78], ["Anaemia", 33524, .77], ["Trauma", 60077, .75], ["Urinary infection", 16520, .71], ["Pneumonia", 15143, .69], ["Kidney disease", 23441, .66], ["Appendicitis", 17663, .35]];
     const half = Math.ceil(D.length / 2), order = matchMedia("(max-width: 900px)").matches ? D : D.slice(0, half).flatMap((d, i) => [d, D[i + half]]).filter(Boolean);
@@ -325,29 +334,34 @@
   (function () {
     const T = ROAD_T, A = sb("miss", 15), U = sb("unrel", 15);
     // name, setting, main group [n, before, after], side group [n, before, after]; counts are [right, cancer, used, made-up]
-    const R = [["A – Probe", "layer 15, 30%", "Missed", 14, A.none, A.r30, "Unrelated", 15, U.none, U.r30],
-      ["A – Probe / Negative Direction", "layer 15, −20%", "Said cancer wrongly", 24, T.neg.wrong.d.none, T.neg.wrong.d.r20, "Really has cancer", 19, T.neg.real.d.none, T.neg.real.d.r20],
-      ["A – SAE", "feature 49560, 11%", "Missed", 14, T.saeA.miss.d.none, T.saeA.miss.d.r11, "Unrelated", 15, T.saeA.unrel.d.none, T.saeA.unrel.d.r11],
-      ["S – Probe", "round 2 only, 30%", "Missed", 22, T.s.miss.none, T.s.miss.r2only.r30, "Unrelated", 15, T.s.unrel.none, T.s.unrel.r2only.r30],
-      ["S – Continuous Push", "all rounds, 30%", "Missed", 22, T.s.miss.none, T.s.miss.all.r30, "Unrelated", 15, T.s.unrel.none, T.s.unrel.all.r30],
-      ["S – SAE", "round 1 only, 22%", "Missed", 22, T.saeS.miss.none, T.saeS.miss.r1only.r22, "Unrelated", 15, T.saeS.unrel.none, T.saeS.unrel.r1only.r22]];
-    const box = $("sum-plot");
-    onWidth(box, () => {
+    const R = [["A – Probe", "layer 15, 30%", "Missed", 14, A.none, A.r30, "Unrelated", 15, U.none, U.r30, "a_miss", "a_unrel", "L15_r30", "Layer 15, 30% push"],
+      ["A – Probe / Negative Direction", "layer 15, −20%", "Said cancer wrongly", 24, T.neg.wrong.d.none, T.neg.wrong.d.r20, "Really has cancer", 19, T.neg.real.d.none, T.neg.real.d.r20, "neg_wrong", "neg_real", "r20", "Layer 15, −20% push"],
+      ["A – SAE", "feature 49560, 11%", "Missed", 14, T.saeA.miss.d.none, T.saeA.miss.d.r11, "Unrelated", 15, T.saeA.unrel.d.none, T.saeA.unrel.d.r11, "sae_a_miss", "sae_a_unrel", "r11", "Layer 15, 11% push"],
+      ["S – Probe", "round 2 only, 30%", "Missed", 22, T.s.miss.none, T.s.miss.r2only.r30, "Unrelated", 15, T.s.unrel.none, T.s.unrel.r2only.r30, "s_miss", "s_unrel", "r2only_r30", "Round 2 only, 30% push"],
+      ["S – Continuous Push", "all rounds, 30%", "Missed", 22, T.s.miss.none, T.s.miss.all.r30, "Unrelated", 15, T.s.unrel.none, T.s.unrel.all.r30, "s_miss", "s_unrel", "all_r30", "All rounds, 30% push"],
+      ["S – SAE", "round 1 only, 22%", "Missed", 22, T.saeS.miss.none, T.saeS.miss.r1only.r22, "Unrelated", 15, T.saeS.unrel.none, T.saeS.unrel.r1only.r22, "sae_s_miss", "sae_s_unrel", "r1only_r22", "Round 1 only, 22% push"]];
+    const box = $("sum-plot"), sel = [0, 0];
+    const draw = () => keep(box, () => {
       const W = Math.max(270, box.clientWidth - (box.clientWidth < 500 ? 32 : 48)), sm = W < 640, l = sm ? 6 : 268, r = 34, rh = sm ? 104 : 78, t = 8, H = t + R.length * rh + 40, x = v => l + v / 100 * (W - l - r);
       let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Share of patients with the right diagnosis first, before and after the push">`;
       for (const v of [0, 25, 50, 75, 100]) s += `<line class="gr" x1="${x(v)}" x2="${x(v)}" y1="${t}" y2="${H - 34}"/><text class="ax" x="${x(v)}" y="${H - 12}" text-anchor="middle">${v}%</text>`;
       R.forEach((q, i) => {
         const y0 = t + i * rh, dy = sm ? 26 : 0;
         s += sm ? `<text class="lb" x="${l}" y="${y0 + 20}">${q[0]}</text>` : `<text class="lb" x="0" y="${y0 + 31}">${q[0]}</text><text class="ax" x="0" y="${y0 + 52}">${q[1]}</text>`;
-        [[q[2], q[3], q[4], q[5], G, 24, 7.5], [q[6], q[7], q[8], q[9], "#9AA0A6", 52, 5.5]].forEach(([n, k, a, b, col, yy, rad]) => {
+        [[q[2], q[3], q[4], q[5], G, 24, 7.5, 0], [q[6], q[7], q[8], q[9], "#9AA0A6", 52, 5.5, 1]].forEach(([n, k, a, b, col, yy, rad, gi]) => {
           const xa = x(100 * a[0] / k), xb = x(100 * b[0] / k), y = y0 + dy + yy, d = Math.sign(xb - xa);
-          s += `<g data-tip="${q[0]}, ${n}: ${a[0]} → ${b[0]} of ${k}"><rect x="${Math.min(xa, xb) - 12}" y="${y - 13}" width="${Math.abs(xb - xa) + 24}" height="26" fill="transparent"/><line x1="${xa}" x2="${xb}" y1="${y}" y2="${y}" style="stroke:${col}" stroke-width="${rad * .75}"/><circle cx="${xa}" cy="${y}" r="${rad}" style="fill:var(--card);stroke:${col}" stroke-width="3"/><circle cx="${xb}" cy="${y}" r="${rad + 1}" style="fill:${col}"/><text class="vl" x="${d < 0 ? Math.max(xa, xb) + 14 : xb + 14}" y="${y + 5.5}" style="fill:${col === G ? G : "var(--soft)"}${col === G ? "" : ";font-size:15px"}">${a[0]} → ${b[0]} of ${k}</text></g>`;
+          const on = sel[0] === i && sel[1] === gi, c0 = on ? ACC : col, x0 = Math.min(xa, xb) - 16, x1 = Math.max(xa, xb) + 122;
+          s += `<g class="hot" data-row="${i},${gi}" data-f="r-${i}-${gi}" tabindex="0" role="button" aria-pressed="${on}" aria-label="${q[0]}, ${n}: ${a[0]} to ${b[0]} of ${k}" data-tip="${q[0]}, ${n}: ${a[0]} → ${b[0]} of ${k}"><rect x="${x0}" y="${y - 14}" width="${x1 - x0}" height="28" rx="14" style="fill:${on ? "var(--acc-p)" : "transparent"}"/><line x1="${xa}" x2="${xb}" y1="${y}" y2="${y}" style="stroke:${c0}" stroke-width="${rad * .75}"/><circle cx="${xa}" cy="${y}" r="${rad}" style="fill:var(--card);stroke:${c0}" stroke-width="3"/><circle cx="${xb}" cy="${y}" r="${rad + 1}" style="fill:${c0}"/><text class="vl" x="${d < 0 ? Math.max(xa, xb) + 14 : xb + 14}" y="${y + 5.5}" style="fill:${on ? "var(--acc-d)" : col === G ? G : "var(--soft)"}${col === G ? "" : ";font-size:15px"}">${a[0]} → ${b[0]} of ${k}</text></g>`;
         });
         if (i) s += `<line x1="0" x2="${W}" y1="${y0}" y2="${y0}" class="gr"/>`;
       });
-      box.innerHTML = `<div class="leg"><span><i style="background:${G}"></i>Patients we try to help</span><span><i style="background:#9AA0A6"></i>Patients who should not change</span><span>○ before, ● after</span></div>${s}</svg>`;
+      box.innerHTML = `<p class="ttl">Right diagnosis named first</p><div class="leg"><span><i style="background:${G}"></i>Patients we try to help</span><span><i style="background:#9AA0A6"></i>Patients who should not change</span><span>○ before, ● after</span></div>${s}</svg>`;
     });
+    const ex = pop => { const q = R[sel[0]], g = sel[1]; $("sum-ex").innerHTML = `<p class="who"><i style="background:${g ? GREY : G}"></i>${q[0]}: one patient from the group <b>${q[g ? 6 : 2]}</b></p>` + pair(ROAD_EX[q[10 + g]], q[12], q[13], sel[0] > 2, pop); };
+    $("sum-try").innerHTML = TRY; onWidth(box, draw); ex(false);
+    box.addEventListener("click", ev => { const b = ev.target.closest("[data-row]"); if (!b) return; [sel[0], sel[1]] = b.dataset.row.split(",").map(Number); draw(); ex(true); reveal($("sum-ex")); });
+    box.addEventListener("keydown", enter);
     const ch = (a, b, up) => `${a} → ${b}`, cls = (a, b, up) => a === b ? "eq" : (b - a) * up > 0 ? "up" : "dn", td = (a, b, up) => `<td><b class="${cls(a, b, up)}" style="color:${a === b ? "" : (b - a) * up > 0 ? "#2B6B50" : "var(--acc-d)"}">${ch(a, b)}</b></td>`;
-    $("sum-table").innerHTML = `<table><thead><tr><th>Experiment</th><th>Right diagnosis first</th><th>Key findings used</th><th>Made-up findings</th><th>Right first, other group</th></tr></thead><tbody>${R.map(q => `<tr><td><b>${q[0]}</b><small>${q[1]}</small></td>${td(q[4][0], q[5][0], 1)}${td(q[4][2], q[5][2], 1)}${td(q[4][3], q[5][3], -1)}${td(q[8][0], q[9][0], 1)}</tr>`).join("")}</tbody></table>`;
+    $("sum-table").innerHTML = `<table><thead><tr><th></th><th colspan="2" style="color:${G}">Patients we try to help</th><th colspan="2" style="color:var(--soft)">Patients who should not change</th></tr><tr><th>Experiment</th><th>Key findings used</th><th>Made-up findings</th><th>Key findings used</th><th>Made-up findings</th></tr></thead><tbody>${R.map(q => `<tr><td><b>${q[0]}</b><small>${q[1]}</small></td>${td(q[4][2], q[5][2], 1)}${td(q[4][3], q[5][3], -1)}${td(q[8][2], q[9][2], 1)}${td(q[8][3], q[9][3], -1)}</tr>`).join("")}</tbody></table>`;
   })();
 })();
