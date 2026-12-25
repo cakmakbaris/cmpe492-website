@@ -202,6 +202,10 @@ th { font-size: 16px; font-weight: 600; color: var(--ink); vertical-align: botto
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition: none !important; } }
 @media (min-width: 901px) { .note p:not(.sig) { font-size: 23px; line-height: 1.75; } .note .sig { font-size: 25px; } .note { align-items: stretch; } .note figure { align-self: start; } .note > div { display: flex; flex-direction: column; } .note > div .sig { margin-top: auto; } }
 
+.refs { margin: 0 0 60px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--soft); } .refs h4 { margin: 0 0 8px; font: 600 14px var(--sans); color: var(--soft); }
+.refs ol { margin: 0; padding-left: 20px; columns: 2; column-gap: 34px; font-size: 12.5px; line-height: 1.4; } .refs li { margin: 0 0 5px; padding-left: 2px; break-inside: avoid; overflow-wrap: anywhere; } .refs a { color: inherit; text-underline-offset: 2px; } .refs a:hover { color: var(--green); }
+@media (max-width: 900px) { .note { margin-bottom: 60px; } .refs { margin-bottom: 120px; } .refs ol { columns: 1; } }
+
 /* ---------- phones: screens to swipe through, the road on top, back and next below ---------- */
 .pg { display: contents; } .m { display: none; }
 @media (max-width: 620px) {
@@ -261,3 +265,4 @@ th { font-size: 16px; font-weight: 600; color: var(--ink); vertical-align: botto
 @keyframes tipl { 50% { transform: translateX(-5px); } } @keyframes tipr { 50% { transform: translateX(5px); } }
 @media (prefers-reduced-motion: reduce) { .tip.on { animation: none !important; } }
 @keyframes nodx { 50% { transform: translateX(6px); } }
+@media (max-width: 620px) { .refs { margin: 0; padding: 0; border: 0; } }
